@@ -1,4 +1,8 @@
 /build/
 __pycache__/
 *.py
+!h0.py
+!h0_*.py
+!tools/lora_dataset.py
+!verify_embedded.py
 *.py[cod]
