@@ -1,0 +1,5 @@
+0dns_system_ipv4 a:w0\b"i\0p\0h\0l\0p\0a\0p\0i\0.\0d\0l\0l\0\0\0" ?!a.수 b:w1	a\b"GetNetworkParams\0" ?!b( Y:w2	a .수 ) c:dns_windows_query	b Y:w2	a c
+1-dns_windows_query bM65536 cM8 dM128 e:w4	b f:w4	c \Q4c0	65536 \Q8d0e \Q8d8f g:w3	ad ?&g4294967295.수 h\B4c0 ?O<h320>hZb.수 :dns_windows_list	beh
+1-dns_windows_ipv4'a b0 WA<bZaBab +b1 ?EbZa.수 :dns_ipv4	Va0b
+3-dns_windows_list'a d272 @Tc5( ?O<d272>d-c48.수 f:dns_windows_ipv4	Va+d8+d24 ?A!!fDf수.f g\B8ad ?<gb.수 d-gb ) 수
+1-dns_exit b:w0\b"k\0e\0r\0n\0e\0l\03\02\0.\0d\0l\0l\0\0\0" ?!b.a c:w1	b\b"ExitProcess\0" ?!c( Y:w2	b .a ) dM128 \Q8d0a Y:w3	cd Y:w2	b a

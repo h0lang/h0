@@ -1,0 +1,6 @@
+# CommonMark requires semicolons for both numeric and named references.
+3-md_entity'a"b ?<Za3.0 ?EBa1	35.:md_entity_numeric	abc d1 WAA<dZaLd32:md_alnum	Bad +d1 ?OOEd1GdZaDBad59.0 e:md_named_entity	Va1dbc \ie+d1	0
+3-md_entity_numeric'a"b d2 e10 f7 ?OEBa2	120EBa2	88( d3 e16 f6 ) gd h0 W<dZa( iBad ?Ei59( j-dg ?OO!j>jf>d9.0 Y:md_scalar	hbc .+d1 ) j:md_digit	i ?Gje.0 h+*hej +d1 ) 0
+1-md_digit b-a48 ?Lb9.b b-|a32	97 ?Lb5.+b10 수
+3-md_scalar"b ?OO!a>a1114111L-a55296	2047 a65533 dM4 ?<a128( Xd0a .:md_clean_send	Vd0	1bc ) ?<a2048( Xd0|192Ta6 Xd1|128&a63 .:md_clean_send	Vd0	2bc ) ?<a65536( Xd0|224Ta12 Xd1|128&Ta6	63 Xd2|128&a63 .:md_clean_send	Vd0	3bc ) Xd0|240Ta18 Xd1|128&Ta12	63 Xd2|128&Ta6	63 Xd3|128&a63 :md_clean_send	dbc
+4-md_entity_lookup'ab"c e0 W<eZb( fe WA<fZbBbf +f1 g+f1 hg WA<hZbBbh +h1 ?E-feZa( ?:pb	Vbefa( Y:md_clean_send	Vbghcd .1 ) ) e+h1 ) 0

@@ -1,0 +1,71 @@
+# A vector owns its data. Capacity is stored one word before the data pointer.
+2-tvecflag'a ?!:taltype	ab.0 &Ba:talcell	ab16
+
+7-tvecnew'a"bc ?Gg64.1 h:9b24 iS1g ?O&hiDg:78h.1 :15bf j:17' ?GjZa.1 k0 ?A<+j2ZaE\B2aj18268 kBa+j2 ?!k( l:talpeek	abj ?!l.1 k:taltype	b-&l127	1 ) l:talwidth	k ?!l.1 m:talarg	abc0	128ek0 ?m.1 n\iEe2	10	0 o\iEe2	11	2 p\iEe2	12	1 m:7cb32n1e ?m.1 m:7cb40o1e ?m.1 m:23cb/-1048576	8le ?m.1 m:7cb40o0e ?m.1 m:32cbon0e ?m.1 m:7cb40n0e ?m.1 m:talscale	cble ?m.1 m:tvecaddi	cb8e ?m.1 m:talheap	abcge ?m.1 m:7cb:34bgn0e ?m.1 m:7cb32p0e ?m.1 m:7cb40o0e ?m.1 m:tvecclone	cble ?m.1 m:7cb:34bgn1e ?m.1 m:7cb:48bgo1e ?m.1 m:talset	bgk ?m.1 Y:tvecstamp	bg Y:tvecbirth	bg j:17' DjZa
+
+# Copy from the array into the newly allocated buffer and initialize capacity.
+4-tvecclone"ab e:4ab\iEd2\s"\x23\x30\xb5\x00\x13\x05\x85\x00"\s"\x48\x89\x10\x48\x83\xc0\x08"\iEd2	8	7 ?e.1 :tveccopy	abcd
+4-tveccopy"ab e\tc ?Ed2( f:talappendcode	ab\b"\x93\x02\x05\x00" ?f.1 f:4ab|365459Se20	4 ?f.1 .:talappendcode	ab\b"\x63\x8e\x03\x00\x03\x43\x06\x00\x23\x80\x62\x00\x13\x06\x16\x00\x93\x82\x12\x00\x93\x83\xf3\xff\xe3\x96\x03\xfe" ) f:talappendcode	ab\b"\x49\x89\xc0\x49\x89\xd2\x49\xc1\xe2" ?f.1 f:4abe1 ?f.1 f:4ab\s"\x4d\x85\xd2"3 ?f.1 :talappendcode	ab\b"\x74\x11\x44\x8a\x09\x45\x88\x08\x48\xff\xc1\x49\xff\xc0\x49\xff\xca\x75\xef"
+
+# Truncation updates the logical length and retains the allocation.
+6-tvectrunc'a"bc :15bf g:17' h:talpeek	abg ?!h.1 i-&h127	1 ?!:tvecflag	bi.1 :15bTh7 j:22abc0	128e ?j.1 k\iEe2	10	0 l\iEe2	11	2 j:7cb:48bil0e ?j.1 ?Ee2 j:4cb\s"\x63\xf4\xa5\x00\x13\x85\x05\x00"8 ?De2 j:4cb\s"\x48\x39\xd0\x48\x0f\x47\xc2"7 ?j.1 j:7cb:48bik1e ?j.1 g:17' DgZa
+
+4-tvecaddi"ab :4ab\iEd2|328979S&c4095	20|12616520S&c255	24	4
+
+2-tvecstamp"a c:talcell	ab Xac|Bac16 :11a8888|:9a8888S1b
+
+# The source is unavailable while the pushed value is parsed. An ordinary move transfers the descriptor.
+7-tvecpush'a"bc :15bf h:17' i:talpeek	abh ?!i.1 j-&i127	1 ?!:tvecflag	bj.1 k:taltype	bj ?O!:tvecmovevalid	bgj!OOOEk85Ek89Ek75Ek81.1 l:9b8824 :11b8824&l~S1j :15bTi7 m:talstorevalue	abcek ?m.1 m:7cb32\iEe2	10	0	1e ?m.1 :11b8824&l~S1j m:tvecfinishmove	cbgjke ?m.1 m:tvecappend	abcge:talwidth	k ?m.1 h:17' DhZa
+
+# If length equals capacity, allocate a geometrically growing buffer and copy live elements.
+6-tvecappend'a"bc g\iEe2	10	0 h\iEe2	11	2 i\iEe2	12	1 j:7cb:34bdg0e ?j.1 j:7cb:48bdh0e ?j.1 j:4cb\iEe2\s"\x83\x32\x85\xff\x63\xf4\x55\x00"\s"\x48\x3b\x50\xf8\x73\x05"\iEe2	8	6 ?j.1 k:9b8 j:36cbe ?j.1 j:7cb40g1e ?j.1 j:7cb48h1e ?j.1 j:tvecgrowcap	cbe ?j.1 j:7cb56g1e ?j.1 j:talscale	cbfe ?j.1 j:tvecaddi	cb8e ?j.1 j:talheap	abcde ?j.1 j:7cb:34bdg0e ?j.1 j:7cb40i0e ?j.1 j:7cb48h0e ?j.1 j:tvecclone	cbfe ?j.1 j:7cb56i0e ?j.1 j:4cb\iEe2\s"\x23\x3c\xc5\xfe"\s"\x48\x89\x48\xf8"4 ?j.1 j:7cb:34bdg1e ?j.1 j:7cb:48bdh1e ?j.1 j:25ck:9b8e0 ?j.1 j:7cb:48bdg0e ?j.1 j:talscale	cbfe ?j.1 j:7cb40g1e ?j.1 j:7cb32g0e ?j.1 j:7cb40\iEe2	6	1	0e ?j.1 j:7cb:34bd\iEe2	5	2	0e ?j.1 j:175cbfe1 ?j.1 j:7cb:48bdg0e ?j.1 j:tvecaddi	cb1e ?j.1 :7cb:48bdg1e
+
+# Double a full vector, starting at a capacity of four for small vectors.
+3-tvecgrowcap"ab ?Ec2.:talappendcode	ab\b"\x13\x95\x15\x00\x93\x32\x45\x00\x63\x84\x02\x00\x13\x05\x40\x00" :209ab\b"c137 1 2 0;c1 1 0 0;c131 1 7 0;a4 1;h115 0;d0 4;g0;"0
+
+# Preserve movement across a scope restoration and disallow loop-carried moves from an outer scope.
+2-tvecorigin'a c:talcell	ab Ba+c1
+2-tvecbirth"a c:talcell	ab d:9a8296 Xa+c1d 0
+2-tvecmoved"a c:talcell	ab Xac|Bac32 0
+
+# Borrow a checked slice only during the current bulk operation.
+8-tvecview'a"bc ?<e2.1 i:17' ?GiZa.1 jBai k0 ?Ej86k1 ?AAEj92<+i1ZaEBa+i1	118k2 ?!k( l:talpeek	abi ?!l.:talarg	abcdefg0 m-&l127	1 ?OD:taltype	bmgA!h:tvecflag	bm.1 :15bTl7 .:tvecpair	cbmf ) ?>d9.1 :15b+ik l:tvecview	abcd-e1fg1 ?l.1 m+32*8d n\iEf2	10	0 o\iEf2	11	2 p\iEf2	5	1 q\iEf2	6	8 l:7cbmn1f ?l.1 l:7cb+m8o1f ?l.1 l:22abc+d3-e1f ?l.1 l:7cb+m16n1f ?l.1 ?Ek1( l:22abc+d3-e1f ?l.1 ) ?Ek2( l:7cb+m8n0f ?l.1 ) l:7cb+m16p0f ?l.1 l:7cb+m8q0f ?l.1 l:32cbpn0f ?l.1 l:32cbnq0f ?l.1 l:tvecspan	cbf ?l.1 l:talscale	cb:talwidth	gf ?l.1 l:7cbmp0f ?l.1 :tvecaddptr	cbf
+
+4-tvecpair"ab e:7ab:34bc\iEd2	10	0	0d ?e.1 :7ab:48bc\iEd2	11	2	0d
+
+3-tvecspan"ab ?Ec2.:4ab\s"\xb3\x05\x55\x40\x13\x85\x02\x00"8 :talappendcode	ab\b"\x48\x89\xc2\x48\x29\xca\x48\x89\xc8"
+
+3-tvecaddptr"ab :4ab\iEc2\s"\x33\x05\x55\x00"\s"\x48\x01\xc8"\iEc2	4	3
+
+7-tvecbatch'a"bc :15bf h:17' i:talpeek	abh ?!i.1 j-&i127	1 ?!:tvecflag	bj.1 k:taltype	bj ?!:tvecmovevalid	bgj.1 l:9b8824 :11b8824&l~S1j :15bTi7 m:tvecview	abc0	128ek0 ?m.1 n\iEe2	10	0 o\iEe2	11	2 m:7cb32n1e ?m.1 m:7cb40o1e ?m.1 :11b8824&l~S1j m:tvecfinishmove	cbgjke ?m.1 m:tvecbulk	abcge:talwidth	k ?m.1 h:17' DhZa
+
+# Compute the new length, reserve it once, and copy the borrowed source.
+6-tvecbulk'a"bc g\iEe2	10	0 h\iEe2	11	2 i\iEe2	12	1 j:7cb:48bdg0e ?j.1 j:tvecneeded	cbef40 ?j.1 j:tvecreserve	abcdef ?j.1 j:7cb:48bdg0e ?j.1 j:tvecat	cbdef ?j.1 j:7cb32i0e ?j.1 j:7cb40h0e ?j.1 j:tveccopy	cbfe ?j.1 j:7cb48g0e ?j.1 :7cb:48bdg1e
+
+3-tvecaddlen"ab :4ab\iEc2\s"\x33\x05\xb5\x00"\s"\x48\x01\xd0"\iEc2	4	3
+
+6-tvecreserve'a"bc g\iEe2	10	0 h\iEe2	11	2 i\iEe2	12	1 j:7cb:34bdg0e ?j.1 j:7cb48h0e ?j.1 j:4cb\iEe2\s"\x83\x32\x85\xff\x63\xe4\xb2\x00"\s"\x48\x3b\x50\xf8\x77\x05"\iEe2	8	6 ?j.1 k:9b8 j:36cbe ?j.1 j:7cb56g1e ?j.1 j:7cb:48bdh0e ?j.1 j:7cb64h1e ?j.1 j:tvecgrowcap	cbe ?j.1 j:7cb48h0e ?j.1 j:tvecmax	cbe ?j.1 j:7cb72g1e ?j.1 j:talscale	cbfe ?j.1 j:tvecaddi	cb8e ?j.1 j:talheap	abcde ?j.1 j:7cb:34bdg0e ?j.1 j:7cb56i0e ?j.1 j:7cb64h0e ?j.1 j:tvecclone	cbfe ?j.1 j:7cb72i0e ?j.1 j:4cb\iEe2\s"\x23\x3c\xc5\xfe"\s"\x48\x89\x48\xf8"4 ?j.1 j:7cb:34bdg1e ?j.1 j:7cb:48bdh1e ?j.1 :25ck:9b8e0
+
+3-tvecmax"ab :4ab\iEc2\s"\x63\x74\xb5\x00\x13\x85\x05\x00"\s"\x48\x39\xd0\x48\x0f\x42\xc2"\iEc2	8	7
+
+3-tvecmovevalid'a ?Gb64.0 ?Ebc.1 AEb:78:9a24G:tvecorigin	ac:9a8296
+
+# Commit a checked move after all source operands have been parsed.
+6-tvecfinishmove"ab g:tvecpair	abdf ?g.1 g:7ab:34bc\iEf2	10	0	1f ?g.1 g:7ab:48bc\iEf2	11	2	1f ?g.1 Y:97bc g:talset	bce ?g.1 Y:tvecstamp	bc ?Dcd( Y:tvecbirth	bc Y:tvecmoved	bd ) 0
+
+# Evaluate both bounds and the replacement before changing the destination.
+7-tvecsplice'a"bc :15bf h:17' i:talpeek	abh ?!i.1 j-&i127	1 ?!:tvecflag	bj.1 k:taltype	bj ?!:tvecmovevalid	bgj.1 l:9b8824 :11b8824&l~S1j :15bTi7 m:22abc0	128e ?m.1 n\iEe2	10	0 o\iEe2	11	2 m:7cb32n1e ?m.1 m:22abc1	128e ?m.1 m:7cb40n1e ?m.1 m:tvecview	abc2	128ek0 ?m.1 m:7cb80n1e ?m.1 m:7cb88o1e ?m.1 :11b8824&l~S1j m:tvecfinishmove	cbgjke ?m.1 m:tvecspliceemit	abcge:talwidth	k ?m.1 h:17' DhZa
+
+# Saved inputs are start at 32, end at 40, replacement pointer at 80 and replacement length at 88.
+6-tvecspliceemit'a"bc g\iEe2	10	0 h\iEe2	11	2 i\iEe2	5	1 j:7cb32i0e ?j.1 j:7cb40g0e ?j.1 j:7cb:48bdh0e ?j.1 j:32cbig0e ?j.1 j:32cbgh0e ?j.1 j:tvecspan	cbe ?j.1 j:7cb:48bdg0e ?j.1 j:tvecsublen	cbe ?j.1 j:tvecneeded	cbef88 ?j.1 j:tvecreserve	abcdef ?j.1 j:tvecshift	cbdef ?j.1 j:7cb32g0e ?j.1 j:tvecat	cbdef ?j.1 j:7cb80\iEe2	12	1	0e ?j.1 j:7cb88h0e ?j.1 j:tveccopy	cbfe ?j.1 j:7cb48g0e ?j.1 :7cb:48bdg1e
+
+# Shift the preserved suffix in the correct direction, including overlapping ranges.
+5-tvecshift"ab f\iEd2	10	0 g\iEd2	11	2 h\iEd2	12	1 i:7ab:48bcf0d ?i.1 i:7ab40g0d ?i.1 i:tvecsublen	abd ?i.1 i:talscale	abed ?i.1 i:7ab56f1d ?i.1 i:7ab40f0d ?i.1 i:tvecat	abcde ?i.1 i:7ab64f1d ?i.1 i:7ab32f0d ?i.1 i:7ab88g0d ?i.1 i:tvecaddlen	abd ?i.1 i:tvecat	abcde ?i.1 i:7ab64h0d ?i.1 i:7ab56g0d ?i.1 ?Ed2.:talappendcode	ab\b"\x63\x84\x05\x04\x63\x02\xc5\x04\x63\x60\xa6\x02\x83\x42\x06\x00\x23\x00\x55\x00\x13\x06\x16\x00\x13\x05\x15\x00\x93\x85\xf5\xff\xe3\x96\x05\xfe\x6f\x00\x40\x02\x33\x05\xb5\x00\x33\x06\xb6\x00\x13\x06\xf6\xff\x13\x05\xf5\xff\x83\x42\x06\x00\x23\x00\x55\x00\x93\x85\xf5\xff\xe3\x96\x05\xfe" :talappendcode	ab\b"\x48\x85\xd2\x74\x31\x48\x39\xc8\x74\x2c\x77\x13\x44\x8a\x01\x44\x88\x00\x48\xff\xc1\x48\xff\xc0\x48\xff\xca\x75\xef\xeb\x17\x48\x01\xd0\x48\x01\xd1\x48\xff\xc9\x48\xff\xc8\x44\x8a\x01\x44\x88\x00\x48\xff\xca\x75\xef"
+
+5-tvecat"ab f:talscale	abed ?f.1 f:7ab:34bc\iEd2	5	1	0d ?f.1 :tvecaddptr	abd
+
+3-tvecsublen"ab :4ab\iEc2\s"\x33\x05\xb5\x40"\s"\x48\x29\xd0"\iEc2	4	3
+
+# The accumulator holds the number of preserved elements. Store the checked
+# final length in the reserve helper's input slot.
+5-tvecneeded"ab f\iEc2	10	0 g\iEc2	11	2 h:7ab56f1c ?h.1 h:23ab/-1048576	8dc ?h.1 h:7abeg0c ?h.1 h:32abgf0c ?h.1 h:7ab72f1c ?h.1 h:7ab56f0c ?h.1 h:tvecaddlen	abc ?h.1 h:7ab72g0c ?h.1 h:32abfg0c ?h.1 :7ab48f1c

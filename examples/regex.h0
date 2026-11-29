@@ -1,0 +1,22 @@
+>+1g
+0 aM8 bM1 W1( c:rd	a ?!c.0 ?Dc8.1 d:regex_frame	\B4a0\B4a4b ?d.1 ?D:wr	b	1.1 ) 0
+3-regex_frame"c d+ab eS+4Sa1	6 fS+a1	5 g++def h:m0	g ?!h.1 i\!hg j:regex_input	iad+de Y:m1	hg ?>j2.1 Xc0j 0
+4-regex_input"a e0 Kac	2 e:rd	f ?Dec.수 Kac	1 Kg-dc	1 e:regex_run	Vf0bVfbZfhi e
+4-regex_run'ab"cd e:regex_compile	acd ?Ee수.2 f\B8c8 ?Le4096.:regex_bits	Vc0ebf :regex_match	Vc0ebf
+# A state occupies 64 bytes. Tag 0 accepts, 1 jumps, 2 splits, and 3 tests a 256-bit byte class.
+# Every fragment has one exit jump. State zero accepts and also holds the compiled entry and extent.
+3-regex_compile'a"bc d0 e0 f64 W<dZa( gBad ?Eg40( +d1 +e32 \Q8ce0 \Q8c+e8	0 \Q8c+e16	0 \Q8c+e24	0 ` ) ?Eg124( f:regex_branch	bcef f:regex_end	bcef \Q8ce0 \Q8c+e8	0 +d1 ` ) h0 i0 ?Eg41( ?!e.수 f:regex_branch	bcef f:regex_end	bcef h\B8c+e16 i\B8c+e24 -e32 +d1 ) ?Dg41( ?OOEg42Eg43Eg63.수 hf i+f64 d:regex_atom	abdf ?Ed수.d +f128 ) ?A<dZaOOEBad42EBad43EBad63( gBad Xbf2 \Q8b+f8h ?Eg63( \Q8b+f16i hf +f64 ) ?Dg63( \Q8b+f16+f64 \Q8b+i8f ?Eg42 hf i+f64 Xbi1 +f128 ) +d1 ) ?\B8ce	1	1 \Q8b+\B8c+e8	8h \Q8ceh \Q8c+e8i ) ?e.수 f:regex_branch	bc0f f:regex_end	bc0f \Q8b+\B8c24	8	0 \Q8b8\B8c16 \Q8b16f f
+# Create the empty fragment if a branch contains no atoms, then merge it with earlier alternatives.
+4-regex_branch"ab ?\B8bc.d Xad1 \Q8bcd \Q8b+c8d +d64
+4-regex_end"ab e\B8bc f\B8b+c8 g\B8b+c16 ?!g( \Q8b+c16e \Q8b+c24f .d ) Xad2 \Q8a+d8g \Q8a+d16e \Q8a+f8\B8b+c24 \Q8b+c16d +d64
+4-regex_atom'a"b Xbd3 \Q8b+d8+d64 Xb+d64	1 eBac ?Ee46( @4( \Q8b++d32Sf3	수 ) .+c1 ) ?Ee91.:regex_class	ab+c1d e:regex_byte	ac ?Ee수.e f&e255 \Q8b++d32STf6	3S1f Te8
+4-regex_class'a"b ?GcZa.수 eEBac94 +ce fc W<cZa( gBac ?Eg93( ?Ecf.수 ?e( @4( i++d32Sh3 \Q8bi~\B8bi ) ) .+c1 ) g:regex_byte	ac ?Eg수.g h&g255 iTg8 jh ?AA<+i1ZaEBai45DBa+i1	93( ?!AEh45Ei+f1( g:regex_byte	a+i1 ?Eg수.g j&g255 iTg8 ) ) ?<jh.수 WLhj( k++d32STh6	3 \Q8bk|\B8bkS1h +h1 ) ci ) 수
+2-regex_byte'a ?GbZa.수 cBab +b1 ?Dc92.|Sb8c ?GbZa.수 cBab +b1 ?Ec120( ?<-Zab2.수 d:regex_hex	Bab e:regex_hex	Ba+b1 ?O>d15>e15.수 .|S+b2	8|Sd4e ) c\iEc110	10\iEc114	13\iEc116	9c |Sb8c
+1-regex_hex ?AGa48La57.-a48 a|a32 ?AGa97La102.-a87 16
+# Queue insertion also marks the state. Even epsilon cycles fill at most one slot per state.
+5-regex_push"a fTb3 ?E\B8afe.d \Q8afe \Q8a+cSd3b +d1
+5-regex_close'a"b f0 W<fd( g\B8b+cSf3 hBag ?OEh1Eh2 d:regex_push	b\B8a+g8cde ?Eh2 d:regex_push	b\B8a+g16cde +f1 ) d
+3-regex_match'ab dT\B8a16	3 eM*d3 fd gSd1 h:regex_push	ecf0	1 h:regex_close	aefh1 @Zb( jBbi k+i2 l0 @h( n\B8e+fSm3 ?DBan3` o\B8a++n32STj6	3 ?&Toj1 l:regex_push	e\B8a+n8glk ) h:regex_close	aeglk ?!h.0 \=fggf ) @h( ?!\B8e+fSi3.1 ) 0
+# A small automaton's epsilon closures and byte transitions fit in word masks.
+3-regex_prepare'a"bc dM1536 eTZa6 fSe3 @e( hSg6 i:regex_push	dhf0+g1 i:regex_close	adfi+g1 j0 @i( l\B8d+fSk3 mBal ?O!mEm3 j|jS1Tl6 ) \Q8cSg3j ?EBah3( @256( l\B8a++h32STk6	3 ?&Tlk1 \Q8bSk3|\B8bSk3S1g ) ) ) 0
+3-regex_bits'ab dM2048 eM512 Y:regex_prepare	ade f\B8eTc3 g0 h256 i0 @Zb( kBbj ?AEfgEkh( fi ` ) gf hk l&f\B8dSk3 m0 Wl( n빈l o\B8a+Sn6	8 m|m\B8eTo3 l&l-l1 ) im fm ?!f.0 ) &f1

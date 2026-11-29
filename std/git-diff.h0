@@ -1,0 +1,17 @@
+# Change records store path, NUL, old/new IDs and both modes.
+5git_diff_trees'a"e f:store_open	a ?!f.1 g\!f+Za16 h:git_tree_diff	gbcde Y:store_drop	g h
+5-git_tree_diff'a"e f\!b32 g\!d32 ?OD\B8f24	2D\B8g24	2.1 h\!+b\B8f8\B8f16 i\!+d\B8g8\B8g16 jM4160 k:diff_walk	ahijec0 ?k.k :diff_sort	e
+1-diff_sort"a b\B8a40 ?!b.0 c\!\B8a0\B8a16 d\!\B8a24b :git_paths_sort	cd
+# Merge using Git's virtual trailing slash for directories.
+7-diff_walk'abc"de h0 i0 j0 k0 lM24 mM24 WO<hZb<iZc( ?A<hZbEhj j:diff_entry	bhlf ?A<iZcEik k:diff_entry	cimf ?OEj수Ek수.1 n\i<hZb\B8l0	0 o\i<iZc\B8m0	0 p\i!n2\i!o1:diff_order	Vb\B8l8\B8l16Vc\B8m8\B8m16*En16384	47	*Eo16384	47 q0 ?Ep1( q:diff_step	aVb\B8l8j\b""de|Sg8fn hj ) ?Ep2( q:diff_step	a\b""Vc\B8m8kde|Sg8fSo16 ik ) ?!p( q:diff_step	aVb\B8l8jVc\B8m8kde|Sg8f|nSo16 hj ik ) ?q.1 ) 0
+4-diff_order'ab e\i<ZaZbZaZb f:git_index_compare	Va0eVb0e ?f.f g\iEZaecBae h\iEZbedBbe \iEgh0+1>gh
+7-diff_step'abc"de h&f255 iTf8 j&g65535 kTg16 ?AAjEkj!:git_index_compare	bc.0 l-\iZbZbZc+h1 m+il ?>m4095.1 ?Zb( Kdi	1 Y:b2	Vb0lo ) ?!Zb( Kdi	1 Y:b2	Vc0lo ) ?OEj16384Ek16384( Xdm47 .:diff_branch	a\vb\iZb+l1	0\vc\iZc+l1	0de|S+m1	8h ) Xdm0 n+m1 Kdn	1 Y:diff_id	\vb\iZb+l1	0ph o+nh Kdo	1 Y:diff_id	\vc\iZc+l1	0qh :git_paths_add	Vd0+ohe|jSk32
+6-diff_branch'abc"de g:diff_child	ab ?Eg수.1 h:diff_child	ac i1 ?Dh수( j\!\iggh32 k\!\ihhg32 l\!+\iggh\B8j8\ig\B8j16	0 m\!+\ihhg\B8k8\ih\B8k16	0 i:diff_walk	almde&f255Tf8 Y:git_object_drop	h ) Y:git_object_drop	g i
+2-diff_child'ab ?!Zb.0 c:store_read	ab ?O!cEc수.수 d\!c32 ?E\B8d24	2.c Y:git_object_drop	c 수
+3-diff_id'a"b ?Za.:b2	ab @c Xbd0 0
+4-diff_entry'a"c e0 fb WA<fZaDBaf32( gBaf ?OO<g48>g55>e8191.수 e+*e8-g48 +f1 ) ?OEfbGfZa.수 ?De16384( h:diff_file_mode	e ?!h.수 eh ) +f1 gf WA<gZaBag +g1 ?O>++g1dZa!:git_tree_name	Vafg.수 \Q8c0e \Q8c8f \Q8c16g ++g1d
+1-diff_file_mode b&a61440 ?Eb32768.\i&a64	33261	33188 ?OEb40960Eb57344.b 0
+
+2git_diff_raw'a c\B8a40 ?!c.0 d\!\B8a0\B8a16 e\!\B8a24c fM65545 @/c24( h*g24 i\B8eh j\B8e+h8 k:diff_raw_row	Vdi+ijf\B8e+h16b ?k.1 ) g:if	f Dg0
+4-diff_raw_row'a"b eM160 fSd1 g-Zaf h&c4294967295 iTc32 Xe0	58 Ke1	1 Y:git_octal_mode	kh Xe7	32 Ke8	1 Y:git_octal_mode	ki Xe14	32 Ke15	1 Y:b6	Vag+gdk0 Xe+f15	32 Ke+f16	1 Y:b6	Va+gdZak0 Xe+Sf1	16	32 Xe+Sf1	17\i!h65\i!i68\iD&h61440&i61440	84	77 Xe+Sf1	18	0 j:iw	bVe0+Sf1	19 ?Ej수.1 j:iw	bVa0g Ej수
+2-git_octal_mode"a @6( d-5c Xad+48&b7 bTb3 ) 0

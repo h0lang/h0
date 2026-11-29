@@ -1,0 +1,24 @@
+>+12gkl
+0 a:잭	0	0 ?Ea수.1 b:n3	a1 c:젠	a ?OOb!c>c65535( Y:찍	a .1 ) d:m0	8445888 ?!d( Y:찍	a .1 ) eM16384 fM8184 @1023( \Q8fSg3+g1 ) Y:ou	c Y:wr\b"\n" Y:fl g:http_loop	efda Y:찍	a Y:m1	d8445888 g
+4-http_loop"ab e0 W1( \Q8a0\i<e1023d수 \Q2a8	1 f0 KaS+e1	4	1 f:n2	g100 ?Ef18446744073709551613` ?>f1024.1 ?&\B2a10	1( f:http_accept	dabec ?>f1023.1 ef ) e:http_events	abce ) 0
+5-http_accept"bc f0 WA<d1023<f32( g:n6	a ?Eg18446744073709551614' ?Eg18446744073709551613` ?Eg수.수 h+d1 i\B8cSd3 jSh4 k\!+e*-i1	8256	64 @8( \Q8kSl3	0 ) \Q8bjg \Q8b+j8	1 dh +f1 ) d
+4-http_events"ab e1 WLed( fSe4 g\B2a+f10 ?A!g!\B2a+f12( +e1 ` ) h\B8af iS-e1	3 j\B8bi k:http_peer	h+c*-j1	8256 ?Ek2( Y:찍	h lSd4 mS-d1	3 \Q8af\B8al \Q8a+f8\B8a+l8 \Q8bi\B8bm \Q8bmj -d1 ` ) \Q2a+f8\iEk3	1+k1 \Q2a+f12Ek3 +e1 ) d
+# Each connection keeps a frame length, response and write offset until the response is complete.
+2-http_peer c\!b8256 d0 W1( e\B8c24 ?Ee12.:http_drain	ca ?e( f:http_send	ac ?f.f ?&e1.:http_shutdown	ca Y:http_after	c ) e:http_prepare	c ?e` ?d.0 d1 e:http_receive	ac ?Ee3.0 ?e.2 ) 2
+2-http_receive"b c\B8b0 d0 Kb+64c	2 d:찬	af ?Ed수 d:n4	af ?O!dEd수.2 ?>d-8192c.3 \Q8b0+cd 0
+1-http_after"a b\B8a0 c\B8a16 d-bc ?d( Ka64	1 ,fcb0 ) \Q8a0d \Q8a8	0 \Q8a16	0 \Q8a24	0 \Q8a32	0 0
+# Deliver the reply and FIN before closing a connection that may have unread input.
+2-http_shutdown"a c:tcp_shutdown_write	b ?c.2 d:t0 ?Ed수.2 \Q8a40+d250 \Q8a24	12 3
+2-http_drain"a c:t0 ?Gc\B8a40.2 d0 Ka64	1 d:n4	bf \iOOEd느2Ed느3A>d0<d8193	3	2
+1-http_prepare"a b\B8a0 ?!b.0 d:h0	Va64+64b\B8a8 ?Ed수.:http_bad	a ?!d( ?Eb8192.:http_bad	a \Q8a8b .0 ) ?:http_single_host_get	Va64+64d( \Q8a16d \Q8a24	2 .1 ) e:h1	Va64+64d8192 ?Ee수.:http_bad	a ?>eb.0 f:http_kind	Va64+64d ?Ef수.:http_bad	a \Q8a16e \Q8a24f 1
+# A root GET with one valid Host has no request body or connection options.
+1-http_single_host_get'a ?<Za26.0 ?D\B8a0\s"GET / HT".0 ?D\B8a8\s"TP/1.1\r\n".0 ?OD|\B4a16	538976288\s"host"DBa20	58.0 bVa21-Za4 c:http_trim	b :http_host	Vbc:http_trim_end	bc
+1-http_bad"a \Q8a24	11 1
+1-http_kind'a b:hr	a0 c:http_options	\va+b2 ?Ec수.수 d8 ?AGb4E\B4a0\s"GET "( d6 ?AEb14EBa4	47 d2 ) ?AGb5AE\B4a0\s"HEAD"EBa4	32( d6 ?AEb15EBa5	47 d4 ) +dc
+1-http_options'a b0 c0 W<+b2Za( d:hr	ab eb WDBae58 +e1 fVabe gVa+e1d h:http_trim	g ?:hc	f\b"host"( ?!:http_host	Vgh:http_trim_end	gh.수 ) ?:hc	f\b"connection"( c|c:http_close	g ) b+d2 ) c
+1-http_trim'a b0 WA<bZaOEBab32EBab9 +b1 b
+2-http_trim_end'a cZa WA<bcOEBa-c1	32EBa-c1	9 -c1 c
+1-http_host'a ?!Za.0 @Za( cBab ?!OOAGc48Lc57AG|c32	97L|c32	122OOOOOEc45Ec46Ec58Ec91Ec93Ec95.0 ) 1
+1-http_close'a b0 W<bZa( cb WA<cZaDBac44 +c1 dVabc e:http_trim	d f:http_trim_end	de ?:hc	Vdef\b"close".1 b+c1 ) 0
+3-http_write'b"c d\B8c32 e:척	a\vbd ?Ee수 e:n5	a\vbd ?O!eEe수.2 ?>e-Zbd.1 +de \Q8c32d DdZb
+2-http_send"b d\B8b24 ?Ed2.:http_write	a\b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nH0\n"b ?Ed3.:http_write	a\b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nH0\n"b ?Ed4.:http_write	a\b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n"b ?Ed5.:http_write	a\b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\n"b ?Ed6.:http_write	a\b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"b ?Ed7.:http_write	a\b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"b ?Ed8.:http_write	a\b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nAllow: GET, HEAD\r\n\r\n"b ?Ed9.:http_write	a\b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nAllow: GET, HEAD\r\nConnection: close\r\n\r\n"b ?Ed11.:http_write	a\b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"b 2

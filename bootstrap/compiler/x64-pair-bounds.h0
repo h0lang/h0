@@ -1,0 +1,33 @@
+# Walk local control flow, stopping at a proven edge or a full overwrite.
+# Mode marks: 1 stop, 2 additional root, 3 reject. A missing goal means check every reached instruction.
+6-xwpcut'abc nZa ?O<n1>n1024.0 kM+n1 qM*+n1	2 i0 j0 W<in( ?OEidEBci2( Xki1 \Q2q*j2i +j1 ) +i1 ) i0 W<ij( u\B2q*i2 +i1 ?OEueEBcu3.0 ?EBcu1 ` lBbu ?!l.0 h+ul r:xsrw	au ?r( v:xstg	a-hrhr ?OGvn!Bbv.0 ?A!BkvD|Su16vf( Xkv1 \Q2q*j2v +j1 ) ?OOEBau233EBau235!D|Su16hf ` ) ?OEBau195AEl2E\B2au	2831 ` ?OGhn!Bbh.0 ?A!BkhD|Su16hf( Xkh1 \Q2q*j2h +j1 ) ) 1
+# The source of an even frame assignment can be an arena clear's zero accumulator.
+3-xwpprev'ab i=c ?!i.0 -i1 WAi!Bbi -i1 \iE+iBbic+i1	0
+4-xwpzero'abc i=d k0 W<k8( ?Bci.0 v:xwpprev	abi ?!v.0 i-v1 lBbi ?AEl2E\B2ai	49201.1 ?!OOAE\B2ai35144:xbrslot	ail0AEl3E&\B4ai16777215	16418632AEl3E&\B4ai16777215	11225331.0 +k1 ) 0
+# Report candidate writes to a tracked scalar slot. Unknown frame operations count as writes.
+6-xwpwrite'abc lBbd ?!l.0 w:xarduse	adlf x&w4294967295 ?Lx1.0 z-x1 uTw32 ?!u u8 ?OL+zueL+e8z.0 hBad ?AGh72Lh79( gBa+d1 ?OOOEg139Eg59Eg57AEg247!&Ba+d2	56.0 ?AEh72Eze( ?AEg199!&Ba+d2	56 .\i!&\B4a-+dl4	1	2	1 ?AEg137!&Ba+d2	56 .\i:xwpzero	abcd2	1 ?AEg131!&Ba+d2	56 .\i!&Ba-+dl1	1	3	1 ) ) ?OOAEh246!&Ba+d1	56AEh128E&TBa+d1	3	7	7AEh15OEBa+d1	182EBa+d1	183.0 1
+# Find an even-length edge guarded by testing just the low bit of this frame slot.
+4-xwpeven'ab lBbc ?O!OEl5El8DBac246.0 ?O&TBa+c1	3	7DBa-+cl1	1.0 q:xofrm	a+c1	0	1 ?Dq+d1.0 i+cl ?GiZa.0 w:xscnd	ai ?!OEw5Ew6.0 j+iBbi r:xsrw	ai ?!r.0 k\iEw6j:xstg	a-jrjr |Si16k
+# Identify a checked two-byte load immediately inside the loop that bounds its index.
+5-xwpmatch'abc"d lBbe z:xbrslot	ael0 ?O!zD\B2ae35656.0 i+el ?Bci.0 nBbi j:xbrslot	ain0 ?O!jD\B2ai15176.0 k+in ?Bck.0 v:xscnd	ak ?!OEv4Ev7.0 s\iEv4zj t\iEv4jz g+kBbk r=g ?Ev7( ?Bcr.0 mBbr ?<m5.0 ?OD\B2ar35656D:xbrslot	arm0s.0 +rm ) lBbr ?O!l>+rlZa.0 ?OOD\B2ar35656D:xbrslot	arl2tBcr.0 h+rl q+h11 ?>qZa.0 ?OOD\B4ah	32146248D&\B4a+h4	16777215	13646152D\B4a+h7	185533042.0 f=h W<fq( ?Bcf.0 +fBbf ) ?Dfq.0 \Q2d0s \Q2d2t \Q2d4k \Q2d6g \Q2d8r \Q2d10q 1
+# MOVZX and the fixed arena addressing forms do not use the checked length in RDX.
+3-xwprdx'a ?AEc1EBab195.1 ?O:xsrw	abAGc2E\B2ab2831.1 q:xrdu	abc ?q.q ?AEc4E\B4ab17086223.1 ?AEc4E&\B4ab16777215	81024.1 ?AEc8E\B4ab75806223.1 ?AEc7E&\B4ab16777215	298120.1 ?AEc12E\B4ab	612681544.1 ?AEc4E\B2ab	49480.1 ?AEc8E&\B4ab16777215	8661832.1 ?G:xarduse	abc0	1( hBab ?AEh15OEBa+b1	182EBa+b1	183 .+1E&TBa+b2	3	7	2 ?AOEh246Eh128AEh15OEBa+b1	182EBa+b1	183.1 ?AAEh72OOOEBa+b1	43EBa+b1	199EBa+b1	247EBa+b1	129D&TBa+b2	3	7	2.1 ) 0
+# Dropping the compare cannot expose any earlier flags.
+3-xwpflags'ab i=c k0 WA<iZa<k8( lBbi ?!l.0 ?AEl2E\B2ai49201.1 ?:xsfmt	ail.1 ?AAAGl5E\B2ai33608!&Ba+i2	56G:xofrm	a+i2	0	1	1.1 ?OO:xsmr	ail:xssp	ailAAGl9E\B2ai51016!&Ba+i2	56( +il +k1 ` ) ?AEl4E\B4ai34376038( +il +k1 ` ) ?AGl4OE&\B4ai16777215	308751E&\B4ai16777215	309007( +il +k1 ` ) ?AL8lE&\B4ai16777215	8697359( +il +k1 ` ) .0 ) 0
+# An index is even after a full even assignment followed only by even increments.
+# Length and loop facts can be invalidated by stores, so also seed the search at those stores.
+6-xwpproof'abcd qM+Za1 sM+Za1 gM+Za1 i0 k\B2d0 m\B2d2 h\B2d4 j=f W<iZa( lBbi ?!l.0 u:xwpwrite	abcike ?Eu1.0 ?Eu2 Xsi1 ?u Xgi2 v:xwpwrite	abcime ?v Xqi2 +il ) ?!:xwpcut	abs0h수.0 ?!:xwpcut	abg0j|Sh16\B2d6.0 i0 W<iZa( v:xwpeven	abim ?AAv!BcTv16:xwpcut	abq0jv.1 +iBbi ) 0
+# Find the success edge of an unsigned ordering between two fixed length slots.
+6-xwporder'abc lBbd v:xbrslot	adl0 ?O!vD\B2ad35656.0 i+dl ?Bci.0 lBbi w:xbrslot	ail0 ?O!wD\B2ai15176.0 j+il ?OGjZaBcj.0 k:xscnd	aj ?!OAEveEwfAEvfEwe.0 q+jBbj r:xsrw	aj ?!r.0 z:xstg	a-qrqr h\iEve8	3 s\iEve7	4 ?!OEkhEks.0 |Sj16\iEkhqz
+# The known loop index is reloaded just before the emitted two-byte output check.
+6-xwpog'abcd"f i=e lBbi k\B2d0 ?<l5.0 ?OD\B2ai35656D:xbrslot	ail0k.0 j+il ?Bcj.0 lBbj m:xbrslot	ajl2 ?OO!mD\B2aj35656D\B2ai35656.0 g+jl q+g13 ?>qZa.0 ?OOD\B8ag	4127555045701616456D\B4a+g8	251818704DBa+g12	11.0 x+j1 W<xq( ?ADx-q2Bcx.0 +x1 ) \Q2f0m \Q2f2j \Q2f4q 1
+# Establish the ordering from a successful guard, with either length's writes killing the fact.
+7-xwpordered'abcd qM+Za1 i0 m\B2d2 W<iZa( lBbi ?!l.0 ?O:xwpwrite	abcime:xwpwrite	abcife Xqi2 +il ) i0 W<iZa( v:xwporder	abcimf ?Av:xwpcut	abq0gv.1 +iBbi ) 0
+# Check that the old scratch length is replaced before any successor can read it.
+3-xwpquiet'ab nZa pM+n1 i0 W<in( lBbi ?!l.0 s:xwprdx	ail ?Es2 Xpi1 ?!s Xpi3 +il ) :xwpcut	abpc수	수
+# The output span inherits the loop bound through the dominating length comparison.
+5-xwpout'abcd nZa rM8 i\B2d10 W<iZa( lBbi ?!l.0 v:xwpog	abcdir ?v( f\B2r0 j\B2r2 k\B2r4 ?AAAAL+f7e:xwpflags	abk:xwpquiet	abk:xwpproof	abcdej:xwpordered	abcdefj .|Sj16k ) +il ) 0
+# Analyze only after the existing frame isolation proof has admitted the whole function.
+3-xwpplan'a"c nZa ?O<n48>n1024.0 lM+n1 tM+n1 j:xseplens	al1 ?!j.0 j:xslic	alt ?!j.0 rM16 i0 W<in( uBli ?!u.0 y:xwpmatch	altri ?AAyL+\B2r0	7bL+\B2r2	7b( v\B2r8 w\B2r10 ?AA:xwpflags	alw:xwpquiet	alw:xwpproof	altrbv( z:xwpout	altrb \Q2c0\B2r0 .||Sv16wSz32 ) ) +iu ) 0
+# Apply a certified interior deletion while preserving the function's original extent.
+4-xwpfinish'a"b fM8 v:xwpplan	adf ?!v.0 i&Tv16	65535 j&v65535 q&Tv32	65535 ?q( pTv48 hM-Za-qp u:xardmove	ahpq ?u( zM-Zh-ji u:xardmove	hzij ?u( kMZz m:xippromote	zk\B2f0d ?m( nMm :92kn0m0 Y:xsepinline	n :92nb0mc .+cm ) Y:xsepinline	z :92zb0Zzc .+cZz ) ) ) zM-Za-ji u:xardmove	azij ?u( Y:xsepinline	z :92zb0Zzc .+cZz ) 0

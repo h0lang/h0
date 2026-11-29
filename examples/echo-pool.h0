@@ -1,0 +1,10 @@
+>+1gksx
+1 ?!a.1 c:잭	0	0 ?Ec수.1 d:n3	c1 e:젠	c ?OOd!e>e65535( Y:찍	c .1 ) f:m0	32 ?!f( Y:찍	c .1 ) g\!f32 \Q8g0c \Q8g8a Y:ou	e Y:wr\b"\n" Y:fl h:echo_start	f10 i:찍	c j:at	+f16	0 k:m1	f32 OOOhiDja!k
+2-echo_start ?!b.0 cM64 d:ta	ca0 ?d( Y:ax	+a24	1 .1 ) d:echo_start	a-b1 e:tb	c ?Ode.1 fM8 e:tc	cf Oe\B8f0
+1-tt b:m0	1063920 ?!b( Y:ax	+a24	1 .1 ) cM16384 dM8184 @1023( \Q8cS+e1	4	수 \Q8dSe3+e1 ) e:echo_loop	acdb f:m1	b1063920 Oe!f
+# Every worker owns its table, free slots and pending output. Only the listener and counters are shared.
+4-echo_loop"bc e\!a32 f\B8e0 g\B8e8 h0 i0 W1( j:at	+a24	0 ?j( i1 ' ) j:at	+a16	0 ?Gjg' \Q8b0\i<h1023f수 \Q2b8	1 KbS+h1	4	1 j:n2	k100 ?Ej18446744073709551613` ?>j1024( i1 ' ) ?&\B2b10	1( j:echo_accept	fbchd ?>j1023( h&j1023 i1 ' ) hj ) h:echo_events	abcdh ) ?i Y:ax	+a24	1 @h( k\B8bS+j1	4 ?Dk수 Y:찍	k ) i
+# Keep poll rows dense. A separate permutation maps live rows to fixed output buffers.
+5-echo_accept"bc f0 WA<d1023<f32( g:n6	a ?Eg18446744073709551614' ?Eg18446744073709551613` ?Eg수.+d1024 h+d1 i\B8cSd3 jSh4 k\!+e*-i1	1040	16 \Q8k0	0 \Q8k8	0 \Q8bjg \Q2b+j8	1 \Q2b+j10	0 dh +f1 ) d
+5-echo_events"bc f1 WLfe( gSf4 h\B2b+g10 ?!h( +f1 ` ) i\B8bg jS-f1	3 k\B8cj l:echo_peer	i+d*-k1	1040 ?El2( Y:찍	i mSe4 nS-e1	3 \Q8bg\B8bm \Q8b+g8\B8b+m8 \Q8cj\B8cn \Q8cnk -e1 Y:at	+a16	1 ` ) \Q2b+g8+l1 +f1 ) e
+2-echo_peer c\!b1040 d\B8c0 e\B8c8 @32( ?Ede( Kc16	2 d:찬	ah ?Ed수 d:n4	ah ?O!dEd수.2 ?>d1024.0 \Q8c0d \Q8c8	0 e0 ) g:척	aVc+16e+16d ?Eg수 g:n5	aVc+16e+16d ?O!gEg수.2 ?>g-de.1 +eg \Q8c8e ?Ded.1 ?<d1024.0 ) Ded

@@ -1,0 +1,12 @@
+# Validate class and function context on a tree from lox_program.
+# On error write its code and offending node ID to the 16-byte result.
+# Function mode is script, function or initializer. Class mode is none, class or subclass.
+4lox_check_context'ab"c ?<Zc16.0 \Q8c0	0 \Q8c8	0 :lox_context	abcd0
+
+5-lox_context'ab"c Wd( f*-d1	48 g\B8bf h\B8b+f32 i\B8b+f40 ?Eg23.:lox_context_class	abchi ?Eg27( f*-i1	48 i\B8b+f40 .:lox_context	abci|&e12	1 ) ?Eg32( ?!&e3.:lox_context_error	cd1 ?AE&e3	2i.:lox_context_error	cd2 ) ?AEg34!&e12.:lox_context_error	cd4 ?Eg33( ?!&e12.:lox_context_error	cd5 ?E&e12	4.:lox_context_error	cd6 ) j:lox_context	abche ?!j.0 di ) 1
+
+5-lox_context_class'ab"c f*-e1	48 g\B8b+f32 h\B8b+f40 i4 ?g( j:lox_context_name	abdg ?j.:lox_context_error	cg3 i8 ) Wh( j*-h1	48 k\B8b+j32 h\B8b+j40 l*-k1	48 m\B8b+l32 n*-m1	48 o\B8b+n8 p:lox_word	Vao+o\B8b+n16\b"init" m\B8b+l40 n*-m1	48 m\B8b+n40 l:lox_context	abcm|i+p1 ?!l.0 ) 1
+
+4-lox_context_name'ab e*-c1	48 f*-d1	48 g\B8b+e8 h\B8b+f8 :lox_word	Vag+g\B8b+e16Vah+h\B8b+f16
+
+3-lox_context_error"a \Q8a0c \Q8a8b 0

@@ -1,0 +1,14 @@
+# Scanner state is five u64 words: cursor, token start, token length, line, error.
+# Zero the state before the first call. Kinds follow the final clox token order.
+# Error detail 1 is an unexpected byte and 2 is an unterminated string.
+2lox_scan'a"b ?<Zb40.38 Y:lox_skip	ab c\B8b0 \Q8b8c \Q8b16	0 \Q8b32	0 ?OGcZa!Bac.39 dBac e+c1 f38 ?:lox_alpha	d( W<eZa( gBae ?!O:lox_alpha	g:lox_digit	g' +e1 ) f:lox_keyword	Vace ) ?:lox_digit	d( e:lox_digits	ae ?AA<+e1ZaEBae46:lox_digit	Ba+e1 e:lox_digits	a+e2 f21 ) ?Ed34( g\B8b24 WA<eZaADBae34Bae( +gEBae10 +e1 ) \Q8b24g ?OGeZa!Bae( \Q8b32	2 f38 ) ?AA<eZaEBae34E\B8b32	0( +e1 f20 ) ) ?ADd34Ef38( f:lox_punctuation	d ?AAL-f11	7!&-f11	1A<eZaEBae61( +f1 +e1 ) ?Ef38 \Q8b32	1 ) \Q8b0e \Q8b16-ec f
+
+2-lox_skip'a"b c\B8b0 d\B8b24 ?!d d1 W<cZa( eBac ?OOEe32Ee9Ee13( +c1 ` ) ?Ee10( +c1 +d1 ` ) ?AAEe47<+c1ZaEBa+c1	47( +c2 WA<cZaADBac10Bac +c1 ` ) ' ) \Q8b0c \Q8b24d 0
+
+1-lox_alpha OEa95L-|a32	97	25
+1-lox_digit L-a48	9
+2-lox_digits'a WA<bZa:lox_digit	Bab +b1 b
+
+1-lox_keyword'a ?:lox_word	a\b"and".22 ?:lox_word	a\b"class".23 ?:lox_word	a\b"else".24 ?:lox_word	a\b"false".25 ?:lox_word	a\b"for".26 ?:lox_word	a\b"fun".27 ?:lox_word	a\b"if".28 ?:lox_word	a\b"nil".29 ?:lox_word	a\b"or".30 ?:lox_word	a\b"print".31 ?:lox_word	a\b"return".32 ?:lox_word	a\b"super".33 ?:lox_word	a\b"this".34 ?:lox_word	a\b"true".35 ?:lox_word	a\b"var".36 ?:lox_word	a\b"while".37 19
+2-lox_word'ab ?DZaZb.0 @Za( ?DBacBbc.0 ) 1
+1-lox_punctuation ?OOLa32>a125Ea34.38 b\b"\x0b\x26\x26\x26\x26\x26\x26\x00\x01\x0a\x07\x04\x06\x05\x09\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x08\x11\x0d\x0f\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x26\x02\x26\x03" Bb-a33

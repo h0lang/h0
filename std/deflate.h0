@@ -2,13 +2,19 @@
 2z1'a"b ?<Za6.수 cBa0 dBa1 ?OOOD&c15	8>c120&d32%|Sc8d31.수 e:z2	Va2-Za4bS1+Tc4	8 ?Ee수.e f:zc	a-Za4 ?D:zb	Vb0ef.수 e
 3-z2'a"b ?O>Za2305843009213693951!Za.수 dM24 \Q8d16c e0 W!e	5 f:z3	ad3 ?O>f5Ef수.수 e&f1 g:z4	abdTf1 ?!g.수 ?D/+\B8d0	7	8Za.수 \B8d8
 3-z3'a"b d\B8b0 ?>c-*Za8d.수 ?!c.0 eTd3 f&d7 gBae ?G+fc9 |gSBa+e1	8 ?G+fc17 |gSBa+e2	16 \Q8b0+dc &Tgf-S1c1
-4-z4'a"bc ?!d.:z5	abc eM608 fM96 g0 ?Ed1	1	1 g:z6	ef g:z7	acef ?!g.0 :za	abefc
-3-z5'a"bc d/+\B8c0	7	8 ?<-Zad4.0 e\B2ad f\B2a+d2 g+d4 h\B8c8 ?OOD^ef65535>e-Zag>e-Zbh.0 i0 W<ie	2 Xb+hiBa+gi +i1 \Q8c0S+ge3 \Q8c8+he 1
+4-z4'a"bc ?!d.:z5	abc eM1632 fM1120 g0 ?Ed1	1	1 g:z6	ef g:z7	acef ?!g.0 :za	abefc
+3-z5'a"bc d/+\B8c0	7	8 ?<-Zad4.0 e\B2ad f\B2a+d2 g+d4 h\B8c8 ?OOD^ef65535>e-Zag>e-Zbh.0 Kbh	1 Kje	1 ]kVag+ge \Q8c0S+ge3 \Q8c8+he 1
 2-z6"ab cM288 d0 W<d288	2 Xcd-+8+Gd144Gd280*2Gd256 +d1 eM32 f0 W<f32	2 Xef5 +f1 g:z8	ca0 ?!g.0 :z8	eb0
-4-z7'a"bcd e:z3	ab5 f:z3	ab5 g:z3	ab4 ?OO>e29>f31>g15.0 +e257 +f1 +g4 hM19 i\b"\x10\x11\x12\0\x08\x07\x09\x06\x0a\x05\x0b\x04\x0c\x03\x0d\x02\x0e\x01\x0f" j0 W<jg	4 k:z3	ab3 ?Ek수.0 XhBijk +j1 kM70 j:z8	hk0 ?!j.0 lM318 m0 n+ef W<mn	13 o:z9	akb ?OEo수>o18.0 ?<o16	3 Xlmo +m1 ` p0 q3 r2 ?Eo16	2 ?!m.0 pBl-m1 ?Eo17 r3 ?Eo18	2 q11 r7 s:z3	abr ?OEs수>+qs-nm.0 s+qs Ws	3 Xlmp +m1 -s1 ?!Bl256.0 o:z8	Vl0ec1 ?!o.0 :z8	Vlend2
-3-z8'a"b d0 W<dZa	4 eBad ?>e15.0 ?e	1 \Q2b*e2+1\B2b*e2 +d1 e1 fM32 g1 h0 W<e16	7 i*e2 j\B2bi g-*g2j ?>g65536.0 \Q2fih +hj +e1 ?A!hEc2.1 ?Ag!AAcEh1E\B2b2	1.0 d0 W<dZa	3 eBad ?e	4 g*e2 i\B2fg \Q2b+32*i2d \Q2fg+i1 +d1 1
-3-z9'ab"c d0 e0 f0 g1 W<g16	8 h:z3	ac1 ?Eh수.h d|Sd1h h\B2b*g2 ?AGde<-deh.\B2b+32*+f-de2 +fh eS+eh1 +g1 수
-5-za'acd"be f\B8e8 W1	11 g:z9	ace ?Eg256	2 \Q8e8f .1 ?>g285.0 ?<g256	4 ?GfZb.0 Xbfg +f1 ` h:zze	age ?Eh수.0 i:z9	ade ?>i29.0 j:zzd	aie ?OO>jf>j\B8e16>h-Zbf.0 Wh	3 XbfBb-fj +f1 -h1 0
+4-z7'a"bcd e:z3	ab5 f:z3	ab5 g:z3	ab4 ?OO>e29>f31>g15.0 +e257 +f1 +g4 hM19 i\b"\x10\x11\x12\0\x08\x07\x09\x06\x0a\x05\x0b\x04\x0c\x03\x0d\x02\x0e\x01\x0f" j0 W<jg	4 k:z3	ab3 ?Ek수.0 XhBijk +j1 kM1094 j:z8	hk0 ?!j.0 lM318 m0 n+ef W<mn	13 o:z9	akb ?OEo수>o18.0 ?<o16	3 Xlmo +m1 ` p0 q3 r2 ?Eo16	2 ?!m.0 pBl-m1 ?Eo17 r3 ?Eo18	2 q11 r7 s:z3	abr ?OEs수>+qs-nm.0 s+qs Ws	3 Xlmp +m1 -s1 ?!Bl256.0 o:z8	Vl0ec1 ?!o.0 :z8	Vlend2
+3-z8'a"b d0 W<dZa	4 eBad ?>e15.0 ?e	1 \Q2b*e2+1\B2b*e2 +d1 e1 fM32 g1 h0 W<e16	7 i*e2 j\B2bi g-*g2j ?>g65536.0 \Q2fih +hj +e1 ?A!hEc2.1 ?Ag!AAcEh1E\B2b2	1.0 d0 W<dZa	3 eBad ?e	4 g*e2 i\B2fg \Q2b+32*i2d \Q2fg+i1 +d1 :zfast	ab
+# Cache canonical codes up to nine bits in transmitted bit order.
+2-zfast'a"b cM32 d0 e1 @9( g+f1 dS+d\B2bSf1	1 \Q2cSg1d ) e-Zb1024 f\b"\x00\x80@\xc0 \xa0`\xe0\x10\x90P\xd00\xb0p\xf0\x08\x88H\xc8(\xa8h\xe8\x18\x98X\xd88\xb8x\xf8\x04\x84D\xc4$\xa4d\xe4\x14\x94T\xd44\xb4t\xf4\x0c\x8cL\xcc,\xacl\xec\x1c\x9c\x5c\xdc<\xbc|\xfc\x02\x82B\xc2\x22\xa2b\xe2\x12\x92R\xd22\xb2r\xf2\x0a\x8aJ\xca*\xaaj\xea\x1a\x9aZ\xda:\xbaz\xfa\x06\x86F\xc6&\xa6f\xe6\x16\x96V\xd66\xb6v\xf6\x0e\x8eN\xce.\xaen\xee\x1e\x9e^\xde>\xbe~\xfe\x01\x81A\xc1!\xa1a\xe1\x11\x91Q\xd11\xb1q\xf1\x09\x89I\xc9)\xa9i\xe9\x19\x99Y\xd99\xb9y\xf9\x05\x85E\xc5%\xa5e\xe5\x15\x95U\xd55\xb5u\xf5\x0d\x8dM\xcd-\xadm\xed\x1d\x9d]\xdd=\xbd}\xfd\x03\x83C\xc3#\xa3c\xe3\x13\x93S\xd33\xb3s\xf3\x0b\x8bK\xcb+\xabk\xeb\x1b\x9b[\xdb;\xbb{\xfb\x07\x87G\xc7'\xa7g\xe7\x17\x97W\xd77\xb7w\xf7\x0f\x8fO\xcf/\xafo\xef\x1f\x9f_\xdf?\xbf\x7f\xff" @Za( hBag ?OEh0>h9` iSh1 j\B2ci \Q2ci+j1 kT|SBf&j255	1	Tj8-9h lS1h m|Sg4h W<k512( \Q2b+eSk1m +kl ) ) 1
+3-z9'ab"c d\B8c0 eTd3 ?L+e2Za( f&T\B2ae&d7	511 g\B2b+-Zb1024Sf1 ?g( \Q8c0+d&g15 .Tg4 ) ) :zbit	abc
+3-zbit'ab"c d0 e0 f0 g1 W<g16	8 h:z3	ac1 ?Eh수.h d|Sd1h h\B2b*g2 ?AGde<-deh.\B2b+32*+f-de2 +fh eS+eh1 +g1 수
+# Keep the literal/length lookup inside the decode loop. The canonical walk
+# handles long codes and the final byte, where a two-byte read is unavailable.
+5-za'acd"be f\B8e8 W1( g수 h\B8e0 iTh3 ?L+i2Za( j&T\B2ai&h7	511 k\B2c+-Zc1024Sj1 ?k( \Q8e0+h&k15 gTk4 ) ) ?Eg수 g:zbit	ace ?Eg256( \Q8e8f .1 ) ?>g285.0 ?<g256( ?GfZb.0 Xbfg +f1 ` ) h:zze	age ?Eh수.0 i:z9	ade ?>i29.0 j:zzd	aie ?OO>jf>j\B8e16>h-Zbf.0 Y:zbcopy	bfhj +fh ) 0
+4-zbcopy"a ?Ed1( e*Ba-b1	72340172838076673 WGc8( \Q8abe +b8 -c8 ) ) ?Gd8 WGc8( \Q8ab\B8a-bd +b8 -c8 ) Wc( XabBa-bd +b1 -c1 ) 0
 3-zze'a"c ?Eb285.258 b-b257 ?<b8.+b3 d-Tb2	1 e:z3	acd ?Ee수.e +e+3S+4&b3d
 3-zzd'a"c ?<b4.+b1 d-Tb1	1 e:z3	acd ?Ee수.e +e+1S+2&b1d
 1-zb'a :au	a1

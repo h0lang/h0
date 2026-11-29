@@ -1,0 +1,21 @@
+# Peer slots hold input/output buffer triples, bytes sent, and close/defer bits.
+# The server binds an OS-selected IPv4 loopback TCP port.
+2-redis_loop cM4112 d:m0	16384 ?!d.1 @257( \Q8cSe4	수 ) \Q8c0b \Q2c8	1 e1 W1( f\!a40 g\i\B8f0	25	수 h0 KcSe4	1 h:tcp_event_poll	ig\B8f32 ?Eh18446744073709551613 ` ?Eh수.1 ?\B8f0( j:redis_epoch	\B8f32 ?Ej수.1 Y:redis_tick	aj ) ?&\B2c10	1 e:redis_accept	cbe k1 W<ke( lSk4 m\B8cl n\B2c+l10 ?ADm수n( o\!+dS-k1	6	64 p:redis_peer	mona\B8f32 ?Ep수( Y:redis_close_peer	om \Q8cl	수 \Q2c+l8	0 ) ?Dp수 \Q2c+l8p ) +k1 ) WA>e1E\B8cS-e1	4	수 -e1 ) 0
+
+3-redis_accept"a W1( d1 e16 WA<d257D\B8ae수( +d1 +e16 ) ?>d256.c f:n6	b ?Gf18446744073709551613.c ?:tcp_nodelay	f( Y:찍	f .c ) \Q8aef \Q2a+e8	1 \Q2a+e10	0 ?Gdc c+d1 ) c
+
+2-redis_close_peer"a c\B8a8 ?c Y:m1	\B8a0c c\B8a32 ?c Y:m1	\B8a24c Y:찍	b @8( \Q8aSd3	0 ) 0
+
+5-redis_peer"b ?&c24.수 f\B8b56 ?AA!&f1!&f2&c5( g:redis_read	abe ?g.수 ) f\B8b56 ?A!&f1\B8b16( g:redis_decode	bd ?g.수 ) g:redis_flush	abe ?g.수 f\B8b56 h\B8b40 i\B8b48 ?AA&f1Ehi!&f2.수 |!&f1SO>hi!!&f2	1
+
+3-redis_read"b d\B8b16 ?Gd16842752( \Q8b56	1 .:resp_append	\b"-ERR Protocol error\r\n"b ) e\B8b8 f\B8b0 ?O!eEde( f:resp_buffer	b0+d4096 ?!f.1 e\B8b8 ) g\!+fd-ed h:tcp_event_recv	agc ?Eh수.1 ?Gh18446744073709551613.0 ?!h( \Q8b56	1 .0 ) ?>h-ed.1 \Q8b16+dh 0
+
+2-redis_decode"a c\B8a16 d\!\B8a0c e\!b32 f\!\B8e24	16392 g0 \Q8a56&\B8a56	1 W<gc( ?G-\B8a40\B8a48	262144( \Q8a56|2\B8a56 ' ) h:resp_frame	dfg ?!h' ?Eh수( i:resp_append	\b"-ERR Protocol error\r\n"a ?i.1 \Q8a56	1 \Q8a16	0 .0 ) i:redis_command	dfab ?i.1 gh ) ?g( ,dgc0 \Q8a16-cg ) 0
+
+3-redis_flush"b d\B8b40 e\B8b48 W<ed( f\!+\B8b24e-de g:tcp_event_send	afc ?OEg18446744073709551614Eg18446744073709551613( \Q8b48e .0 ) ?O!g>g-de.1 +eg ) \Q8b40	0 \Q8b48	0 0
+
+1-redis_epoch b\!+a40	16 :t_epoch_read	b
+
+# When the expiry list is empty the poll loop has no need to read the clock.
+# Refresh before an expiry command can create the next live deadline.
+1-redis_expiry_clock b\!a40 ?\B8b0.\B8b16 c:redis_epoch	\B8b32 ?Ec수.수 \Q8b16c c

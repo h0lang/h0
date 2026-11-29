@@ -1,0 +1,8 @@
+# Linux x64 with close_range (Linux 5.9 or later).
+# The executable is a NUL-terminated path. argv is a list of NUL-terminated
+# arguments starting with argv[0]. The caller supplies an open stdin fd.
+# Zero-initialized state: PID, stdout pipe fd, seekable stderr fd.
+# Drain stdout and close both output fds. Wait returns the Linux wait status.
+4+_h0_host_pr0'ab"c
+4process_start_linux'ab"c ?OOO<Zc24\B8c0<Za2!Zb.수 ?Ba-Za1.수 @-Za1( ?!Bae.수 ) :_h0_host_pr0	abcd
+1process_wait_linux"a ?<Za24.수 b:_h0_host_pr0	\b""\b""a수 ?Tb63.b \Q8a0	0 b

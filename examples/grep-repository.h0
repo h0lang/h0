@@ -1,0 +1,13 @@
+>+134aghqw
+# Append std/git-index.h0, std/git-glob.h0, std/git-paths.h0, std/git-object.h0, std/git-pack.h0 and std/regex-search.h0.
+# Compile the combined source with native seed mode 0 (Windows) or 1 (Linux).
+# Run grep-repository PATTERN REPOSITORY.
+0 aM4096 b:a4	1a ?Gb-수	1.2 cM4096 d:a4	2c ?O!dGd-수	1.2 eM1 f:a4	3e ?Df-수	1.2 gM1048576 hM163840 iM65544 j:rx_compile	Va0bghi ?Ej수.2 kM64 l:git_repository_paths	Vc0dk ?l.2 mM393280 n:m0	70480 ?n( o\!n70480 p0 q0 Ko69640	2 p:rx_dfa_build	Vg0jir q:rx_filter_build	Vg0jis \Q8m0n \Q8m8p \Q8m48+n69640 \Q8m56q ) oM65545 p:rg_manifest	Vc0dVg0jimok q:if	o Km16	1 Ks24	1 Y:m3	t ?n Y:m1	n70480 Y:git_paths_drop	k Opq
+6-rg_manifest'abcf"de g\B8f40 ?!g.0 h\!\B8f0\B8f16 i\!\B8f24g jM4096 @/g24( l*k24 m\B8il n\B8i+l8 o:git_repo_path	aVhm+mnj ?Eo수.1 \Q8d40\B8i+l16 p:rg_open	Vj0oVhm+mnbcde ?p.1 ) 0
+4-rg_match'abc"d e\B8d8 ?e( f\!\B8d0e g:rx_dfa_line	fc ?Dg수.g ) e0 Kd64	1 e:rx_search	abcg e
+
+6-rg_open'abcd"ef g\B8e40 ?!g.0 h:결	a0 ?Eh수.0 i0 Ke16	1 Kk24	1 i:git_paths_grow	lg ?!i( Y:디	h .1 ) j\!ig k:f0	hj Y:디	h ?Dkg.1 l\B8e56 ?l( m\!\B8e48l ?!:rx_filter_maybe	jm.0 ) l0 ?:u3	j( [:fb	j0	1	1 l0 l:rg_scan	jbcdef ) l
+2-rg_lf'a cZa WG-cb8( d^\B8ab723401728380766730 e&&-d72340172838076673~d9259542123273814144 ?e.+bT\te3 +b8 ) WA<bcDBab10 +b1 b
+6-rg_scan'abcd"ef g0 h1 iM8192 j:rg_escape	bi W<gZa( k:rg_lf	ag l<kZa mk ?AAl>mgEBa-m1	13 -m1 n:rg_match	cdVagme ?En수.1 ?n( o:rg_emit	Vi0jVagmhf ?o.1 ) g+kl +h1 ) 0
+4-rg_emit'ab"d eM24 f식ec ?!f.1 Xef9 g:iw	da ?Eg수.1 g:iw	d\b"\t" ?Eg수.1 g:iw	dVe0+f1 ?Eg수.1 g:iw	db ?Eg수.1 g:iw	d\b"\n" Eg수
+2-rg_escape'a"b c0 @Za( eBad f\iEe92	92\iEe9	116\iEe13	114\iEe10	110	0 ?f( Xbc92 +c1 ef ) Xbce +c1 ) c

@@ -1,0 +1,59 @@
+# Run the bytecode using a caller-owned operand stack. Errors are code and source node ID.
+6lox_run_values'abc"def ?OO<Zc16<Zf32<Ze20480.1 \Q8f0	0 \Q8f8	0 g0 h20480 iM8192 j16384 kM2048 l0 ?1( m:lox_boot_globals	dei ?!m.:lox_vm_error	f3	0 ) W<g\B8c0( ?OG\B8d16	512G\B8d8	1048576( m:lox_heap_collect	Ve0hd ?m.:lox_vm_error	f3	0 ) m+16*g24 n\B8cm o\B8c+m8 p\B8c+m16 +g1 ?En76.0 ?OL-n20	1OOEn25En29En35( ?>+h16Ze.:lox_vm_error	f3p q0 Keh	1 q:lox_vm_literal	abdsnp ?q.:lox_vm_error	fqp +h16 ` ) ?En75( go ` ) ?En83( Y:lox_clear_locals	eoj ` ) ?L-n77	5( q:lox_vm_name	abienohj ?q.:lox_vm_error	fqp r%-n77	3 ?!r +h16 ?Er1 -h16 ` ) ?L-n90	5( q:lox_vm_object	abdenoh ?q.:lox_vm_error	fqp ?En90 +h16 ?ADn90Dn93 -h16 ` ) ?En84( ?>+h16Ze.:lox_vm_error	f3p q:lox_current_function	ekl r:lox_vm_closure	cdeopgjq ?!r.:lox_vm_error	f3p \Q8eh	3 \Q8e+h8r +h16 +gTo40 ` ) ?En87( ?>S+o1	4-h+j4096.:lox_vm_error	f3p q:lox_prepare_class	abdefoh ?Eq수( \Q8f8p .1 ) ?q( h-hSo4 ` ) q:lox_native_call	eoh ?Eq수.:lox_vm_error	f3p ?q( h-hSo4 ` ) q:lox_enter_call	ekfohlgj ?!q( \Q8f8p .1 ) g-q1 j=h +h4096 +l1 ` ) ?En85( ?!l.0 -l1 qSl5 r\B8k+q16 s-h16 t\B8k+q24 \Q8er\it3\B8es \Q8e+r8\itt\B8e+s8 h+r16 g\B8kq j\B8k+q8 ` ) ?L-n88	1( q:lox_current_function	ekl r:lox_parent_cell	q+o257 ?!r.:lox_vm_error	f3p s:lox_vm_cell_io	erEn89h ?s.:lox_vm_error	fsp ?En88 +h16 ` ) ?<h+j4112.:lox_vm_error	f3p ?En74( -h16 ` ) ?En31( q:lox_print	abVe-h16h ?q.:lox_vm_error	fqp -h16 ` ) ?OL-n72	1OEn46En51( q-h16 ?L-n72	1( r:lox_truth	\B8eq\B8e+q8 ?Er-n72 go ` ) r0 Keq	1 r:lox_unary	tn ?r.:lox_vm_error	frp ` ) ?<h+j4128.:lox_vm_error	f3p q-h32 r0 Keq	1 r:lox_apply	tdn ?r.:lox_vm_error	frp -h16 ) 0
+
+6-lox_vm_literal'ab"cd ?Ee29.:lox_value_put	d0	0 ?OEe25Ee35.:lox_value_put	d1Ee35 g*-f1	48 h\B8b+g8 i\B8b+g16 ?Ee20( j:lox_string	Va+h1-+hi1c ?!j.3 .:lox_value_put	d3j ) jM8 k:n7	Vah+hij ?!k.3 :lox_value_put	d2\B8j0
+
+3-lox_print'abc d\B8c0 e\B8c8 ?!d.:lox_write_ln	\b"nil" ?Ed1( ?e.:lox_write_ln	\b"true" .:lox_write_ln	\b"false" ) ?Ed2.:lox_print_number	e :lox_print_object	abe
+
+1-lox_print_number bM64 c:nf	ba ?!c( d&a9223372036854775807 ?Gd9218868437227405313.:lox_write_ln	\b"nan" ?Ta63.:lox_write_ln	\b"-inf" .:lox_write_ln	\b"inf" ) dM64 e:lox_format_g	Vb0cda :lox_write_ln	Vd0e
+1-lox_write_ln'a b:wr	a ?DbZa.3 D:wr	\b"\n"	1
+3-lox_vm_error"a \Q8a0b \Q8a8c 1
+
+# Convert the native shortest decimal to Lox's six-significant-digit display.
+3-lox_format_g'a"b dEBa0	45 e=d f0 g0 h0 i0 j0 k0 l0 m0 W<eZa( nBae ?En101' ?En46 f1 ?Dn46( +g!f ?OhDn48( +h1 ?Lh6 i+*i10-n48 ?Eh7 j-n48 ?>h7 |kDn48 ) ?!h +l1 ) +e1 ) ?!h( ?d Xb0	45 Xbd48 .+d1 ) m-+511gl ?<eZa( +e1 nEBae45 +eOEBae45EBae43 o0 W<eZa( o+*o10-Bae48 +e1 ) m+m\in-0oo ) ?Gh7( nO>j5AEj5k ?AEj5!k n:lox_round_half	cim +in ?Ei1000000( i100000 +m1 ) ) nM16 o:fn	ni WA>o1EBn-o1	48 -o1 ?d Xb0	45 ?O<m508Gm518.:lox_g_exp	nbodm :lox_g_fixed	nbodm
+
+5-lox_g_fixed'a"b ?<e512( \Q2bd11824 f+d2 @-511e( Xbf48 +f1 ) @c( XbfBag +f1 ) .f ) f-e511 g=d @f( Xbg\i<hcBah	48 +g1 ) ?<fc( Xbg46 +g1 W<fc( XbgBaf +g1 +f1 ) ) g
+
+5-lox_g_exp'a"b XbdBa0 f+d1 ?>c1( Xbf46 +f1 g1 W<gc( XbfBag +g1 +f1 ) ) Xbf101 +f1 Xbf\i<e512	45	43 +f1 g\i<e512-512e-e512 ?<g10( Xbf48 +f1 ) hM8 i:fn	hg @i( XbfBhj +f1 ) f
+
+# A shortest decimal can land exactly on the decimal rounding midpoint even
+# when the original binary value is on one side. Compare integer significands.
+3-lox_round_half d&Ta52	2047 e|&a4503599627370495\id4503599627370496	0 f+*b10	5 gM192 hM192 i\iGd1075-d1075	0 j\id\i<d1075-1075d0	1074 Y:nh	gei Y:nh	hfj ?Gc518 Y:ni	h-c518 ?<c518 Y:ni	g-518c k:nc	gh OEk2AEk1&b1
+
+# The first 1024 stack cells hold global values, followed by 256 local cells.
+# Global key records hold source node IDs and never contain object references.
+8-lox_vm_name'ab"cd i%-e77	3 j0 ?Ge80( ?Gf256.3 j+hSf4 ) ?<e80( k:lox_global_find	abcf ?Gk1024.3 lSk3 ?!\B8cl( ?Di1.5 \Q8clf ) jSk4 ) ?E\B8dj	4.:lox_vm_cell_io	d\B8d+j8ig :lox_vm_value_io	djig
+
+4-lox_global_find'abc e0 W<eTZc3( f\B8cSe3 ?!f.e ?Ef수( g:lox_is_clock	abd ?g.e ) ?Df수( g:lox_context_name	abdf ?g.e ) +e1 ) e
+
+3-lox_clear_locals"a d&b65535 @Tb16( f+cS+de4 \Q8af	0 \Q8a+f8	0 ) 0
+
+# A function holds captured cells, followed by its entry, arity and AST name.
+8-lox_vm_closure'a"bc iTd40 j:lox_heap_new	b2i32 ?!j.0 k\!+j48+32Si4 @i( m+16*+fl24 n\B8a+m8 o:lox_capture_cell	bcgnh ?!o.0 \Q8kSl4	3 \Q8k+Sl4	8o ) lSi4 \Q8kl&d4294967295 \Q8k+l8&Td32	255 \Q8k+l16e \Q8k+l24	0 j
+
+5-lox_capture_cell"ab ?>d256.:lox_parent_cell	ed f+cS-d1	4 ?E\B8bf	4.\B8b+f8 g:lox_heap_new	a3	1	0 ?!g.0 h\!+g48	16 \Q8h0\B8bf \Q8h8\B8b+f8 \Q8bf	4 \Q8b+f8g g
+
+2-lox_parent_cell ?O!a<b257.0 c\!a48 d-b257 ?Gd\B8c40.0 e\!++a56Sd4	8 \B8e0
+3-lox_current_function'ab ?!c.0 d\B8b+16S-c1	5 e\B8a+d8 ?:lox_object_type	e7( f\!+e72	8 .\B8f0 ) e
+
+4-lox_vm_value_io"a ?!c( ?>+d16Za.3 \Q8ad\B8ab \Q8a+d8\B8a+b8 .0 ) ?<d16.3 \Q8ab\B8a-d16 \Q8a+b8\B8a-d8 0
+4-lox_vm_cell_io"a e\!+b48	16 ?!c( ?>+d16Za.3 \Q8ad\B8e0 \Q8a+d8\B8e8 .0 ) ?<d16.3 \Q8e0\B8a-d16 \Q8e8\B8a-d8 0
+
+8-lox_enter_call"abc i-eS+d1	4 ?D\B8ai	3( Y:lox_vm_error	c6	0 .0 ) j\B8a+i8 k\!j48 l0 ?E\B8k16	7( m\!+j48	32 l\B8m8 j\B8m24 ) m\!j48 ?D\B8m16	2( Y:lox_vm_error	c6	0 .0 ) n\!++j48S\B8m40	4	32 o\B8n8 ?Dod( \Q8c16o \Q8c24d Y:lox_vm_error	c7	0 .0 ) ?Gf63( Y:lox_vm_error	c8	0 .0 ) ?>+e4096Za( Y:lox_vm_error	c3	0 .0 ) pSf5 \Q8bpg \Q8b+p8h \Q8b+p16i \Q8b+p24\i\B8n24l0 @512 \Q8a+eSq3	0 @d( rSq4 s+i+r16 \Q8a+er\B8as \Q8a++er8\B8a+s8 ) ?l( \Q8a+e4080	3 \Q8a+e4088l ) +1\B8n0
+
+1-lox_write_function'a b:wr	\b"<fn " ?Db4.3 b:wr	a ?DbZa.3 D:wr	\b">\n"	2
+3-lox_is_clock'ab d*-c1	48 e\B8b+d8 f\B8b+d16 :lox_word	Vae+ef\b"clock"
+3-lox_boot_globals"abc d:lox_heap_new	a4	0	0 ?!d.0 \Q8b0	3 \Q8b8d \Q8c0	수 1
+3-lox_native_call"a d-cS+b1	4 ?D\B8ad	3.0 e\!\B8a+d8	48 ?D\B8e16	4.0 f:t0 ?Ef수.수 \Q8ad	2 \Q8a+d8\F/\Fuf\Fd1000 1
+
+3-lox_print_object'ab d\!c48 e\B8d16 ?Ee4.:lox_write_ln	\b"<native fn>" ?Ee7( f\!+c72	8 .:lox_print_object	ab\B8f0 ) ?Ee2( f\!++c64S\B8d40	4	8 g*-\B8f0	1	48 h\B8b+g8 i\B8b+g16 .:lox_write_function	Vah+hi ) ?Ee5.:lox_print_class	abc0 ?Ee6( f\!+c56	8 .:lox_print_class	ab\B8f0	1 ) f-\B8d8	48 g\!+c48f h:wr	g ?Dhf.3 D:wr	\b"\n"	1
+
+7-lox_vm_object'ab"cd ?Ee90( ?>+g16Zd.3 h:lox_object_pair	c5	8 ?!h.3 i\!+h80	8 \Q8i0f \Q8dg	3 \Q8d+g8h .0 ) ?Ee91( h\B8d-g8 ?OD\B8d-g16	3!:lox_object_type	h5.12 i\!+\B8d-g24	48	16 \Q8i0	3 \Q8i8h .0 ) ?Ee92( h\B8d-g8 i\B8d-g24 j:lox_map_store	abcif3h ?!j.3 ?:lox_name_is_init	abf( k\!h48 l\!++h72S\B8k40	4	8 \Q8l0	1 ) .0 ) :lox_vm_property	abcdefg
+
+7-lox_vm_property'ab"cd h-g\iEe93	16	32 i\B8d+h8 ?OD\B8dh	3!:lox_object_type	i6.\iEe94	10	9 ?Ee94( j:lox_map_store	abcif\B8d-g16\B8d-g8 ?!j.3 \Q8dh\B8d-g16 \Q8d+h8\B8d-g8 .0 ) j*-f1	48 k\B8b+j8 l\B8b+j16 m\!+i48	32 n\B8m8 ?Ee93( o:lox_map_find	aVak+klb\B8m24 ?o( p\!+o48	16 \Q8dh\B8p0 \Q8d+h8\B8p8 .0 ) ) ?Ee95 n\B8d-g8 o:lox_method	aVak+klbn ?!o.11 p:lox_new_bound	cio ?!p.3 \Q8dh	3 \Q8d+h8p 0
+
+3-lox_name_is_init'ab d*-c1	48 e\B8b+d8 f\B8b+d16 :lox_word	Vae+ef\b"init"
+
+7-lox_prepare_class'ab"cde h-gS+f1	4 i\B8d+h8 ?OD\B8dh	3!:lox_object_type	i5.0 j:lox_object_pair	c6	0 ?!j( Y:lox_vm_error	e3	0 .수 ) k\!+j48	16 \Q8k0	3 \Q8k8i l:lox_method	a\b"init"bi ?l( m:lox_new_bound	cjl ?!m( Y:lox_vm_error	e3	0 .수 ) \Q8d+h8m .0 ) ?f( \Q8e16	0 \Q8e24f Y:lox_vm_error	e7	0 .수 ) \Q8d+h8j 1
+
+4-lox_print_class'ab e\!+c80	8 f*-\B8e0	1	48 g\B8b+f8 h\B8b+f16 ?!d.:lox_write_ln	Vag+gh i:wr	Vag+gh ?Dih.3 D:wr	\b" instance\n"	10

@@ -1,0 +1,8 @@
+>+1gx
+0 aM32 b:rd	a ?Db32.1 :sum_frame	\B8a0\B8a8\B8a16\B8a24
+4-sum_frame ?OO!d>d8>a1152921504606846975.1 eSa3 f+e192 g:m0	f ?!g.1 h\!ge @a( \Q8hSi3^*i11400714819323198485b ) iM8 j0 ?Ed1	1	1 \Q8i0:sum_passes	hac j:sum_spawn	gacd+gei ?j.1 jD:wr	i8 k:m1	gf Oj!k
+# A descriptor and thread handle remain live until this worker joins, even if a later launch fails.
+6-sum_spawn"f ?!d.0 g/bd h\!e24 \Q8h0a \Q8h8g \Q8h16c iM64 j:ta	ie0 ?j.1 j:sum_spawn	+aSg3-bgc-d1+e24f k:tb	i ?Ojk.1 lM8 k:tc	il ?k.1 \Q8f0+\B8f0\B8l0 0
+1-tt b\!a24 c\B8b8 d\!\B8b0Sc3 :sum_passes	dc\B8b16
+3-sum_passes'a d0 @c( +d:sum_range	ab ) d
+2-sum_range'a c0 d0 e0 f0 @Tb2( hSg5 +c\B8ah +d\B8a+h8 +e\B8a+h16 +f\B8a+h24 ) gSTb2	5 @&b3( +c\B8a+gSh3 ) +++cdef

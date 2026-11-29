@@ -1,0 +1,6 @@
+# Match the complete straight-line body before the x64 epilogue is appended.
+# Keep the original stack allocation for Windows unwind and ABI bookkeeping.
+2-xmix'a"b ?<Za26.0 c\iE&\B4a0	16777215	15499592	7\iE&\B4a0	16777215	15500104	4	0 ?!c.0 d\iEc7\B4a3Ba3 ?O<d72&d7.0 eBa+c2 ?OOD&\B4ac	4278255615	604014920!OEe76Ee124DBa+c4	32.0 g+c5 ?D\B4ag	608471880.0 ?DBa+g4	32.0 Y:92	ab0c0 \Q2bc	35144 Xb+c2\iEe76	200	248 :xmixBody	ab+g5+c3d32
+
+# The body keeps the accumulator in RAX and uses volatile RCX for each operand.
+6-xmixBody'a"b W1( ?>+c9Za.0 ?OD&\B4ac	16777215	15253832D\B4a+c4	608449352.0 ?DBa+c8f.0 gBa+c3 ?>g63.0 \Q8bd|5188403787089414472	Sg48 \Q2b+d8	51249 +d10 +c9 ?EZac.d ?>+c37Za.0 ?OD\B4ac	608471368DBa+c4	64.0 ?D\B2a+c5	47176.0 ?D&\B4a+c15	16777215	12683592.0 ?OD\B4a+c18	608471880DBa+c22	64.0 ?OD\B4a+c23	3249475400D\B4a+c27	608471368.0 fBa+c31 ?OO<f32&f7>+f8e.0 ?OD\B4a+c32	608471880DBa+c36f.0 \Q2bd	47432 Y:92	ab+c7+c15+d2 \Q4b+d10	3249475400 +d14 +c37 ) 0

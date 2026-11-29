@@ -1,0 +1,22 @@
+# Widths of Tape array element codes, in bytes.
+1-talwidth ?OOEa85Ea73Ea68.8 ?OOOEa81Ea74Ea70Ea67.4 ?OEa75Ea72.2 ?OOEa89Ea69Ea66.1 0
+
+1-talchar ALa1114111O<a55296>a57343
+2-taldigits'a WA<bZaAGBab48LBab57 +b1 b
+
+# Z observes only the element count. Check the decimal grammar without rounding.
+1-taldecimal'a b:taldigits	a0 ?!b.0 ?EbZa.1 ?DBab46.0 c:taldigits	a+b1 ?Ec+b1.0 ?EcZa.1 ?!OEBac69EBac101.0 +c1 ?A<cZaOEBac43EBac45 +c1 d:taldigits	ac A>dcEdZa
+
+# Parse a magnitude without overflowing u64. The output slot also allows u64::MAX.
+3-talnumber'a"b ?!Za.0 d0 @Za( f:113Bae ?OGfc>d/-수fc.0 d+*dcf ) \Q8b0d 1
+
+# Validate and optionally materialize a literal element.
+5-talvalue'a"b ?!Za.0 fEBa0	45 ?GfZa.0 g\vaf hAA>Zg2EBg0	48OEBg1	120EBg1	88 ?A!hOEc70Ec68( ?>Zg256.0 ?!:taldecimal	g.0 ?!e.1 i0 ?Ec68 i:n8	ab2 ?Ec70 i:nF32	ab .EiZa ) i:talnumber	\vg*2hb\ih16	10 ?!i.0 j\B8b0 k*d8 lOOOEc73Ec69Ec72Ec74 m\iEk64	수-S1k1 ?l( mS1-k1 ?>j-m!f.0 ) ?!l( ?OAfj>jm.0 ?AEc66>j1.0 ?AEc67!:talchar	j.0 ) \Q8b0\ifNjj 1
+
+# Decode and validate packed storage using the existing byte-literal parser.
+7-talraw'a"bc h:9b8 i:112abcd1 ?i.0 j:9b16 ?O>j1048576%jf.0 ?Ee66 @j( ?>Bc+hk1.0 ) ?Ee67 @/j4( ?!:talchar	\B4c+hSk2.0 ) ?!g:11b8h +/jf1
+
+# Return the element count plus one. Leave the cursor after the literal.
+7-talparse'a"bc ?GdZa.0 ?AA<+d2ZaE\B2ad25180EBa+d2	34.:talraw	abc+d3efg h0 iM8 ?EBad59( :15b+d1 .1 ) W1( j=d WAA<jZaDBaj44DBaj59 +j1 ?GjZa.0 k:talvalue	Vadjiefg ?!k.0 +h1 ?>h/1048576f.0 ?g( k:4cb\B8i0f ?k.0 ) d+j1 ?EBaj59 ' ) :15bd +h1
+
+5-talcount'a"bc ?GdZa.1 gBad h:talwidth	g ?!h.1 i:talparse	abc+d1gh0 ?!i.1 :23cb-i1e

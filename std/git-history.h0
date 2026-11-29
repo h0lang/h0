@@ -1,0 +1,11 @@
+# A queue and an exact byte-key set visit each reachable commit once.
+2git_history'ab c:store_open	a ?!c.2 d\!c+Za16 e:git_log	db Y:store_drop	d e
+2-git_log'ab Y:store_scratch	\B8a8 cM48 dM24 eM48 f:git_history_offer	bcd g1 ?!f g:git_history_walk	acdeZb h\B8d0 ?h Y:m1	h\B8d8 Y:git_paths_drop	c ?!g g:git_history_print	e Y:git_paths_drop	e *g2
+3-git_history_offer'a"bc d\B8c0 ?!d( e:git_history_grow	bcZa ?e.1 d\B8c0 ) e\!d\B8c8 f:k6	ea0 ?Gf-수	1( g:git_history_grow	bcZa ?g.1 h\!\B8c0\B8c8 f:k6	ha0 ) ?!f.0 ?Df1.1 :git_paths_add	ab0
+3-git_history_grow'a"b d\B8b16 e\idSd1	64 ?>eT수	7.1 f+40*e80 g:m0	f ?!g.1 h\!gf i:k5	he0 j\B8a16 ?A!ij( k\!\B8a0j i:git_history_rehash	khc ) ?i( Y:m1	gf .1 ) k\B8b0 ?k Y:m1	k\B8b8 \Q8b0g \Q8b8f \Q8b16e 0
+3-git_history_rehash'a"b @/Zac( e*dc f:k6	bVae+ec0 ?Df1.1 ) 0
+5-git_history_walk'a"bcd f0 W<f\B8b16( gM32 h\!+\B8b0fe Y:b2	hg i:store_read	aVg0e ?O!iEi수.1 j\!i32 k1 ?E\B8j24	1( l\!+i\B8j8\B8j16 k:git_history_commit	Vg0elbcd ) Y:git_object_drop	i ?k.1 +fe ) 0
+5-git_history_commit'ab"cde fSZa1 g+f6 ?>gZb.1 ?!:pb	b\b"tree ".1 h+f8 ig WA<iZb:pb	\vbi\b"parent "( ?>h-Zbi.1 ?DBb-+ih1	10.1 jM32 k:git_ref_hex	Vb+i7-+ih1j ?DkZa.1 l:git_history_offer	Vj0kcd ?l.1 +ih ) :git_history_store	aVbgie
+3-git_history_store'ab"c dSZa1 e+d8 f/Zbe g*+f1+d1 ?Lg1024( hM1024 Khg	1 .:git_history_write	abci ) h:m0	g ?!h.1 i\!hg j:git_history_write	abci Y:m1	hg j
+4-git_history_write'ab"cd eSZa1 f+e8 g:b6	ad0 ?Dge.1 @/Zbf( i*hf j-*+h1+e1	1 Xdj32 Kd+j1	1 Y:b2	Vb+i7++i7el ) Xd-Zd1	10 :git_paths_add	dc0
+1-git_history_print"a b\B8a40 ?!b.0 c\!\B8a0\B8a16 d\!\B8a24b Y:git_paths_sort	cd eM65545 @/b24( g*f24 h\B8dg i\B8d+g8 j:iw	eVch+hi ?Ej수.1 ) f:if	e Df0

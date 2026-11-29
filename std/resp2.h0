@@ -1,0 +1,25 @@
+# RESP argument records are (start,length); the tape begins with the count.
+# Frame scanners report 0 for incomplete input and Max for a protocol error.
+3-resp_frame'a"b d:resp_head	ac42	1024 ?O!dEd수.d eTd32 ?!e.수 f&d4294967295 g16777216 \Q8b0e @e( i:resp_head	af36g ?O!iEi수.i jTi32 k&i4294967295 l+kj ?>lZa.0 ?G+1lZa( ?A<lZaDBal13.수 .0 ) ?D\B2al	2573.수 m+8Sh4 \Q8bmk \Q8b+m8j f+l2 -gj ) f
+
+# A header cannot exceed the accepted maximum even when its last bytes
+# arrive later. Digits and terminators are checked without reading the body.
+4-resp_head'a ?GbZa.0 ?DBabc.수 +b1 ?GbZa.0 ?G-Bab48	10.수 eEBab48 f0 g0 W<bZa( hBab ?Eh13( ?!g.수 ?G+b1Za.0 ?DBa+b1	10.수 .|Sf32+b2 ) i-h48 ?O>i9Aeg.수 ?>f/d10.수 f+*f10i ?>fd.수 +g1 +b1 ) 0
+
+# Strict signed decimal input, including the asymmetric minimum i64.
+2-resp_int'a"b ?O!Za>Za20.0 cEBa0	45 ?GcZa.0 ?AA<-Zac2EBac48c.0 ?A>-Zac1EBac48.0 d0 e922337203685477580 @-Zac( g-Ba+cf48 ?OO>g9>deAEde>g+c7.0 d+*d10g ) \Q8b0\ic-0dd 1
+2-resp_decimal"a cTb63 d\ic-0bb e0 ?c Xa0	45 Kac	1 e:fn	gd +ce
+
+# Input and output buffer slots contain base, capacity, and bytes used.
+3-resp_buffer"a d\B8a+b8 e\B8ab ?Lcd.e ?>c33554432.0 f\i<d4096	4096d W<fc fSf1 g:m0	f ?!g.0 h\B8a+b16 ?h( i\!eh j\!gf Y:b2	ij ) ?d Y:m1	ed \Q8abg \Q8a+b8f g
+
+2-resp_append'a"b c\B8b40 d+cZa e:resp_buffer	b24d ?!e.1 f\!+ecZa Y:b2	af \Q8b40d 0
+2-resp_number"a cM24 Xc0	58 d0 Kc1	1 d:resp_decimal	fb Xc+d1	13 Xc+d2	10 :resp_append	Vc0+d3a
+2-resp_bulk'a"b cM24 Xc0	36 d0 Kc1	1 d:fn	fZa Xc+d1	13 Xc+d2	10 e:resp_append	Vc0+d3b ?e.1 e:resp_append	ab ?e.1 :resp_append	\b"\r\n"b
+1-resp_null"a :resp_append	\b"\x24-1\r\n"a
+1-resp_bad_arity"a :resp_append	\b"-ERR wrong number of arguments\r\n"a
+1-resp_bad_int"a :resp_append	\b"-ERR value is not an integer or out of range\r\n"a
+1-resp_bad_syntax"a :resp_append	\b"-ERR syntax error\r\n"a
+1-resp_bad_time"a :resp_append	\b"-ERR invalid expire time\r\n"a
+
+2-resp_word'ab ?DZaZb.0 @Za( dBac eBbc ?D|d32e.0 ) 1

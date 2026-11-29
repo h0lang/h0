@@ -1,0 +1,19 @@
+# HTML blocks are closed either by their own delimiter or a blank line.
+1-md_html_start'a ?:pb	a\b"<!--".2 ?:pb	a\b"<?".3 ?:pb	a\b"<![CDATA[".5 ?AAGZa3:pb	a\b"<!":md_letter	Ba2.4 ?:md_html_word	a\b"script".11 ?:md_html_word	a\b"pre".12 ?:md_html_word	a\b"style".13 ?:md_html_word	a\b"textarea".14 ?!:pb	a\b"<".0 b1 ?A<bZaEBab47 +b1 c:md_name	ab ?GcZa( ?:md_known_tag	Vabc.6 .0 ) ?O:md_html_gap	Bac:pb	\vac\b"/>"( ?:md_known_tag	Vabc.6 ) d:md_html_tag	a ?AdE+d:md_lead	\vadZa.7 0
+2-md_html_word'ab ?!:pb	a\b"<".0 ?>+Zb1Za.0 ?!:md_fold_prefix	Va1+Zb1b.0 c+Zb1 ?EcZa.1 O:md_html_gap	BacEBac62
+1-md_html_gap OOOEa32Ea9Ea10Ea62
+1-md_letter OL-a65	25L-a97	25
+1-md_attr_first OO:md_letter	aEa95Ea58
+1-md_attr_char OOO:md_attr_first	aEa46Ea45L-a48	9
+2-md_name'a ?GbZa.b ?!:md_letter	Bab.b +b1 WA<bZaO:md_letter	BabOL-Bab48	9EBab45 +b1 b
+# HTML token parsing is shared by block and inline parsing.
+1-md_html_tag'a ?<Za3.0 ?DBa0	60.0 bEBa1	47 c+1b d:md_name	ac ?Edc.0 cd ?b( +c:md_html_ws	\vac ?A<cZaEBac62.+c1 .0 ) W<cZa( e:md_html_ws	\vac f+ce ?GfZa.0 ?EBaf62.+f1 ?A<+f1ZaE\B2af	15919.+f2 ?O!e!:md_attr_first	Baf.0 +f1 WA<fZa:md_attr_char	Baf +f1 cf +f:md_html_ws	\vaf ?OGfZaDBaf61 ` +f1 +f:md_html_ws	\vaf ?GfZa.0 gBaf ?OEg34Eg39( +f1 WA<fZaDBafg +f1 ?GfZa.0 c+f1 ` ) hf WA<fZa!:md_bad_attr	Baf +f1 ?Efh.0 cf ) 0
+1-md_bad_attr OOOOO:md_html_gap	aEa34Ea39Ea61Ea60Ea96
+1-md_html_ws'a b0 WA<bZaO:md_space	BabEBab10 +b1 b
+2-md_fold_prefix'ab ?>ZbZa.0 @Zb( d:md_lower	Bac e:md_lower	Bbc ?Dde.0 ) 1
+1-md_lower \iL-a65	25+a32a
+1-md_known_tag'a ?!Za.0 b\b"address article aside base basefont blockquote body caption center col colgroup dd details dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav noframes ol optgroup option p param search section summary table tbody td tfoot th thead title tr track ul " c0 W<cZb( dc WA<dZbDBbd32 +d1 ?E-dcZa( ?:md_fold_prefix	aVbcd.1 ) c+d1 ) 0
+2-md_contains'ab @Za( ?:pb	\vacb.1 ) 0
+2-md_contains_fold'ab @Za( ?:md_fold_prefix	\vacb.1 ) 0
+3-md_html_block'a"b d0 W<dZa( e:md_end	ad ?AOEc6Ec7E+d:md_lead	Vadee ' f+e1 Y:md_send	Vadfb g:md_html_done	Vadec df ?g ' ) d
+2-md_html_done'a ?Eb2.:md_contains	a\b"-->" ?Eb3.:md_contains	a\b"?>" ?Eb4.:md_contains	a\b">" ?Eb5.:md_contains	a\b"]]>" ?Eb11.:md_contains_fold	a\b"</script>" ?Eb12.:md_contains_fold	a\b"</pre>" ?Eb13.:md_contains_fold	a\b"</style>" ?Eb14.:md_contains_fold	a\b"</textarea>" 0

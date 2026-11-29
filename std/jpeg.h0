@@ -1,0 +1,102 @@
+# JPEG marker structure for 8-bit Huffman sequential and progressive DCT.
+# Info bytes are u16 width, u16 height, mode 0 or 2, components, orientation,
+# precision, u16 scan count, u16 final restart interval, u32 first SOS offset.
+# Copy the result on success. Offsets refer to the original JPEG byte view.
+2jpeg_info'a"b ?O<Za4<Zb16.1 ?D:jpeg_be16	a0	65496.1 cM32 Xc6	1 d2 W<dZa( e:jpeg_marker	ad ?Ee수.1 f&e255 gTe8 ?Ef217( ?!\B2c8.1 ?DBc31-S1Bc5	1.1 l0 W<l16( XblBcl +l1 ) .0 ) ?<-Zag2.1 h:jpeg_be16	ag ?O<h2>h-Zag.1 i+gh jVa+g2i k:jpeg_segment	cjfd ?k.1 ?Ef218( m:jpeg_entropy_end	ai\B2c10 ?OEm수Emi.1 im ) di ) 1
+# Return (length-field offset << 8) | marker or Max.
+2jpeg_marker'a c:jpeg_prefix	ab ?Ec수.수 dBac ?!d.수 |S+c1	8d
+2-jpeg_prefix'a ?>bZa.수 ?O<-Zab2DBab255.수 +b1 WA<bZaEBab255 +b1 \iEbZa수b
+# Find the marker after entropy data, accounting for stuffing and RST markers.
+3jpeg_entropy_end'a d208 W<bZa( ?DBab255( +b1 ` ) e:jpeg_prefix	ab ?Ee수.수 fBae ?!f( ?De+b1.수 b+e1 ` ) ?AGf208Lf215( ?O!cDfd.수 d+208&-d207	7 b+e1 ` ) .-e1 ) 수
+# Scratch holds frame component triples and masks for quantization,
+# DC and AC Huffman tables, and frame components seen in DC scans.
+4-jpeg_segment'b"a ?OEc192Ec194 .:jpeg_frame	abc ?Ec219 .:jpeg_quant	ab ?Ec196 .:jpeg_huff	ab ?Ec221( ?DZb2.1 \Q2a10:jpeg_be16	b0 .0 ) ?Ec225( e:jpeg_exif	b ?e Xa6e .0 ) ?Ec218 .:jpeg_scan	abd \iOAGc224Lc239Ec254	0	1
+3-jpeg_frame'b"a ?OBa5<Zb6.1 dBb5 ?OOO!d>d4DZb+6*d3DBb0	8.1 e:jpeg_be16	b3 f:jpeg_be16	b1 ?O!e!f.1 g0 W<gd( h+6*g3 iBbh jBb+h1 kBb+h2 lTj4 m&j15 ?OOOO!l!m>l4>m4>k3.1 n0 W<ng( ?EBa+16*n3i.1 +n1 ) Xa+16*g3i Xa+17*g3j Xa+18*g3k +g1 ) \Q2a0e \Q2a2f Xa4-c192 Xa5d Xa7	8 0
+2-jpeg_quant'b"a ?!Zb.1 c0 W<cZb( dBbc eTd4 f&d15 ?O>e1>f3.1 gS64e +c1 ?>g-Zbc.1 h0 W<h64( i+cShe ?!\ie:jpeg_be16	biBbi.1 +h1 ) Xa28|Ba28S1f +cg ) 0
+2-jpeg_huff'b"a ?!Zb.1 c0 W<cZb( ?<-Zbc17.1 dBbc eTd4 f&d15 ?O>e1>f3.1 g0 h1 i0 W<i16( jBb++ci1 hSh1 ?Gjh.1 -hj +gj +i1 ) ?O!g>g256.1 +c17 ?>g-Zbc.1 i0 W<ig( jBb+ci ?\ie>&j15	10>j11.1 +i1 ) j+29e Xaj|BajS1f +cg ) 0
+2-jpeg_index'a cBa5 d0 W<dc( ?EBa+16*d3b.d +d1 ) 수
+3-jpeg_scan'b"a ?O!Ba5<Zb4.1 dBb0 ?OO!d>dBa5DZb+4*d2.1 e+1*d2 fBbe gBb+e1 hBb+e2 iTh4 j&h15 ?!Ba4( ?OOfDg63h.1 ) ?Ba4( ?OOOO>f63>g63>fg>j13ADi0Di+j1.1 ?\ifDd1g.1 ) k0 l0 W<ld( m+1*l2 n:jpeg_index	aBbm ?En수.1 oS1n ?&ko.1 k|ko pBb+m1 qTp4 r&p15 ?O>q3>r3.1 ?!&Ba28S1Ba+18*n3.1 ?A!f!i ?!&Ba29S1q.1 ?O!Ba4f ?!&Ba30S1r.1 +l1 ) ?Ofi( ?D&Ba31kk.1 ) ?O!Ba4A!f!i( ?&Ba31k.1 Xa31|Ba31k ) l\B2a8 ?El65535.1 ?!l \Q4a12c \Q2a8+l1 0
+1-jpeg_exif'a ?<Za14.0 ?OD\B4a0\s"Exif"\B2a4.0 b\va6 c:jpeg_be16	b0 dEc18761 ?A!dDc19789.0 ?D:jpeg_u16	b2d42.0 e:jpeg_u32	b4d ?O<e8>e-Zb2.0 f:jpeg_u16	bed g+e2 ?>*f12-Zbg.0 h0 W<hf( i+g*h12 ?E:jpeg_u16	bid274( ?OD:jpeg_u16	b+i2d3D:jpeg_u32	b+i4d1.0 j:jpeg_u16	b+i8d .\iAjLj8j0 ) +h1 ) 0
+3-jpeg_u16'a \ic\B2ab:jpeg_be16	ab
+3-jpeg_u32'a \ic\B4ab:jpeg_be32	ab
+2-jpeg_be16'a |SBab8Ba+b1
+2-jpeg_be32'a |S:jpeg_be16	ab16:jpeg_be16	a+b2
+# Entropy cursor is u64 byte offset, u8 buffered byte and u8 unread bits.
+# A failed read returns Max and leaves the cursor unchanged.
+3jpeg_read_bits'a"b ?O<Zb10>c16.수 d\B8b0 eBb8 fBb9 ?O>dZa>f8.수 g0 h0 W<hc( ?!f( ?EdZa.수 eBad +d1 ?Ee255( ?OEdZaBad.수 +d1 ) f8 ) -f1 g|Sg1&Tef1 +h1 ) \Q8b0d Xb8e Xb9f g
+# Look up a symbol in a canonical table of 16 code counts followed by symbols.
+# The caller can handle markers and retry because failures preserve the cursor.
+3jpeg_huffman_symbol'ac"b ?O<Zb10<Zc17.수 dM16 e0 W<e10( XdeBbe +e1 ) e0 f0 g0 h0 W<h16( i:jpeg_read_bits	ad1 ?Ei수.수 e|Se1i jBch k+fj ?AGef<ek( l+-ef+16g ?LZcl.수 mBcl n0 W<n10( XbnBdn +n1 ) .m ) +gj fSk1 +h1 ) 수
+# Sign-extend a JPEG magnitude given its bit width. Bits must fit the width.
+2jpeg_amplitude ?!b.0 \i<aS1-b1-a-S1b1a
+# Orient a packed BGRA image into a disjoint output. Return width << 32 | height.
+# Geometry is checked before output writes. Zero indicates failure.
+4jpeg_orient'a"b eTc32 f&c4294967295 ?OOOOO!e!f>e65535>f65535!d>d8.0 gS*ef2 ?O>gZa>gZb.0 h\iGd5fe i\iGd5ef j0 W<jf( k0 l-f+j1 W<ke( m-e+k1 n\i<d5\iOEd2Ed3mk\iOEd6Ed7lj o\i<d5\iOEd3Ed4lj\iOEd7Ed8mk \Q4bS+*ohn2\B4aS+*jek2 +k1 ) +j1 ) |Sh32i
+# Block state extends the entropy cursor with i32 DC predictor at byte 16
+# and u32 remaining EOB run at byte 20. Coefficients are 64 little-endian
+# i32 values in zigzag order. Each operation commits only a complete block.
+2jpeg_reset_block_state"a ?<Za24.1 \Q8a0b \Q8a8	0 \Q8a16	0 0
+# Consume the next RST marker with a checked pad and start a new interval.
+3jpeg_take_restart'a"b ?OO<Zb24>c7\B4b20.1 dBb9 ?>d7.1 e-S1d1 ?D&Bb8ee.1 f:jpeg_prefix	a\B8b0 ?OEf수DBaf+208c.1 :jpeg_reset_block_state	b+f1
+5jpeg_dc_block'ac"bd ?OO<Zb24<Zd256>e255.1 fTe4 g&e15 ?>g13.1 ?f( ?Df+g1.1 .:jpeg_dc_refine	abdg ) hM24 Y:jpeg_copy	Vb0	24h i:jpeg_huffman_symbol	ahc ?>i11.1 j:jpeg_read_bits	ahi ?Ej수.1 k+:jpeg_s32	\B4h16:jpeg_amplitude	ji lSkg ?O!:jpeg_i32	k!:jpeg_i32	l.1 \Q4h16k \Q4d0l Y:jpeg_copy	hb 0
+4-jpeg_dc_refine'a"bc e:jpeg_read_bits	ab1 ?Ee수.1 ?e \Q4c0|\B4c0S1d 0
+1-jpeg_s32 \iGa2147483648-a4294967296a
+1-jpeg_i32 OLa2147483647Ga18446744071562067968
+2-jpeg_copy'a"b @Za	1 XbcBac 0
+# AC scan selector has Ss, Se and AhAl in the low three bytes, and a
+# progressive flag in bit 24. A first scan expects zero coefficients in its band.
+5jpeg_ac_block'ac"bd ?OO<Zb24<Zd256>e33554431.1 f&e255 g&Te8	255 h&Te20	15 i&Te16	15 j&Te24	1 ?OOOO!f>fg>g63>i13ADh0Dh+i1.1 ?A!jOODf1Dg63Ohi.1 kM24 lM256 Y:jpeg_copy	Vb0	24k Y:jpeg_copy	Vd0	256l m0 ?h	1	1 m:jpeg_ac_refine	akclfgS1i m:jpeg_ac_first	akclfg|iSj8 ?m.1 Y:jpeg_copy	kb Y:jpeg_copy	ld 0
+7-jpeg_ac_first'ac"bd h\B4b20 iTg8 j&g255 ?>h32766.1 ?h( ?!i.1 \Q4b20-h1 .0 ) WLef( k:jpeg_huffman_symbol	abc ?Ek수.1 lTk4 m&k15 ?!m( ?El15( +e16 ?>e+f1.1 ` ) ?A!il.1 n:jpeg_read_bits	abl ?En수.1 \Q4b20-+S1ln1 .0 ) ?>m10.1 +el ?>ef.1 n:jpeg_read_bits	abm ?En수.1 oS:jpeg_amplitude	nmj \Q4dSe2o +e1 ) 0
+7-jpeg_ac_refine'ac"bd h\B4b20 ?>h32766.1 ?!h( WLef( i:jpeg_huffman_symbol	abc ?Ei수.1 jTi4 k&i15 ?>k1.1 l0 ?k( m:jpeg_read_bits	ab1 ?Em수.1 l\imgNg ) ?A!kDj15( m:jpeg_read_bits	abj ?Em수.1 h+S1jm ' ) m0 WLef( n\B4dSe2 ?n( o:jpeg_correct	abdeg ?o.1 +e1 ` ) ?!j( ?k \Q4dSe2l +e1 m1 ' ) -j1 +e1 ) ?!m.1 ) ) ?h( WLef( i:jpeg_correct	abdeg ?i.1 +e1 ) \Q4b20-h1 ) 0
+5-jpeg_correct'a"bc fSd2 g\B4cf ?!g.0 h:jpeg_read_bits	ab1 ?Eh수.1 ?Ah!&ge( i:jpeg_s32	g j\i&g2147483648-ie+ie ?!:jpeg_i32	j.1 \Q4cfj ) 0
+# Coefficient output starts with a 672-byte descriptor. The first 16 bytes
+# match jpeg_info. Bytes 16 and 17 are maximum horizontal and vertical
+# sampling. Byte 24 holds the u64 total allocation size.
+# Four 32-byte plane descriptors start at byte 32. Each stores component
+# ID, sampling H/V and quantizer ID, then u32 visible width/height in blocks,
+# u32 padded stride/rows in blocks and u64 offset of the coefficient plane.
+# Four 128-byte quantizers in zigzag order start at byte 160.
+1jpeg_coefficient_bytes'a bM672 :jpeg_layout	ab
+2-jpeg_layout'a"b ?<Zb672.0 d0 W<d672( \Q8bd0 +d8 ) c:jpeg_info	ab ?c.0 d2 W<dZa( e:jpeg_marker	ad f&e255 gTe8 h:jpeg_be16	ag i+gh ?OEf192Ef194 .:jpeg_geometry	bVa+g2i di ) 0
+2-jpeg_geometry'b"a c\B2a0 d\B2a2 eBa5 f0 g0 h0 W<he( iBb+7*h3 jTi4 k&i15 ?>jf fj ?>kg gk +h1 ) Xa16f Xa17g iSf3 jSg3 k/-+ci1i l/-+dj1j m672 h0 W<he( n+32Sh5 o+6*h3 pBbo qBb+o1 rTq4 s&q15 tBb+o2 Xanp Xa+n1r Xa+n2s Xa+n3t \Q4a+n4/-+*cri1i \Q4a+n8/-+*dsj1j u*kr v*ls \Q4a+n12u \Q4a+n16v \Q8a+n24m +mS*uv8 +h1 ) \Q8a24m m
+# Decode the complete coefficient image into a sized work buffer. Zero on
+# malformed input or insufficient capacity. Output is scratch until success.
+2jpeg_coefficients'a"b c:jpeg_layout	ab ?O!c>cZb.0 d672 W<dc( \Q8bd0 +d8 ) eM2240 fM512 gM256 hM128 i2 j0 W<iZa( k:jpeg_marker	ai l&k255 mTk8 ?El217.c n:jpeg_be16	am o+mn pVa+m2o ?El196 Y:jpeg_save_huff	ep ?El219 Y:jpeg_save_quant	fp ?El221 j:jpeg_be16	p0 ?El218( q:jpeg_prepare_scan	bpfghj ?q.0 r:jpeg_drive_scan	abeho ?Er수.0 or ) io ) 0
+2-jpeg_save_huff'b"a c0 W<cZb( dBbc e*280+STd4	2&d15 f16 g0 W<g16( +fBb++cg1 +g1 ) \Q2aef +c1 g0 W<gf( Xa++e2gBb+cg +g1 ) +cf ) 0
+2-jpeg_save_quant'b"a c0 W<cZb( dBbc eTd4 fS&d15	7 +c1 g0 W<g64( h+cSge i\ie:jpeg_be16	bhBbh \Q2a+fSg1i +g1 ) +cS64e ) 0
+2-jpeg_plane_index'a c0 W<cBa5( ?EBa+32Sc5b.c +c1 ) 수
+# Scan state contains the entropy cursor, four DC predictors and scan selectors.
+6-jpeg_prepare_scan'bc"ade gBb0 h+1Sg1 iBbh jBb+h1 kBb+h2 lTk4 m&k15 nBa4 Xe40g Xe41i Xe42j Xe43k Xe44n \Q2e46f o0 p0 W<og( q+1So1 r:jpeg_plane_index	aBbq ?Er수.1 s+32Sr5 tBb+q1 u+64So3 Xeur Xe+u1Tt4 Xe+u2&t15 v\iEg1	1Ba+s1 w\iEg1	1Ba+s2 Xe+u3v Xe+u4w +p*vw ?!o( \Q4e56\iEg1\B4a+s4/\B4a+s12v \Q4e60\iEg1\B4a+s8/\B4a+s16w ) x:jpeg_advance_band	drijlm ?x.1 ?A!i!l Y:jpeg_latch_quant	acrBa+s3 +o1 ) \i>p10	1	0
+6-jpeg_advance_band"a gSb6 WLcd( h+gc ?DBah\ie+e1	0.1 Xah+f1 +c1 ) 0
+5-jpeg_drive_scan'ac"bd Y:jpeg_reset_block_state	de \Q8d24	0 \Q8d32	0 f\B4d56 g*\B4d60f h\B2d46 i0 j0 W<ig( ?AAhi!%ih( k:jpeg_take_restart	adj ?k.수 j&+j1	7 \Q8d24	0 \Q8d32	0 ) k:jpeg_scan_unit	abcd%if/if ?k.수 +i1 ) ?\B4d20.수 fBd9 g-S1f1 ?D&Bd8gg.수 h:jpeg_prefix	a\B8d0 ?Eh수.수 iBah ?OO!iAGi208Li215Ei216.수 -h1
+6-jpeg_scan_unit'ac"bd g0 W<gBd40( h+64Sg3 i:jpeg_component_unit	abcdefh ?i.1 +g1 ) 0
+7-jpeg_component_unit'ac"bd h+32SBdg5 iBd+g3 jBd+g4 k\B4b+h12 l\B8b+h24 m*ei n*fj o0 W<oj( p0 W<pi( q+lS+*+nok+mp8 r:jpeg_block_at	abcdgq ?r.1 +p1 ) +o1 ) 0
+6-jpeg_block_at'ac"bd g0 Kbf	1 Ki256	1 g:jpeg_apply_block	acdje g
+5-jpeg_apply_block'ab"cd fBc41 gBc42 hBc43 iBc44 jS+6Bce2 ?!f( k*280Bc+e1 l+k2 m\B2bk \Q4c16\B4cj n:jpeg_dc_block	acVbl+lmdh ?n.1 \Q4cj\B4c16 ?i.0 f1 ) k*280+4Bc+e2 l+k2 m\B2bk :jpeg_ac_block	acVbl+lmd|||fSg8Sh16S!!i24
+4-jpeg_latch_quant'b"a e+160Sc7 fSd7 g0 W<g128( Xa+egBb+fg +g1 ) 0
+# Decode oriented BGRA8 into a separate output buffer. Coefficient scratch
+# is sized by jpeg_coefficient_bytes. Return width << 32 | height, or zero.
+1jpeg_dimensions'a bM16 c:jpeg_info	ab ?c.0 :jpeg_display_dimensions	b
+1-jpeg_display_dimensions'a b\B2a0 c\B2a2 \iGBa6	5|Sc32b|Sb32c
+3jpeg_decode'a"bc d:jpeg_coefficients	ab ?!d.0 e:jpeg_display_dimensions	b fS*Te32&e4294967295	2 ?>fZc.0 g:jpeg_color_model	ab ?Eg수.0 h:jpeg_decode_planes	b ?h.0 :jpeg_emit_pixels	bcge
+# After dequantization, a separable Q13 inverse transform writes 64 samples
+# into the start of each original coefficient block. Plane strides stay fixed.
+1-jpeg_decode_planes"a b0 Ka672	1 b:jpeg_all_planes	cd b
+2-jpeg_all_planes'a"b c0 W<cBa5( d+32Sc5 e*\B4a+d12\B4a+d16 f-\B8a+d24	672 g+160Sc7 hVag+g128 i0 W<ie( j:jpeg_idct_at	hb+fSi8 ?j.1 +i1 ) +c1 ) 0
+3-jpeg_idct_at'a"b d0 Kbc	1 Kf256	1 d:jpeg_idct	ag d
+2-jpeg_idct'a"b cM512 dM512 e\b"\x00\x01\x08\x10\x09\x02\x03\x0a\x11\x18\x20\x19\x12\x0b\x04\x05\x0c\x13\x1a\x21\x28\x30\x29\x22\x1b\x14\x0d\x06\x07\x0e\x15\x1c\x23\x2a\x31\x38\x39\x32\x2b\x24\x1d\x16\x0f\x17\x1e\x25\x2c\x33\x3a\x3b\x34\x2d\x26\x1f\x27\x2e\x35\x3c\x3d\x36\x2f\x37\x3e\x3f" f\b"\x50\x0b\xb1\x0f\xc8\x0e\x4e\x0d\x50\x0b\xe4\x08\x1f\x06\x1f\x03\x50\x0b\x4e\x0d\x1f\x06\xe1\xfc\xb0\xf4\x4f\xf0\x38\xf1\x1c\xf7\x50\x0b\xe4\x08\xe1\xf9\x4f\xf0\xb0\xf4\x1f\x03\xc8\x0e\x4e\x0d\x50\x0b\x1f\x03\x38\xf1\x1c\xf7\x50\x0b\x4e\x0d\xe1\xf9\x4f\xf0\x50\x0b\xe1\xfc\x38\xf1\xe4\x08\x50\x0b\xb2\xf2\xe1\xf9\xb1\x0f\x50\x0b\x1c\xf7\xe1\xf9\xb1\x0f\xb0\xf4\xe1\xfc\xc8\x0e\xb2\xf2\x50\x0b\xb2\xf2\x1f\x06\x1f\x03\xb0\xf4\xb1\x0f\x38\xf1\xe4\x08\x50\x0b\x4f\xf0\xc8\x0e\xb2\xf2\x50\x0b\x1c\xf7\x1f\x06\xe1\xfc" g0 h0 W<g64( i*:jpeg_s32	\B4bSg2\B2aSg1 ?A>i1073741823<i18446744072635809793.1 \Q8cSBeg3i ?g h|hi +g1 ) ?!h( j:jpeg_sample_clamp	+128:jpeg_descale	\B8c0	3 k0 W<k64( Xbkj +k1 ) .0 ) Y:jpeg_idct_pass	cdf10 Y:jpeg_idct_pass	dcf16 g0 W<g64( Xbg:jpeg_sample_clamp	+128\B8cSg3 +g1 ) 0
+4-jpeg_idct_pass'ac"b e0 W<e8( f0 W<f8( g0 h0 W<h8( i\B2c+Sf4Sh1 j\iGi32768-i65536i +g*\B8a+Se6Sh3j +h1 ) \Q8b+Sf6Se3:jpeg_descale	gd +f1 ) +e1 ) 0
+2-jpeg_descale c+aS1-b1 \iTc63~T~cbTcb
+1-jpeg_sample_clamp \iTa63	0\i>a255	255a
+# Read an Adobe APP14 transform when present before the first scan.
+1-jpeg_adobe'a b2 W<bZa( c:jpeg_marker	ab ?Ec수.수 d&c255 ?OEd218Ed217.수 eTc8 f:jpeg_be16	ae g+e2 ?AAEd238Gf14AE\B4ag\s"Adob"EBa+g4	101 .Ba+g11 b+ef ) 수
+2-jpeg_color_model'ab cBb5 ?Ec1.0 d:jpeg_adobe	a ?Ec3( ?Ed0.2 ?Ed1.1 ?Dd수.수 .\iAAEBb32	82EBb64	71EBb96	66	2	1 ) ?Ec4( ?Ed0.3 ?Ed2.5 ?Ed수.4 ) 수
+4-jpeg_emit_pixels'a"b e\B2a0 f\B2a2 gBa6 hTd32 i0 W<if( j0 W<je( k:jpeg_pixel	acji l:jpeg_target_xy	efjig \Q4bS+*Tl32h&l4294967295	2|k4278190080 +j1 ) +i1 ) d
+5-jpeg_target_xy f-a+c1 g-b+d1 h\i<e5\iOEe2Ee3fc\iOEe6Ee7gd i\i<e5\iOEe3Ee4gd\iOEe7Ee8fc |Si32h
+4-jpeg_pixel'a e:jpeg_sample	a32cd ?!b.*e65793 f:jpeg_sample	a64cd g:jpeg_sample	a96cd h\iOEb1Eb5:jpeg_rgb_ycc	efg||Se16Sf8g ?Lb2.h i:jpeg_sample	a128cd ?Eb4 i-255i ?OEb4Eb5 h^h16777215 j/+*&h255i127	255 k/+*&Th8	255i127	255 l/+*Th16i127	255 ||Sl16Sk8j
+3-jpeg_rgb_ycc d-b128 e-c128 f:jpeg_sample_clamp	+a:jpeg_descale	*e91881	16 g:jpeg_sample_clamp	+a:jpeg_descale	-0+*d22554*e46802	16 h:jpeg_sample_clamp	+a:jpeg_descale	*d116130	16 ||Sf16Sg8h
+# Component coordinates are centered. Interpolation clamps each axis to its
+# visible extent before sampling. Full-resolution planes use direct reads.
+4-jpeg_sample'a eBa+b1 fBa+b2 gBa16 hBa17 ?AEegEfh.:jpeg_point	abcd i/-+*\B2a0eg1g j/-+*\B2a2fh1h k:jpeg_axis	cegi l:jpeg_axis	dfhj mTk32 nTl32 o&k255 p&l255 qSg1 rSh1 s:jpeg_point	abmn ?Oop( t\io+m1m u\ip+n1n v:jpeg_point	abtn w:jpeg_point	abmu x:jpeg_point	abtu y+*s-qo*vo z+*w-qo*xo ./++*y-rp*zpT*qr1*qr ) s
+4-jpeg_axis e*+Sa1	1b ?Lec.0 f-ec gSc1 h-d1 ?Gf*hg.Sh32 |S/fg32%fg
+4-jpeg_point'a e+\B8a+b24S+*Td3\B4a+b12Tc3	8 Ba+e+S&d7	3&c7

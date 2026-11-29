@@ -1,14 +1,18 @@
-2j0'a"b ?>Za4294967295.수 c0 d0 e0 f4294967295 g0 h/Zb16 W1	17 c:js	ac ?AEg1Ef4294967295.\iEcZad수 ?GcZa.수 iBac ?Df4294967295	4 j*f16 k\B4b+j12 ?OEg1Eg2	2 ?Ei\iEk6	93	125	7 f\B4b+j8 +c1 -e1 \Q4b+j4c \Q4b+j8d g1 ` ?Eg1	4 ?Di44.수 +c1 g0 ` ?Ek7	10 ?ODi34Gdh.수 l:j8	ac ?El수.l Y:j6	bdcl5 +d1 c:js	al ?OGcZaDBac58.수 c:js	a+c1 ?GcZa.수 iBac j:jv	i ?O!jGdh.수 ?Gj6	11 ?Ge64.수 k*d16 \Q4bkc \Q4b+k8f \Q4b+k12j fd +d1 +e1 +c1 g2 ` k0 ?<j4 k:jl	acj ?Ej4 k:jn	ac ?Ej5 k:j8	ac ?Ek수.k Y:j6	bdckj +d1 ck g1 수
+2j0'a"b ?>Za4294967295.수 c0 d0 eZa f4294967295 g0 h/Zb16 W1	17 c:js	ac ?AEg1Ef4294967295.\iEced수 ?Gce.수 iBac ?Df4294967295	4 j*f16 k\B4b+j12 ?OEg1Eg2	2 ?Ei\iEk6	93	125	6 f\B4b+j8 +c1 \Q4b+j4c \Q4b+j8d g1 ` ?Eg1	4 ?Di44.수 +c1 g0 ` ?Ek7	10 ?ODi34Gdh.수 l:j8	ac ?El수.l Y:j6	bdcl5 +d1 c:js	al ?OGceDBac58.수 c:js	a+c1 ?Gce.수 iBac j:jv	i ?O!jGdh.수 ?Gj6	9 k*d16 \Q4bkc \Q4b+k8f \Q4b+k12j fd +d1 +c1 g2 ` k0 ?<j4 k:jl	acj ?Ej4 k:jn	ac ?Ej5 k:j8	ac ?Ek수.k Y:j6	bdckj +d1 ck g1 수
 2j1'a"b c:jw	a ?O!ZbEc수.c ?>cZb.수 d1 e0 f-Za1 W<df	7 gBad ?Eg92	4 h:jp	ad e:u5	be&h2097151 dTh21 ` ?<g128	4 Xbeg +e1 +d1 ` h\iLg223	2+3Gg240 @h	1 Xb+eiBa+di +eh +dh e
 4j2'abd e/Zb16 ?OGceD\B4b+*c16	12	7.수 f\B4b+*c16	8 g+c1 ?>fe.수 W<gf	10 h+g1 ?Ghf.수 i:j5	bg jTi32 k&i4294967295 ?O>kZaGjk.수 ?:jk	Vajkd.h i\B4b+*h16	8 ?OLih>if.수 gi 수
 3j3'a d/Za16 ?OGbdD\B4a+*b16	12	6.수 e\B4a+*b16	8 f+b1 ?>ed.수 W<fe	5 ?!c.f g\B4a+*f16	8 ?OLgf>ge.수 fg -c1 수
 2j4'a"b c:jq	a ?O!ZbEc수.c ?>cZb.수 Xb0	34 d0 e1 W<dZa	7 fBad ?AAGf32<f128ADf34Df92	4 Xbef +e1 +d1 ` ?<f128	3 e:jh	bef +d1 ` g\iLf223	2+3Gf240 @g	1 Xb+ehBa+dh +eg +dg Xb-c1	34 c
 2j5'a ?Gb/Za16.수 c*b16 |S\B4ac32\B4a+c4
+# Validate or compact one document in place. Scratch stores only the closing delimiters.
+# The states are value, separator, first array value, first object member, and required object key.
+4jV"ac ?O>b4294967295>bZa.수 e0 f0 g0 h0 W1( e:js	Va0be ?Eeb.\iA!gEh1\idf0	수 iBae ?g( jBc-g1 ?AEijOOEh1Eh2Eh3( -g1 ?d( Xafi +f1 ) +e1 h1 ` ) ) ?Eh1( ?O!gDi44.수 h\iEBc-g1	125	4	0 ?d( Xafi +f1 ) +e1 ` ) ?Gh3( ?Di34.수 ?d( j:jcompact_string	abef ?Ej수.수 eTj32 f&j4294967295 ) ?!d e:j8	Va0be ?>eb.수 e:js	Va0be ?OEebDBae58.수 ?d( Xaf58 +f1 ) +e1 h0 ` ) j:jv	i ?!j.수 ?Gj6( ?GgZc.수 Xcg\iEj6	93	125 +g1 h\iEj6	2	3 ?d( Xafi +f1 ) +e1 ` ) h1 ?Ej5( ?d( k:jcompact_string	abef ?Ek수.수 eTk32 f&k4294967295 ) ?!d( e:j8	Va0be ?Ee수.수 ) ` ) k0 ?Ej4	1	1 k:jn	Va0be k:jl	Va0bej ?Ek수.수 ?d f:jmove	aekf ek ) 수
+4-jcompact_string"a Xad34 +d1 +c1 W<cb( ?G-bc8( e\B8ac f^e2459565876494606882 g^e6655295901103053916 ?!&|||e-e2314885530818453536&-f72340172838076673~f&-g72340172838076673~g	9259542123273814144( \Q8ade +c8 +d8 ` ) ) eBac ?Ee34( Xad34 .|S+c1	32+d1 ) ?AAGe32<e128De92( Xade +c1 +d1 ` ) f:jp	Va0bc ?Ef수.수 gTf21 ?De92( d:jmove	acgd cg ` ) h&f2097151 ?OO<h32Eh34Eh92	1	1 d:jh	adh d:u5	adh cg ) 수
+4-jmove"a ?Ebd.+d-cb WG-cb8( \Q8ad\B8ab +b8 +d8 ) ?G-cb4( \Q4ad\B4ab +b4 +d4 ) ?G-cb2( \Q2ad\B2ab +b2 +d2 ) ?<bc( XadBab +d1 ) d
 5-j6"a f*b16 \Q4afc \Q4a+f4d \Q4a+f8+b1 \Q4a+f12e 0
 2-js'a W<bZa	3 cBab ?!OOOEc32Ec9Ec10Ec13' +b1 b
 1-jv ?Ea110.1 ?Ea102.2 ?Ea116.3 ?OEa45AGa48La57.4 ?Ea34.5 ?Ea91.6 ?Ea123.7 0
-3-jl'a ?Ec1.:jm	ab\b"null" ?Ec2.:jm	ab\b"false" :jm	ab\b"true"
-3-jm'ac ?>Zc-Zab.수 d0 W<dZc	2 ?DBa+bdBcd.수 +d1 +bZc
+3-jl'a ?<-Zab4.수 ?D\B4ab\iEc1\s"null"\iEc2\s"fals"\s"true".수 ?Ec2( ?O<-Zab5DBa+b4	101.수 .+b5 ) +b4
 2-jn'a ?EBab45 +b1 ?GbZa.수 cBab ?O<c48>c57.수 ?Ec48	1	1 +b1 b:jd	ab ?A<bZaEBab46	3 c+b1 b:jd	ac ?Ebc.수 ?A<bZaOEBab69EBab101	5 +b1 ?A<bZaOEBab43EBab45 +b1 cb b:jd	ab ?Ebc.수 b
 2-jd'a W<bZa	3 cBab ?O<c48>c57' +b1 b
 2-j8'a +b1 W<bZa	6 cBab ?Ec34.+b1 ?AA<c128Gc32Dc92	2 +b1 ` d:jp	ab ?Ed수.d bTd21 수

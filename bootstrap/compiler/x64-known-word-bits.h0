@@ -1,0 +1,49 @@
+# A scalar fact stores its varying bits and its fixed one bits, with disjoint masks.
+# Slots 416 and 424 track the consumed source and emitted output. Slot 432 records an edit.
+4-xkfact"a \Q8abc \Q8a+b8d 0
+2-xktabs'a WA<bZaEBab9 +b1 b
+3-xkdigits'a b:xktabs	ab ?Gbc.0 W<bc( d-Bab48 ?>d9.0 +b1 ) 1
+1-xkreg AGa98La122
+
+# Leave the original bytes between nonoverlapping edits.
+5-xkstitch'a"bc f\B8b416 g\B8b424 ?OO>fd>de>eZa.0 h-df ?>+ghZc.0 Y:92acfdg +gh
+3-xkmark"a \Q8a424c \Q8a416b \Q8a432	1 0
+
+# % preserves the low bit plus a constant when its numerator is one of two adjacent values.
+8-xkrem'a"bc ?OOO!hEh1Df+d2Gfg.0 iBa+d1 ?!A:xkreg	i:xkdigits	afg.0 j\B8b+e8 k%jh ?G+k1h.0 l:xkstitch	abcdg ?O!lG+l4Zc.0 ?k( Xcl43 +l1 ) Xcl38 Xc+l1i Xc+l2	49 +l3 ?k( l:xxdigit	clk ?!l.0 ) Y:xkmark	bgl 1
+
+# For an unconditional choice, remove the test only if it is a literal mask of a local.
+3-xkmask'a d:xktabs	ab ?G+d2c.0 ?EBad33+d1 ?G+d2c.0 ?DBad38.0 eBa+d1 ?!:xkreg	e.0 :xkdigits	a+d2c
+7-xkchoose'a"bc ?OOD+e1fD+f1g!:xkmask	a+d2e.0 hBae iBaf ?!A:xkreg	h:xkreg	i.0 j:xkstitch	abcdg ?O!jGjZc.0 Xcj\i\B8b496hi Y:xkmark	bg+j1 1
+
+# Combine fixed bits without treating correlations between operands as independent facts.
+5-xkbin"a f\B8ac g\B8a+c8 h\B8ad i\B8a+d8 j|fh ?Ee94.:xkfact	abj&^gi~j ?OEe38Ee124( k&gi l&|fg|hi ?Ee124( k|gi l|||fghi ) .:xkfact	ab&l~kk ) ?OOOOOEe69Ee68Ee60Ee62Ee76Ee71.:xkfact	ab1	0 :xkfact	ab수	0
+
+# Only the chosen arm contributes to a definite select. Otherwise merge both facts.
+7-xkpick'a"bc ?>g16.0 h+512Sg6 i+h16 j+i16 k:xkparse	abc+d2hf+g1 ?!k.0 l:xkparse	abckif+g1 ?!l.0 m:xkparse	abcljf+g1 ?!m.0 n\B8b+h8 o\B8bh ?On!o( p\inij \Q8be\B8bp \Q8b+e8\B8b+p8 \Q8b496Dn0 Y:xkchoose	abcdklm .m ) p\B8b+i8 q\B8b+j8 Y:xkfact	be||\B8bi\B8bj^pq&pq m
+
+# Parse prefix integers without removing any evaluation that can trap or have side effects.
+7-xkparse'a"bc ?>g16.0 d:xktabs	ad ?GdZa.0 hBad i-h97 ?A>i0<if( \Q8be\B8bSi4 \Q8b+e8\B8b+Si4	8 .+d1 ) ?AGh48Lh57.:xxliteral	abde ?AEh92<+d1Za( ?DBa+d1	105.0 .:xkpick	abcdefg ) jOOOEh80Eh78Eh126Eh33 kOOOOOOOOOOOOOOOEh94Eh43Eh45Eh42Eh38Eh124Eh69Eh68Eh60Eh62Eh76Eh71Eh47Eh37Eh83Eh84 ?!Ojk.0 l+512Sg6 m+l16 n:xkparse	abc+d1lf+g1 ?!n.0 ?j( o\B8bl p\B8b+l8 ?Eh126( Y:xkfact	beo&~p~o .n ) ?Eh80( Y:xkfact	be127	0 .n ) ?Eh33( Y:xkfact	beA!poA!p!o .n ) Y:xkfact	be수	0 .n ) o:xkparse	abcnmf+g1 ?!o.0 ?AEh37!\B8bm( p\B8b+m8 ?AApE\B8bl1En+d2 Y:xkrem	abcdlnop ) Y:xkbin	belmh o
+
+# Reuse the checked complete-word loop forms and retain each assignment and the original suffix.
+3-xkbody'a"bc d:xxws	a0 e:xxstart	ad ?!e.0 fTe1 g&e1 h:xxws	af \Q8b16	수 \Q8b32	수 \Q8b48	수 \Q8b416	0 \Q8b424	0 \Q8b432	0 i4 W<hZa( j-Bah97 ?Ej1 ' ?O>i25Dji.0 k:xkparse	abc+h1Si4i0 ?!k.0 h:xxws	ak +i1 ) ?OO<h5GhZaDBah98.0 j:xkparse	abc+h1	0i0 ?!j.0 ?!:xxend	ajg.0 k\B8b424 l\B8b416 ?G+k-ZalZc.0 Y:92aclZak +k-Zal
+
+# Find a contiguous prefix expression, including tabs between decimal operands.
+2-xkastop'a WAA<bZaDBab10DBab32 +b1 b
+3-xkaalias'a WA<+b2cE\B2ab12382 +b2 ?D+b1c.0 dBab ?!:xkreg	d.0 d
+# The only alphabetic bytes that are not scalar references are the i in a select escape.
+6-xkacopy'ab"c ?>+f-edZc.0 W<de( gBad ?Eg92( ?OG+d1eDBa+d1	105.0 Xcf92 Xc+f1	105 +d2 +f2 ` ) ?AGg98Lg122( hBb-g97 ?!h.0 gh ) Xcfg +f1 +d1 ) f
+
+# Renumber declarations after dropping copies of an already initialized scalar.
+# A lone copy into the next state does not justify changing the loop layout.
+3-xkcompact'a"bc d:xxws	a0 e:xxstart	ad ?!e.0 fTe1 g&e1 h:xxws	af i4 j4 kh ?>+k1Zc.0 Y:92ac0k0 Xb0	0 Xb1	98 Xb2	99 Xb3	100 W<hZa( l-Bah97 ?El1 ' ?O>i25Dli.0 m:xkastop	a+h1 ?Lm+h1.0 n:xkaalias	a+h1m ?n( oBb-n97 ?!o.0 Xbio Xb0i ) ?!n( ?>+k2Zc.0 Xck+j97 +k1 k:xkacopy	abc+h1mk ?O!kGkZc.0 Xck10 +k1 Xbi+j97 +j1 ) h:xxws	am +i1 ) ?OOEijGhZaDBah98.0 l:xkastop	a+h1 ?OLl+h1!:xxend	alg.0 ?AAE-ij1EBb0-i1E:xkaalias	a+h1l+i96.0 ?>+k1Zc.0 Xck98 +k1 k:xkacopy	abc+h1lk ?O!kG+k-ZalZc.0 Y:92aclZak +k-Zal
+3-xkprepare'a"bc Xb504	0 dM768 e:xkbody	abd ?!e.0 Xb504	1 f:xsfold	Vd0ec ?f( Y:92cd0f0 ef \Q8b432	1 ) g:xkcompact	Vd0ebc ?g.g ?!\B8b432.0 Y:92dc0e0 e
+
+# The first qword load is dominated by the complete-word loop bound.
+# With the exact (view, scalar) signature the loop index is c. i < len / 8 implies i * 8 + 7 < len.
+4-xwordbound'ab e:9b9592 ?Ge:9b32.0 ?D:9b+9616*e40	258.0 ?D+c3d.0 f:xxws	a0 g:xxstart	af ?!g.0 ETg1d
+
+# Only a validated scalar body keeps the byte descriptor unchanged across iterations.
+# Offset 106 is scoped to this emission call, including failure and framed retries.
+# Retain the checked load in loops with unresolved lazy choices. Its branch changes the prediction history.
+7-xewords'a"bc @Za( ?A<+h1ZaE\B2ah	26972 .:xef	abcdefg ) Xb106	1 h:xef	abcdefg Xb106	0 h

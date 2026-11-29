@@ -1,0 +1,5 @@
+# Recognize exactly a square of the current reduction index.
+3-qsscan'a"b d:96b e:9b16 f:17' ?OGfZaDBaf42( :15bd .0 ) :15b+f1 g:talregister	ab h:talregister	ab i:17' ?AAEgcEhcEiZa.1 :15bd :11b16e 0
+# One of n and n-1 is even. Cancel its factor of two before any wrapping product.
+# The remaining exact division is by three, which is invertible modulo 2^64.
+4-qsemit"ab e0 ?Ed2( e:209ab\b"j19 0 5 10 4095;j19 7 6 10 1;k0 5 5 6;j19 5 6 10 1;k8 5 5 6;j19 1 10 10 1;j19 0 10 10 4095;k8 5 5 10;"0 ?e.1 e:23ab12297829382473034411d ?e.1 e:209ab\b"k8 10 5 10;"0 ) ?Dd2( e:209ab\b"a12683592 3;a12749128 3;a123267 3;a139234632 4;a255 1;a15389000 3;a3517910856 4;a4492616 4;a255 1;a3501133640 4;"0 ?e.1 e:23ab12297829382473034411d ?e.1 e:209ab\b"a3266252616 4;"0 ) ?e.1 ?!c.:76abd 0

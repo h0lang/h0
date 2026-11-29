@@ -1,13 +1,22 @@
+# Depth 32 is the outer body. Its fixed views stay bound through all nested scopes.
+6-xarstmt'a"bc ?De32.:16abcdf g:17ab ?OOG+g1Za<Bag97>Bag122.:16abcdf ?DBa+g1	77.:16abcdf :11b8848|:9b8848	9223372036854775808 h:16abcdf :11b8848&:9b8848	9223372036854775807 h
+# The arena state packs cursor, register, capacity and frame displacement at bits 0, 11, 17 and 28.\n# Match the entire checked index expression in either operand order.
+5-xarbm'ab f:9b8848 g&Tf17	2047 ?OOO!gD&Tf11	63c>+d3eDBad38.0 i+d1 n=e jBai ?AGj97Lj122	1	3 i:xww	a+i1 -n1 jBan ?O<j97>j122.0 ?Gin.0 v0 W<in( x-Bai48 ?>x9.0 v+*v10x ?>v1023.0 +i1 ) \i<vg|Tf28SEv255	32	0
+# Replace the native qword-load and full low-byte mask only when both encodings match.
+4-xarfold"ab ?!Td32.0 e:9b8 l:xsdl	ac ?O!OEl5El8D++cl5e.0 ?OOD\B2ac35656&Ba+c2	56D\B4a+cl	65317.0 ?DBa++cl4	0.0 v:xssp	acl ?!v.0 :11b8c w:190ab46607	0	0	4-v1 +1w
+# Use RSP as base and retain the byte index in RAX.
+3-xarload"ab d:4ab75806223	4 ?d.1 :4abc4
+3-xarstore"ab d:4ab298120	3 ?d.1 :4abc4
 6-vix"ab i+cd g:9b120 h0 ?OO!:9b112!&Tge1>iTg8	6 h:xpc	ab:48bei ?h.1 h:4ab627	2 ?h.1 h:4ab2831	2 ?h.1 h:7ab:34be0	0	0 ?h.1 i\iEd1	46607\iEd2	46863	139 :190abiEd8f0c
 # Honor the requested result register even when the index already occupies a register.
 6-vxr'a"bc ?ODd1!:9b112.0 g:72' ?O>g63&T:9b8824g1.0 h:xrm	:34bgb ?!h.0 :11b8880e i:xbg	cbeh ?i.1 i:4cb185533042	4 ?i.1 i:7cb:34be1	0	0 ?i.1 i:207cb46607	0f1h0 -2i
 5-vip'a"bc k:96b j:72' ?Gj64	2 :15bk .0 gS1j ?O!&:9b8824g&:9b8888g	2 :15bk .0 h:329ab ?Eh수( i:vxr	abcdje ?i.i :15bk .0 ) :11b8880j i:vix	cbhdje -2i
 # Keep the descriptor during offset evaluation. Plain byte indices retain the loop-guard lowering.
-7-vwd'a"bc j:96b k:17' ?OGkZa!OEBak36AGBak97LBak122.0 :15bk l:72' ?Gl64( :15bj .0 ) mS1l ?OOO!&:9b8824m&:9b8888m:110blAEg1!&:9b8832m( :15bj .0 ) p:96b ?Dg1( h:vtail	abcfglp ?h.h ) ?Eg1( t:17' ?OOGtZaEBat36AGBat97LBat122( :15bj .0 ) :15bp ) h:22`3+d2-e1' ?h.1 q:96b r:vwa	abpqg s0 ?AAADg1Lr3r!Ef2( s:vwe	cbrg ?Es2.1 ) ?Eg1 h:vbyteguard	cb:48blf ?Dg1 h:vwg	cb:48blgrfs ?h.1 h:7cb:34bl1	0f ?h.1 ?s( h:vwm	cbg .-2h ) h:175cbgf0 -2h
+7-vwd'a"bc j:96b k:17' ?OGkZa!OEBak36AGBak97LBak122.0 :15bk l:72' ?Gl64( :15bj .0 ) mS1l ?OOO!&:9b8824m&:9b8888m:110blAEg1!&:9b8832m( :15bj .0 ) p:96b ?Dg1( h:vtail	abcfglp ?h.h ) ?Eg1( t:17' ?OOGtZaEBat36AGBat97LBat122( :15bj .0 ) :15bp ) z:9b8 h:22`3+d2-e1' ?h.1 q:96b ?Eg1( t:xarbm	ablpq ?t( h:xarfold	cbzt ?>h1.1 h:xarload	cb&t4294967295 .-2h ) ) r:vwa	abpqg ?AAAA<f2Eg8El0Er3EBb106	1( s:xwordbound	abpq ?s( h:7cb:34bl1	0f ?h.1 h:175cbgf0 .-2h ) ) s0 ?AAADg1Lr3r!Ef2( s:vwe	cbrg ?Es2.1 ) ?Eg1 h:vbyteguard	cb:48blf ?Dg1 h:vwg	cb:48blgrfs ?h.1 h:7cb:34bl1	0f ?h.1 ?s( h:vwm	cbg .-2h ) h:175cbgf0 -2h
 # Prove alignment only when a shift of a scalar register consumes the entire offset.
 5-vwa'a"b ?OGcZaDBac83.0 h:9b16 :15b+c1 i:72' j:17' k1 ?ALi63<jZa( :15bj k:71ab ) l:9b16 m:96b :15bd :11b16h ?OOOkDmdGl64<l\iEe2	1\iEe4	2	3.0 l
 # Use one full-span trap. A proven aligned offset allows adding width minus one without wrap.
 7-vwg"ab ?e( ?!g( j:190ab141	1	2	0-d1 ?j.1 ) h수 ?:9b112 h:xpa	bc iDh수 j:190ab59	1\ig0	2\ii10\i:9b8896	5	4\iih+c32 ?j.1 ) ?!e( j:7abc2	0f ?j.1 j:191ab131	1	5	2 ?j.1 j:4ab-d1	1 ?j.1 j:4ab1394	2 ?j.1 .:32ab0	2	1f ) :4ab185533042	4
 # Fold a checked scaled offset into the end address, then load with the inverse displacement.
-4-vwe"ab e:9b8 f\iEc1	3	4 ?<ef.0 g-ef ?Ec1( ?D|\B2agSBa+g2	16	14733640.0 ) ?Dc1( ?D\B4ag|14729544Sc24.0 ) :11b8g h:4ab|84184392Sc30	4 ?h.2 h:4ab-d1	4 +1h
+4-vwe"ab ?>c3.0 e:9b8 f\iEc1	3	4 ?<ef.0 g-ef ?Ec1( ?D|\B2agSBa+g2	16	14733640.0 ) ?Dc1( ?D\B4ag|14729544Sc24.0 ) :11b8g h:4ab|84184392Sc30	4 ?h.2 h:4ab-d1	4 +1h
 3-vwm"ab d\iEc2	21280527\iEc4	83083	21269320 h:4abd\iEc4	3	4 ?h.1 :4ab&-1c255	1

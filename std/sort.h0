@@ -22,8 +22,15 @@
 2-zu"a \pCab
 4zK'c"ab ?OOO<d8%Zad!Zc%Zc3.수 @/Zc3	3 f*e3 g\B2cf ?O>g-d8>Bc+f2	3.수 e/Zad ?<e2.0 ?O<Zbd>eT-Zbd4.수 :zS	abcd
 4-zS'c"ab eS/Zad3 f0 KbSe1	1 Khd	1 Kge	2 f:zI	ackld ?f	1	1 Y:zR	alid Y:zR	akid 0
-5-zI'ab"cd fTZc3 @f	1 \Q8cSg3*ge gZb h0 Wg	5 -g3 i\B2bg jBb+g2 k:zM	aie @8	4 ?!&TkSl3	255` m^\i&j2	255	0SA&j1El7	7 ?h	1	1 Y:zP	adc+ilm Y:zP	acd+ilm ^h1 h
-5-zP'ab"c fM2048 @256	1 \Q8fSg3	0 g0 W<gZb	4 h\B8bg iS^Ba+hde3 \Q8fi+\B8fi1 +g8 g0 h0 @256	4 jSi3 k\B8fj \Q8fjh +hSk3 W<gZb	6 i\B8bg jS^Ba+ide3 k\B8fj \Q8cki \Q8fj+k8 +g8 0
+5-zI'ab"cd fTZc3 @f	1 \Q8cSg3*ge ?AGf64>Zb3( g\B2b0 h:zM	age ?>h4294967295.:zFirst	abcdghe ) gZb h0 Wg	5 -g3 i\B2bg jBb+g2 k:zM	aie @8	4 ?!&TkSl3	255` m^\i&j2	255	0SA&j1El7	7 ?h	1	1 Y:zP	adc+ilme Y:zP	acd+ilme ^h1 h
+6-zP'ab"c gM2048 h0 ?f( W<hZa( iS^Ba+hde3 \Q8gi+\B8gi1 +hf ) ) ?!f( W<hZb( i\B8bh jS^Ba+ide3 \Q8gj+\B8gj1 +h8 ) ) h0 i0 @256( kSj3 l\B8gk \Q8gki +iSl3 ) W<hZb( i\B8bh jS^Ba+ide3 k\B8gj \Q8cki \Q8gj+k8 +h8 ) 0
 4-zR"abc e0 f0 W<eZb	4 g\B8be ?Dgf	7 ]cVaf+fd hf ie jg WDjf	5 ,aj+jdh \Q8bih hj iS/jd3 j\B8bi Y:zC	cah \Q8bih +e8 +fd 0
 3-zC'a"b Kbc	1 KeZa	1 ]fa 0
 3-zM'a d\B8ab e0 fc W<fZa	3 |e^\B8a+fbd ?Ee수' +fc e
+
+# A wide primary key can split the work into short tied groups. Keep the usual
+# whole-array radix path for narrow keys, and refine every tie in stable order.
+7-zFirst'ab"cd hBb2 i0 @8( ?!&TfSj3	255 ` k^\i&h2	255	0SA&h1Ej7	7 ?i	1	1 Y:zP	adc+ejkg Y:zP	acd+ejkg ^i1 ) ?i	1	1 Y:zTie	a\vb3dce Y:zTie	a\vb3cde i
+5-zTie'ab"cd f0 W<fZc( g\B8a+e\B8cf h+f8 W<hZc( i\B8a+e\B8ch ?Dig' +h8 ) i-hf ?>i8( Kcf	1 Kki	1 Kdf	1 Koi	1 Y:zRefine	ablp ) fh ) 0
+4-zRefine'ab"cd eZb f0 We( -e3 g\B2be hBb+e2 i:zDiff	acg @8( ?!&TiSj3	255 ` k^\i&h2	255	0SA&h1Ej7	7 ?f	1	1 Y:zP	adc+gjk0 Y:zP	acd+gjk0 ^f1 ) ) ?f ]cd 0
+3-zDiff'ab d\B8a+c\B8b0 e0 f8 W<fZb( |e^\B8a+c\B8bfd ?Ee수' +f8 ) e

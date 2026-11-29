@@ -1,0 +1,13 @@
+>+1gsxy
+0 aM24 b:rd	a ?Db24.1 :pool_frame	\B8a0\B8a8\B8a16
+3-pool_frame ?OO>a1000000!b>b8.1 d+8320Sa4 e:m0	d ?!e.1 f\!e80 \Q8f56+e8320 \Q8f64a \Q8f72c g:ua	e ?g.1 g:pool_start	eab ?g.1 iM8 g:pool_result	+e8320ai ?g.1 ?D\B8f32a.1 ?D\B8f40a.1 ?D\B8f48	1.1 h:ue	e ?h.1 hD:wr	i8 j:m1	ed Oh!j
+# Every started worker is joined, including when another worker fails to start.
+3-pool_start ?!c.:pool_produce	ab dM64 e:ta	da0 ?e( Y:pool_close	a .1 ) e:pool_start	ab-c1 f:tb	d ?Oef.1 gM8 f:tc	dg Of\B8g0
+1-pool_close b:ub	a ?b.1 c\!a80 \Q8c48	1 :ud	a
+2-pool_produce c0 W1( d:pool_submit	acb ?Gd18446744073709551614( Y:pool_close	a .1 ) +cd ?Ecb' ) D:pool_submit	abb18446744073709551614
+# The queue lock covers the head, tail, closed flag and live FIFO slots.
+3-pool_submit d:ub	a ?d.수 e\!a8320 ?\B8e48( d:ud	a ?d.수 .18446744073709551614 ) f\B8e32 g\B8e40 h-1024-gf i-cb j\i<hihi ?>j16 j16 @j( \Q8e+128S&+gk1023	3+bk ) \Q8e40+gj ?E+bjc \Q8e48	1 d:ud	a ?d.수 j
+2-pool_take"b c:ub	a ?c.수 d\!a8320 e\B8d32 f\B8d40 g\B8d48 h-fe ?>h16 h16 @h( \Q8bSi3\B8d+128S&+ei1023	3 ) \Q8d32+eh c:ud	a ?c.수 ?!h.\ig0	18446744073709551614 h
+1-tt bM128 c\!a80 d\B8c56 e\B8c64 f\B8c72 W1( g:pool_take	ab ?Eg수( Y:pool_close	a .1 ) ?Eg18446744073709551614` ?!g.0 @g( i\B8bSh3 ?Gie( Y:pool_close	a .1 ) j+dSi4 k:ac	j0	1 ?k( Y:pool_close	a .1 ) l\!j16 \Q8l8:pool_compute	if ) ) 0
+2-pool_compute a^ab @64( a+*^aTa29	11400714819323198485c ) a
+3-pool_result"c d\!aSb4 e0 @b( gSf4 ?D\B8dg1.1 +e\B8d+g8 ) \Q8c0e 0

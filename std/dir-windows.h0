@@ -4,3 +4,10 @@
 3-fx'a"b d:w1	c\b"FindFirstFileW\0" e:w1	c\b"FindNextFileW\0" f:w1	c\b"FindClose\0" g:w1	c\b"GetLastError\0" ?OOO!d!e!f!g.수 hM*2+Za3 i:u8	ha ?O!iEi수.수 j:w4	h k\B2h-i2 li ?!OOEk47Ek92AEi4Ek58	2 \Q2hl92 +l2 \Q2hl42 mM128 n0 Kb64	1 n:w4	p \Q8m0j \Q8m8n o:w3	dm p1 ?Eo수	8 q:w3	gm ?D&q4294967295	2.수 \Q2hi0 q:w1	c\b"GetFileAttributesW\0" ?!q.수 q:w3	qm ?OE&q4294967295	4294967295!&q16.수 p3 \Q8b8o \Q8b16c \Q8b24e \Q8b32f \Q8b40g \Q8b0p 0
 3-fz"ab d0 Kb1	1 d:u9	fVa108c d
 2fy"ab ?<Zb1033.수 c:f5	ab ?O!cEc수.c \Q8b1025\iEBb0	1|S\B4a92	32\B4a96	0 c
+# Journal support for an exclusive writer and durable append.
+0-jkernel :w0	\b"k\0e\0r\0n\0e\0l\03\02\0.\0d\0l\0l\0\0\0"
+1file_journal_kind'a b:file_path_kind	a ?Lb1.b 수
+1file_path_kind'a ?O!Za>Za4095.수 bM*2+Za1 c:u8	ba ?O!cEc수.수 d:jkernel ?!d.수 e:w1	d\b"GetFileAttributesW\0" f:w1	d\b"GetLastError\0" ?O!e!f( Y:w2	d .수 ) g:w4	b hM128 \Q8h0g i&:w3	eh4294967295 ?Ei4294967295( j&:w3	fh4294967295 Y:w2	d ?Ej2.0 .수 ) Y:w2	d \i&i1024	3\i&i16	2	1
+1file_writer_lock'a ?O!Za>Za4095.수 bM*2+Za1 c:u8	ba ?O!cEc수.수 d:jkernel ?!d.수 e:w1	d\b"CreateFileW\0" ?!e( Y:w2	d .수 ) f:w4	b gM128 \Q8g0f \Q8g8	3221225472 \Q8g32	4 \Q8g40	128 h:w3	eg Y:w2	d h
+1file_sync bM144 \Q8b0a c:_h0_host_file_meta	\b""b4 ?c.수 0
+2file_truncate c:옮	ab0 ?Dcb.수 d:jkernel ?!d.수 e:w1	d\b"SetEndOfFile\0" ?!e( Y:w2	d .수 ) fM128 \Q8f0a g&:w3	ef4294967295 Y:w2	d ?g.0 수

@@ -1,0 +1,48 @@
+# Each fact stores an unsigned interval and an optional affine offset.
+# Flag 4 marks an affine form. Bits 1 and 2 select the initial state and current word.
+4-xrset"a \Q8abc \Q8a+b8d \Q8a+b16SEcd2 \Q8a+b24c 0
+2-xrwild a^ab a|aTa1 a|aTa2 a|aTa4 a|aTa8 a|aTa16 |aTa32
+4-xrbit"a e\B8ab f\B8a+b8 g\B8ac h\B8a+c8 i:xrwild	ef j:xrwild	gh k&e~i l&g~j m|ei n|gj ?Ed38.:xrset	ab&kl&mn ?Ed124.:xrset	ab|kl|mn o|ij p&^kl~o :xrset	abp|po
+4-xrcmp'a e\B8ab f\B8a+b8 g\B8ac h\B8a+c8 iO<fg<he jAAEefEghEeg ?Ed69.+jS!i1 ?Ed68.+iS!j1 ?Ed60.+<fgS<eh1 ?Ed62.+<heS<gf1 ?Ed76.+LfgSLeh1 +LheSLgf1
+4-xrbin"a e\B8ab f\B8a+b8 g\B8ac h\B8a+c8 ?OEd43Ed45.:xra_add	abcd ?Ed94( ?O!f!h( ?!f Y:xrclone	abc .0 ) ) ?OOEd38Ed124Ed94.:xrbit	abcd ?Ed42( ?!AEefEgh.:xrset	ab0	수 i*eg .:xrset	abii ) i:xrcmp	abcd :xrset	ab&i1Ti1
+
+# A prefix expression reads initialized scalar locals and cannot call, write or trap.
+6-xrval'a"b ?Ge23.0 WA<cZaOEBac9EBac32 +c1 ?GcZa.0 gBac ?AGg48Lg57( h:xrnum	abcd ?!h.0 \Q8b+d16	4 \Q8b+d24\B8bd .h ) ?AAGg98Lg122<-g97f( hS-g97	5 Y:xrclone	bdh .+c2 ) h+832*e96 i+h32 j+h64 k+e1 ?A<+c1ZaEBac92( ?DBa+c1	105.0 l:xrval	ab+c2hkf ?!l.0 m:xrval	ab-l1ikf ?!m.0 n:xrval	ab-m1jkf ?!n.0 o\B8bh p\B8b+h8 ?o( Y:xrclone	bdi .n ) ?!p( Y:xrclone	bdj .n ) o\B8bi p\B8bj q\B8b+i8 r\B8b+j8 Y:xrset	bd\i<opop\i>qrqr .n ) ?OEg33Eg126( l:xrval	ab+c1hkf ?!l.0 m\B8bh n\B8b+h8 ?Eg126( Y:xrset	bd~n~m .l ) Y:xrset	bd!n!m .l ) ?!OOOOOOOOOOOEg43Eg45Eg42Eg38Eg124Eg94Eg69Eg68Eg60Eg62Eg76Eg71.0 l:xrval	ab+c1hkf ?!l.0 m:xrval	ab-l1ikf ?!m.0 Y:xrbin	bhig Y:xrclone	bdh m
+4-xrnum'a"b e0 g=c W<cZa( f-Bac48 ?>f9' ?O>e1844674407370955161AEe1844674407370955161>f5.0 e+*e10f +c1 ) ?>-cg20.0 \Q8bde \Q8b+d8e +c1
+
+2-xrsp'a WA<bZaEBab10 +b1 b
+3-xrpre'ab ?>+cZbZa.0 @Zb( ?DBa+cdBbd.0 ) 1
+
+# Every iteration may read only its current complete word. A while-form index must advance by one.
+2-xrprobe'a"b c0 d0 e0 ?:xrpre	a\b"@/Za8("c d+c6 ?!d( ?!:xrpre	a\b"c0\nW<c/Za8("c.0 d+c11 e1 ) d:xrsp	ad ?!:xrpre	a\b"d\\B8aSc3"d.0 +d8 ?OGdZaDBad10.0 d:xrsp	ad fM3136 Y:xrset	f32	0	수 Y:xrset	f64	0	수 Y:xrset	f96	0	수 \Q8f48	5 \Q8f112	6 g4 W<dZa( h-Bad97 ?O>h25!OEh1Ehg.0 iSh5 j:xrval	af+d1i0g ?!j.0 d-j1 ?GdZa.0 ?DBad10.0 d:xrsp	ad ?Eh1' +g1 ) ?OGdZaDBad\ie43	41.0 ?e( ?!:xrpre	a\b"+c1"d.0 +d3 d:xrsp	ad ) ?OGdZaDBad41.0 d:xrsp	a+d1 ?OGdZaDBad98.0 ?D:xrsp	a+d1Za.0 h\B8f32 ?Eh\B8f40( \Q8b0h .1 ) ?D\B8f48	7.0 \Q8b0\B8f56 2
+
+# The packed argument record holds the byte length at +8 and the initial state at +16.
+# RCX carries the record on Windows and RDI carries it on Linux.
+5-xrleaf"ab f:4ab+\iEc0	34501919560	34502312776Se24	5 ?f.2 f:4ab2930	2 ?f.2 f:4ab47176	2 ?f.2 f:4abd8 ?f.2 f:4ab195	1 ?f.2 f:4ab+\iEc0	272730952	273124168Se24	4 ?f.2 f:4ab195	1 \if2	1
+
+# Validate the original body and restore its temporary emission state before writing the leaf.
+5-xrvalidate'a"bc fM9600 :92bf0	9600	0 g:xbl	abcde ?g.2 :92fb0	9600	0 0
+5-xrcompile'a"bc fM8 g:xrprobe	af ?!g.0 h:xrvalidate	abcde ?h.h ?Eg2.:xrsum	cbe\B8f0 :xrleaf	cbe\B8f0	0
+
+# Match an equality arm that forwards the checked view and scalar in their original order.
+6-xrdcase'ab"c ?!:xrpre	a\b"?Ea"d.0 +d3 ?OGdZaO<Bad48>Bad57.0 g+16Sf4 h:xrnum	acdg ?!h.0 j-h1 k\B8cg ?>k127.0 ?!:xrpre	a\b".:"j.0 +j2 h:153ajZa ?!h.0 i:154bVaj+jh ?OLieGi:9b32.0 ?D:9b+9616*i40	258.0 +jh ?!:xrpre	a\b" bc\n"j.0 \Q8c+g8i +j4
+4-xrdplan'ab"c e0 f0 WA<eZaEBae63( ?Gf32.0 g:xrdcase	abcedf ?!g.0 eg +f1 ) ?OO!fGeZaO<Bae48>Bae57.0 g:xrnum	ace0 ?!g.0 ?D:xrsp	a-g1Za.0 f
+
+# The selector precedes a packed argument record that can be forwarded by advancing its pointer.
+5-xrdemit'a"bc f:4bc\iEd0	101192	494408	3 ?f.2 f:4bc\iEd0	139038024	142576968	4 ?f.2 @e( h+16Sg4 i\B8ah f:4bc|16286536Si24	4 ?f.2 f:4bc1397	2 ?f.2 f:86c:9c8\B8a+h8 ?f.2 f:36bcd ?f.2 ) :xrdret	bc\B8a0
+3-xrdret"ab d:4ab47176	2 ?d.2 d:4abc8 ?d.2 d:4ab195	1 \id2	1
+
+# Dense selectors can share one guard when every target proves the same constant fold.
+5-xrdsame'abc"d fM8 g0 @e( i+16Sh4 ?D\B8bih.0 j\B8b+i8 k+9600*j40 l:9ck m:9c+k8 ?O>lm>mZa.0 n:xrprobe	Valmf ?Dn1.0 o\B8f0 ?AhDog.0 go ) \Q8d0g 1
+6-xrdshort"ab g:4ab|\iEc0	3769160	4162376S-d1	24	4 ?g.2 g:4ab6007	2 ?g.2 g:xrleaf	abce8 ?Dg1.2 :xrdret	abf
+6-xrdcompile'ab"cd gM528 h:xrdplan	acgf ?!h.0 i:xrvalidate	acd515e ?i.i jM8 k:xrdsame	bgcjh ?k.:xrdshort	dceh\B8j0\B8g0 :xrdemit	gdceh
+
+# Copy the interval and its optional affine form.
+3-xrclone"a ?Ebc.0 Y:xrset	ab\B8ac\B8a+c8 \Q8a+b16\B8a+c16 \Q8a+b24\B8a+c24 0
+
+# Track sums of distinct input terms and a wrapping offset.
+4-xra_add"a e\B8ab f\B8a+b8 g\B8ac h\B8a+c8 i\B8a+b16 j\B8a+c16 k\B8a+b24 l\B8a+c24 m+eg n+fh ?Ed45( m-eh n-fg ?E<eh<fg Y:xrset	abmn ?D<eh<fg Y:xrset	ab0	수 ?AAiEj4&i3( \Q8a+b16i \Q8a+b24-kl ) .0 ) ?E<me<nf Y:xrset	abmn ?D<me<nf Y:xrset	ab0	수 ?AAij!&&ij3( \Q8a+b16|ij \Q8a+b24+kl ) 0
+
+# Sum complete words using two SSE2 accumulators, plus the per-word offset.
+# Use only volatile registers and handle the final zero to three words separately.
+4-xrsum"ab e:9b8 ?>+e123Za.2 f\b"\x4c\x8b\x07\x4c\x8b\x4f\x08\x48\x8b\x47\x10\x49\xc1\xe9\x03\x74\x69\x48\xba\x00\x00\x00\x00\x00\x00\x00\x00\x49\x0f\xaf\xd1\x48\x01\xd0\x66\x0f\xef\xc0\x66\x0f\xef\xc9\x4c\x89\xca\x48\xc1\xea\x02\x74\x1c\xf3\x41\x0f\x6f\x10\xf3\x41\x0f\x6f\x58\x10\x66\x0f\xd4\xc2\x66\x0f\xd4\xcb\x49\x83\xc0\x20\x48\xff\xca\x75\xe4\x66\x0f\xd4\xc1\x66\x48\x0f\x7e\xc2\x66\x0f\x73\xd8\x08\x66\x49\x0f\x7e\xc2\x48\x01\xd0\x4c\x01\xd0\x41\x83\xe1\x03\x74\x0c\x49\x03\x00\x49\x83\xc0\x08\x49\xff\xc9\x75\xf4\xc3" Y:92fa0Zfe ?Ec0( Xa+e2	1 Xa+e5	73 Xa+e9	65 ) \Q8a+e19d :11b8+e123 1

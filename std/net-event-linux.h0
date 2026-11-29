@@ -5,4 +5,26 @@
 2n4"b ?>a2147483647.수 ?!Zb.0 c:_h0_host_nx0	ab2	0 :ny	c
 2n5'b ?>a2147483647.수 ?!Zb.0 :ny	:_h0_host_nx1	ab
 1n6 ?>a2147483647.수 bM0 c:_h0_host_nx0	ab3	0 :ny	c
+1tcp_nodelay ?>a2147483647.수 bM4 \Q4b0	1 c:_h0_host_nx0	ab7	0 :ny	c
+1tcp_shutdown_write ?>a2147483647.수 bM0 c:_h0_host_nx0	ab6	0 :ny	c
 1-ny ?La2147483647.a ?Ea18446744073709551605.18446744073709551614 ?Ea18446744073709551612.18446744073709551613 수
+
+2udp_connect :ipv4_connect	ab0
+2tcp_connect_begin :ipv4_connect	ab1
+3-ipv4_connect ?OO>a4294967295!b>b65535.수 dM16 \Q2d0	2 Xd2Tb8 Xd3b Xd4Ta24 Xd5Ta16 Xd6Ta8 Xd7a e:_h0_host_nx0	0d5c :ny	e
+1udp_close :찍	a
+1tcp_connect_close :찍	a
+
+# Linux uses direct syscalls and needs no retained function addresses.
+1tcp_event_open"a ?<Za40.1 0
+1tcp_event_close'a 0
+3tcp_event_poll"a :n2	ab
+3tcp_event_recv"b :n4	ab
+3tcp_event_send'b :n5	ab
+
+# Linux x64 indexed readiness. Returned rows hold a LE u32 event mask and LE u64 token.
+# Update takes the descriptor, operation (1 add or 3 modify), peer fd, mask and token.
+0epoll_open aM0 b:_h0_host_nx0	0a8	0 :ny	b
+5epoll_update ?OOOO>a2147483647>c2147483647ADb1Db3!d>d4294967295.수 fM20 \Q4f0b \Q4f4c \Q4f8d \Q8f12e g:_h0_host_nx0	af9	0 :ny	g
+2epoll_wait"b c/Zb12 ?OO>a2147483647!c>c2147483647.수 d:_h0_host_nx0	ab10	0 :ny	d
+1epoll_close :찍	a

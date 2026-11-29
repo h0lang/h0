@@ -1,0 +1,24 @@
+# Query state holds two source tables, the token cursor, and an arena.
+# Nodes contain an opcode and three u64 operands. Leaf opcodes 0..3 are
+# wire cell types, and 16/17 read a cell from the left/right source row.
+2-sql_qalloc"a c\B8a32 d&+b7~7 ?>d-\B8a40c.0 \Q8a32+cd +\B8a24c
+5-sql_node"a f:sql_qalloc	a32 ?!f.0 g\!f32 \Q8g0b \Q8g8c \Q8g16d \Q8g24e f
+
+4-sql_expr'ab"c e\B8c48 ?Ge256.0 \Q8c48+e1 f:sql_expr_run	abcd \Q8c48e f
+4-sql_expr_run'ab"c e:sql_primary	abc ?!e.0 W1( f\B8c16 g:sql_infix	abf h&g15 ?O!h<hd.e iTg8 \Q8c16+f*24+1!!&g16 j:sql_operator_node	abcei+h1 ?!j.0 ej ) 0
+
+3-sql_infix'ab d\B8bc ?Ed1.:sql_word_operator	abc ?OOEd42Ed47Ed37.|Sd8	7 ?OEd43Ed45.|Sd8	6 ?OOOEd60Ed62Ed256Ed257.|Sd8	5 ?OEd61Ed258.|Sd8	4 0
+3-sql_word_operator'ab d\B8b+c16 ?Ed2.:sql_short_operator	abc ?Ed3.:sql_three_operator	abc ?Dd7.0 e:sql_word	abc\b"between" *e67843
+3-sql_three_operator'ab d\B8b+c8 e|2105376|\B2adSBa+d2	16 ?Ee6581857.66562 ?De7630702.0 +c24 f:sql_word	abc\b"between" ?f.68115 f:sql_word	abc\b"in" *f68627
+3-sql_short_operator'ab d\B8b+c8 e|\B2ad	8224 ?Ee29295.66817 ?Ee28265.68355 ?De29545.0 f:sql_word	ab+c24\b"not" \if67604	67332
+
+6-sql_operator_node'ab"c ?OEe267Ee268.:sql_in_node	abcde g:sql_expr	abcf ?!g.0 h0 ?OEe265Ee266( i\B8c16 ?!:sql_word	abi\b"and".0 \Q8c16+i24 h:sql_expr	abcf ?!h.0 ) :sql_node	cedgh
+5-sql_in_node'ab"c f\B8c16 ?D\B8bf40.0 +f24 \Q8c16f g0 h0 WD\B8bf41( i:sql_expr	abc1 ?!i.0 j:sql_node	c29i0	0 ?!j.0 ?!g gj ?h( k\!h32 \Q8k16j ) hj f\B8c16 ?E\B8bf41 ' ?D\B8bf44.0 +f24 \Q8c16f ?E\B8bf41.0 ) \Q8c16+f24 :sql_node	cedg0
+
+3-sql_primary'ab"c d\B8c16 e\B8bd ?Ee40( \Q8c16+d24 f:sql_expr	abc1 ?!f.0 g\B8c16 ?D\B8bg41.0 \Q8c16+g24 .f ) ?:sql_word	abd\b"not"( \Q8c16+d24 f:sql_expr	abc3 ?!f.0 .:sql_node	c262f0	0 ) ?OEe43Ee45( f\B8b+d24 ?OEf2Ef4.:sql_leaf	abc \Q8c16+d24 f:sql_expr	abc8 ?!f.0 g\iEe43	274	275 .:sql_node	cgf0	0 ) ?OOEe2Ee3Ee4.:sql_leaf	abc ?De1.0 ?:sql_word	abd\b"null".:sql_leaf	abc :sql_reference	abc
+
+3-sql_leaf'ab"c dM24 e:sql_literal	ab\B8c16d ?Ee수.0 \Q8c16e f\B8d0 g:sql_node	cf\B8d8\B8d16	0 ?!g.0 ?Df3.g h\B8d8 i\B8d16 j:sql_qtext	Vah+hicg ?j.0 g
+3-sql_qtext'a"b d\!c32 ?!Za( \Q8d8	0 .0 ) e:sql_qalloc	bZa ?!e.1 f\!eZa g0 h0 W<gZa( iBag Xfhi +g1 ?Ei39 +g1 +h1 ) \Q8d8e \Q8d16h 0
+
+3-sql_reference'ab"c d\B8c16 e\B8b+d8 f\B8b+d16 +d24 g0 h0 ?E\B8bd46( +d24 ?D\B8bd1.0 ge hf e\B8b+d8 f\B8b+d16 +d24 ) i:sql_resolved_column	Vae+efVag+gh\B8c0 j:sql_resolved_column	Vae+efVag+gh\B8c8 ?Ei수( ?Ej수.0 \Q8c16d .:sql_node	c17*j24	0	0 ) ?Dj수.0 \Q8c16d :sql_node	c16*i24	0	0
+3-sql_resolved_column'ab ?!c.수 ?Zb( d\!c64 e\!\B8d16\B8d8 f:sql_ident_equal	be ?!f.수 ) :sql_column	ac

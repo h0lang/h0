@@ -1,7 +1,10 @@
->+15q
+>+135q
 0 aM2 b:a4	1a ?Eb-수	1.:nWT ?!AEb2E\B2a0\s"-d".:nWU cM1 d:a4	2c ?Dd-수	1.:nWU :nWB
 0-nWU Y:ew	\b"usage: float-text [-d]\n" 2
 0-nWE Y:ew	\b"float-text: invalid record or I/O error\n" 1
-0-nWT aM65552 \Q8a0	0 \Q8a8	0 bM65544 \Q8b0	0 cM8 dM24 W1	8 e:ir	ac ?!e' ?De8.:nWE f:nX	d\B8c0 ?!f.:nWE Xdf10 g:iw	bVd0+f1 ?Dg+f1.:nWE :if	b
-0-nWB aM65552 \Q8a0	0 \Q8a8	0 bM65544 \Q8b0	0 cM4096 dM8 eM1 f0 W1	7 g:ir	ae ?>g1.:nWE ?!g	4 ?!f' g:nWL	Vc0fbd ?g.:nWE ' ?EBe0	10	4 g:nWL	Vc0fbd ?g.:nWE f0 ` ?EfZc.:nWE XcfBe0 +f1 :if	b
-3-nWL'a"bc d:nY	ac ?!d.1 e:iw	bc De8
+0-nWT aM65536 bM65536 c0 W1( d:rd	a ?Ed수.:nWE ?!d' e0 f&d18446744073709551608 W<ef( ?>c65511( g:wr	Vb0c ?Dgc.:nWE c0 ) g0 Kbc g:nWY	i\B8ae ?!g.:nWE +cg Xbc10 +c1 +e8 ) ?Dfd.:nWE ) d:wr	Vb0c Ddc
+# The caller reserves room for the sign, digits, exponent, and newline.
+2-nWY"a c&b9223372036854775807 ?O!c>Tc52	2046.:nX	ab dTb63 e0 Kad e:nGF	gc ?!e.:nX	ab ?d Xa0	45 +ed
+# Parse complete lines directly from the buffered input and copy only lines that straddle refills.
+0-nWB aM65552 \Q8a0	0 \Q8a8	0 bM65536 cM4096 d0 e0 W1( f:ip	a1 ?Ef수.:nWE ?!f( ?e( ?Ed65536( g:wr	b ?Dg65536.:nWE d0 ) g0 Kbd g:nY	Vc0ei ?!g.:nWE +d8 ) ' ) g+16\B8a8 h=f W<fg( i:nWF	afg j-gf ?>+ei4096.:nWE ?<ij( ?Ed65536( k:wr	b ?Dk65536.:nWE d0 ) k0 ?e( Kce Y:b2	Vaf+fim Kbd k:nY	Vc0+eim ) ?!e( k:nDF	Vaf+fi ?Ek수	1	2 Kbd k:nY	Vaf+fim \Q8bdk k1 ) ?!k.:nWE +d8 +f+i1 e0 ` ) Kce Y:b2	Vafgl +ej f=g ) i:ic	a-gh ?i.:nWE ) f:wr	Vb0d Dfd
+3-nWF'a d=b WG-cd8( e^\B8ad\s"\n\n\n\n\n\n\n\n" f&&-e72340172838076673~e9259542123273814144 ?f.+-dbT빈f3 +d8 ) W<dc( ?EBad	10' +d1 ) -db

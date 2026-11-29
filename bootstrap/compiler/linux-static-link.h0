@@ -1,0 +1,3 @@
+# Transfer control to the entry of a statically attached ELF module.
+# The module receives the native H0 argument packet and returns a scalar.
+2-lx_static_link"ab c:9b8 d:209ab\b"d0 8388608;a57599 2;"0 ?d.1 @:9b32( f+9600*e40 ?E&T:9b+f16	24	255	32 막b+f24c ) 0

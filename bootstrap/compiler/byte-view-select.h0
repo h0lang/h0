@@ -1,0 +1,4 @@
+# A selection takes shared views. Slices of a writable origin retain that type.
+2-bselimm'a OEb128ALb127!&T:9a8832&b63	1
+# Emit both paths with the same pointer-length registers and jump over the unused path.
+6-bsel'a"bc g:22abcd&-e1	255f ?g.1 h:9b8 g:346cbf0 ?g.1 +h+3Ef2 g:31abcd-e1f ?g.1 i:9b8880 ?!:bselimm	bi.1 j:9b8 g:36cbf ?g.1 g:25ch:9b8f1 ?g.1 g:31abcd-e1f ?g.1 k:9b8880 ?!:bselimm	bk.1 g:25cj:9b8f0 ?g.1 :11b8880\iEik	i	128

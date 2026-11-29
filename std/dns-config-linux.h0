@@ -1,0 +1,5 @@
+0dns_system_ipv4 a:결	\b"/etc/resolv.conf"0 ?Ea수.수 bM65536 c:dns_config_read	ab d:디	a ?OdEc수.수 :dns_config_data	Vb0c
+2-dns_config_read"b c0 W<cZb( d0 Kbc	1 d:닷	af ?>d-Zbc.수 ?!d.c +cd ) 수
+1-dns_config_data'a b0 W<bZa( cb WA<cZaDBac10 +c1 d:dns_config_line	Vabc ?Dd수.d b+c1 ) 수
+1-dns_config_line'a b0 WA<bZaOEBab32EBab9 +b1 ?<-Zab11.수 ?!:d6	Vab+b10\b"nameserver".수 +b10 ?!OEBab32EBab9.수 WA<bZaOEBab32EBab9 +b1 cb WA<cZa!OOOEBac32EBac9EBac13OEBac35EBac59 +c1 d:dns_ipv4	Vabc \idd수
+1-dns_exit a

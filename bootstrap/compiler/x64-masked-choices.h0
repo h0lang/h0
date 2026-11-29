@@ -1,0 +1,12 @@
+# Decode a select with a one-bit test and two scalar arms. Normalize the nonzero arm.
+4-xschoice'a"b c:xktabs	ac W:xrpre	a\b"^0"c +c2 ?!:xrpre	a\b"\\i"c.0 +c2 e:xxws	ac ?Ged.0 fEBae33 e:xktabs	a+ef ?OOG+e2dDBae38!:xkreg	Ba+e1.0 g:xrnum	ab+e2	0 ?!g.0 h:xktabs	a-g1 i:xktabs	a+h1 ?OGidD+i1d.0 j\B8b0 ?OOO!j&j-j1!:xkreg	Bah!:xkreg	Bai.0 \Q8b8Ba+e1 \Q8b16Ba\ifih \Q8b24Ba\ifhi 1
+
+# A select escape's i is the sole non-register letter in this expression grammar.
+3-xslive'a W<bZa( ?AEBabc!AAEc105bEBa-b1	92.1 +b1 ) 0
+
+# The intermediate and fallback are the two arms of the second choice.
+# A value survives both choices exactly when both required bits are set.
+6-xsjoin'a"b gM32 hM32 i:xschoice	ag+c1d ?!i.0 i:xschoice	ah+e1f ?!i.0 iBac j\B8g8 k\B8g24 ?OOODj\B8g16Di\B8h8Di\B8h16Dk\B8h24.0 ?:xslive	afi.0 l|\B8g0\B8h0 m+6c ?>+m46Zb.0 Y:92ab0c0 Xbci Xb+c1k Xb+c2	10 Xb+c3Bae Xb+c4	92 Xb+c5	105 Xbm69 Xb+m1	38 Xb+m2j n:xxdigit	b+m3l ?!n.0 n:xxdigit	bnl ?O!n>++n2-ZafZb.0 Xbnj Xb+n1k Y:92abfZa+n2 ++n2-Zaf
+
+# Match adjacent assignments inside a validated complete-word loop.
+2-xsfold'a"b c:xxstart	a:xxws	a0 ?!c.0 d:xxws	aTc1 WA<dZaDBad98( e:xkastop	a+d1 f:xxws	ae ?GfZa.0 ?EBaf98.0 g:xkastop	a+f1 h:xsjoin	abdefg ?h.h df ) 0

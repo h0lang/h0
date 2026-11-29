@@ -1,0 +1,16 @@
+# Query state extends the expression arena with ON/WHERE roots, then the
+# counts and addresses of projection and order lists.
+4-sql_select'ab"cd e:sql_from	ab ?Ee수.2 fM128 g:sql_sources	abcfe ?g.2 h:sql_source_columns	\B8f0 i:sql_source_columns	\B8f8 j++*Zb5ZaS+hi5 k:sql_workspace	c56j ?!k.수 \Q8f24k \Q8f40j l:sql_plan	abfe m2 ?!l m:sql_execute_plan	fdc m
+2-sql_from'ab c24 d0 W\B8bc( e\B8bc ?Ee40 +d1 ?Ee41( ?!d.수 -d1 ) ?A!d:sql_word	abc\b"from".c +c24 ) 수
+1-sql_source_columns ?!a.0 b\!a64 \B8b24
+4-sql_lookup_source'abc ?D\B8bd1.0 e\B8b+d8 f\B8b+d16 :sql_table	cVae+ef
+
+5-sql_sources'abc"d f:sql_lookup_source	abc+e24 ?!f.1 \Q8d0f g+e48 h:sql_word	abg\b"inner" ?h +g24 i:sql_word	abg\b"join" ?Ah!i.1 ?i( j:sql_lookup_source	abc+g24 ?!j.1 \Q8d8j +g48 ?!:sql_word	abg\b"on".1 +g24 ) \Q8d16g 0
+
+4-sql_plan'ab"c e\B8c16 f:sql_source_columns	\B8c0 g:sql_source_columns	\B8c8 h:sql_qalloc	cS+/d24+fg3 ?!h.1 \Q8c88h \Q8c16	24 i:sql_projections	abcd ?i.1 \Q8c16e ?\B8c8( j:sql_expr	abc1 ?!j.1 \Q8c56j Y:sql_join_keys	cj ) j\B8c16 ?:sql_word	abj\b"where"( \Q8c16+j24 k:sql_expr	abc1 ?!k.1 \Q8c64k j\B8c16 ) ?:sql_word	abj\b"order"( +j24 ?!:sql_word	abj\b"by".1 \Q8c16+j24 k:sql_qalloc	cS/-Zbj24	4 ?!k.1 \Q8c96k l:sql_order	abc ?l.1 j\B8c16 ) !:sql_end	bj
+
+4-sql_projections'ab"c W1( e\B8c16 ?Ged.1 ?E\B8be42( \Q8c16+e24 f:sql_expand_table	c\B8c0	16 ?f.1 f:sql_expand_table	c\B8c8	17 ?f.1 ) ?D\B8be42( f:sql_expr	abc1 ?!f.1 Y:sql_projection_add	cf ) f\B8c16 ?Efd.0 ?OGfdD\B8bf44.1 \Q8c16+f24 ) 1
+2-sql_projection_add"a c\B8a72 d\!+\B8a88Sc3	8 \Q8d0b \Q8a72+c1 0
+3-sql_expand_table"a d:sql_source_columns	b @d( f:sql_node	ac*e24	0	0 ?!f.1 Y:sql_projection_add	af ) 0
+
+3-sql_order'ab"c d0 W1( e\B8c16 f:sql_expr	abc1 ?!f.1 g\B8c16 h\!f32 ?AAEg+e24E\B8be2E\B8h0	1( i\B8h8 ?O!i>i\B8c72.1 j\!+\B8c88S-i1	3	8 f\B8j0 ) i:sql_word	abg\b"desc" j:sql_word	abg\b"asc" ?Oij +g24 k\!+\B8c96Sd4	16 \Q8k0f \Q8k8i +d1 \Q8c80d \Q8c16g ?D\B8bg44.0 \Q8c16+g24 ) 1

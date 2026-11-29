@@ -1,0 +1,31 @@
+>+1
+0 aM65536 bM131584 W1( c:rd	a ?!c.0 ?&c1023.1 dTc10 Y:big_batch	Va0cbd e*d2056 ?D:wr	Vb0e	e.1 ) 0
+3-big_batch'a"b @c( eSd10 Kb*d2056	1 Kg2056	1 Y:big_pair	Vae+e1024h ) 0
+2-big_pair'a"b "b0 cVa0	512 d\va512 e:big_used	c f:big_used	d Kb8	1 Kh1024	1 Y:big_outputs	cdijef ?!f \Q8b0	1 0
+# A power of two needs only shifts, including the divisor-one case.
+6-big_outputs'ab"cd g:big_power2	ae h:big_power2	bf ?g	1	1 Y:big_mul_shift	bcf-g1 ?h	1	1 Y:big_mul_shift	ace-h1 Y:big_product	abcef ?h	1	1 Y:big_quotient_shift	ade-h1 Y:big_quotient	abdef 0
+2-big_power2'a ?!b.0 c\B8aS-b1	3 ?&c-c1.0 d-b1 Wd( -d1 ?\B8aSd3.0 ) ++S-b1	6	\tc1
+4-big_mul_shift'a"b eSTd6	3 f&d63 g0 @c( iSh3 j\B8ai \Q8b+ei|Sjfg g\ifTj-64f0 ) \Q8b+eSc3g 0
+4-big_quotient_shift'a"b Kb512	1 Y:big_div_shift	aefdc 0
+5-big_div_shift'a"bc fTd6 g&d63 hSf3 Kch	1 ]iVa0h ?g \Q8ch&\B8ah-S1g1 ?Lef.0 @-ef( jS+if3 kT\B8ajg ?Ag<++if1e k|kS\B8a+j8-64g \Q8bSi3k ) 0
+1-big_used'a bTZa3 Wb( ?\B8aS-b1	3.b -b1 ) 0
+5-big_mul'ab"c fSe3 gVb0f @d( i\B8aSh3 ?i	1 KcSh3	1 Kk+f8	1 Y:big_mul_row	gli ) 0
+3-big_mul_row'a"b \pJabc
+# The native row operation keeps the carry in registers across the inner loop.
+5-big_product'ab"c ?>de.:big_mul	baced :big_mul	abcde
+3-big_minus'ab"c d0 @TZa3( fSe3 g\B8af h\B8bf i-gh j-id dO<gh<id \Q8cfj ) 0
+# Normalize the divisor, estimate each quotient limb and add the divisor back when the estimate is one too high.
+5-big_quotient'ab"c ?!e.0 Kc512	1 Y:big_divide	abfgde 0
+6-big_divide'ab"cd ?<ef( ]da .0 ) ?Eef( m:big_order	abf ?!m( ]da .0 ) ?Em1( \Q8c0	1 .0 ) ?<T\B8aS-e1	3	1\B8bS-f1	3( nSf3 Kdn	1 Y:big_minus	Va0nVb0ng \Q8c0	1 .0 ) ) ?Ef1.:big_small	acde\B8b0 g\B8bS-f1	3 h\lg iM520 jM512 kSe3 lSf3 m:big_shift	Va0kih \Q8ikm Y:big_shift	Vb0ljh n\B8j-l8 o\B8j-l16 p:wide_divide	~n수n q+-ef1 Wq( -q1 rS+qf3 s:big_estimate	no\B8ir\B8i-r8\B8i-r16p t:big_subtract	ijqfs ?t( Y:big_addback	ijqf -s1 ) \Q8cSq3s ) ?!h( Kdl	1 ]rVi0l .0 ) @f( sSr3 t\B8is \Q8ds|TthS\B8i+s8-64h ) 0
+3-big_order'ab Wc( -c1 dSc3 e\B8ad f\B8bd ?Def .S>ef1 ) 1
+3-big_shift'a"b ?!c( KbZa	1 ]da .0 ) d0 @TZa3( fSe3 g\B8af \Q8bf|Sgcd d\icTg-64c0 ) d
+5-big_small'a"bc f\le gSef h:wide_divide	~g수g i0 Wd( -d1 jSd3 k\B8aj l\if|SifTk-64fi mSkf n:wide_reciprocal	lmgh \Q8bjn i-k*ne ) \Q8c0i 0
+6-big_estimate g0 h0 i0 ?Eca( g수 h+da i<hd ) ?Dca( g:wide_reciprocal	cdaf h-d*ga ) W!i( j\*gb ?!O>jhAEjh>*gbe' -g1 j+ha i<jh hj ) g
+# Divide by a normalized word using its precomputed reciprocal and a reduced remainder.
+4-wide_reciprocal e*ad f+eb g++\*ad+a1<fe h-b*gc ?>hf( -g1 +hc ) ?Ghc +g1 g
+5-big_subtract'b"a fSc3 gVb0Sd3 Kaf	1 Ki+Sd3	8	1 .:big_sub_row	gje 0
+3-big_sub_row'a"b \pTabc
+4-big_addback'b"a e0 @d( gS+cf3 h\B8ag i\B8bSf3 j+hi k+je eO<jh<kj \Q8agk ) gS+cd3 \Q8ag+\B8age 0
+# Divide a double word by one word. Work with two base-2^32 quotient digits after normalization.
+3-wide_divide ?!a./bc d\lc eScd f\id|SadTb-64da gSbd hTe32 i&e4294967295 jTg32 k&g4294967295 l:wide_digit	fhij m-+Sf32j*le n:wide_digit	mhik |Sl32n
+4-wide_digit e/ab f-a*eb WO>e4294967295>*ec+Sf32d( -e1 +fb ?>f4294967295' ) e

@@ -1,14 +1,14 @@
 >+14egipq
-0 aM4096 b:a4	1a ?Eb18446744073709551614.:xi ?O!bEb수.:xe\b"Usage: h0-image-linux IMAGE" cM0 d:a4	2c ?Dd18446744073709551614.:xe\b"Usage: h0-image-linux IMAGE" :xg	Va0b
-0-xi aM4096 b:rd	a ?O<b4Gb4095.:xe\b"Invalid display or image input." cBa0 ?O!c>c108.:xe\b"Invalid X11 socket address." d+c1 ?>d-b2.:xe\b"Missing image path." eBad ?ADe16e.:xe\b"Invalid X11 cookie length." f++d1e ?Gf-b1.:xe\b"Missing image path." g:u0	Va1d ?Eg수.:xe\b"Could not connect to the X11 server." h:xl	gVa+d1fVafb Y:찍	g h
-3-xl'bc @Zc	1 ?!Bcd.:xe\b"Image paths cannot contain NUL." d:결	c0 ?Ed수.:xe\b"Could not open the image." e:옮	d0	2 ?O!e>e67108864	2 Y:디	d .:xe\b"Empty image or file size above 64 MiB." f:옮	d0	0 ?f	2 Y:디	d .:xe\b"Could not rewind the image." g:m0	e ?!g	2 Y:디	d .:xe\b"Could not allocate the file buffer." h\!ge i:f0	dh Y:디	d ?Die	2 Y:m1	ge .:xe\b"Could not read the image." j:xm	abh Y:m1	ge j
-3-xm'bc d:q0	c e!!d ?!d	2 d:g0	c ?d e2 ?!d d:p0	c ?!d.:xe\b"Unsupported or damaged image." fTd32 g&d4294967295 ?O>f32767>g32767.:xe\b"Image dimensions exceed 32767 pixels." hS*fg2 ?>h268435456.:xe\b"Pixel buffer exceeds 256 MiB." j:m0	h ?!j.:xe\b"Could not allocate the pixel buffer." k\!jh l0 ?Ee1 l:xn	ck ?Ee2	2 l:g1	ck ?l Y:xyg	kl ?!e l:xo	ck ?!l	2 Y:m1	jh .:xe\b"Could not decode the image." m:x0	abkd Y:m1	jh ?m.:xe\b"X11 setup, format, or display failed." 0
-2-xn'a"b c:q2	a ?O!c>c335544320.0 d:m0	c ?!d.0 e\!dc f:q1	aeb Y:m1	dc ?!f.0 Y:xyg	bf f
+0 aM4096 b:a4	1a ?Eb18446744073709551614.:xi ?O!bEb수.:xe\b"Usage: h0-image-linux IMAGE [TITLE]" cM256 d:a4	2c ?Ed18446744073709551614.:xg	Va0b\b"" ?O!dEd수.:xe\b"Invalid window title." eM0 f:a4	3e ?Df18446744073709551614.:xe\b"Usage: h0-image-linux IMAGE [TITLE]" :xg	Va0bVc0d
+0-xi aM4096 b:rd	a ?O<b4Gb4095.:xe\b"Invalid display or image input." cBa0 ?O!c>c108.:xe\b"Invalid X11 socket address." d+c1 ?>d-b2.:xe\b"Missing image path." eBad ?ADe16e.:xe\b"Invalid X11 cookie length." f++d1e ?Gf-b1.:xe\b"Missing image path." g:u0	Va1d ?Eg수.:xe\b"Could not connect to the X11 server." h:xl	gVa+d1fVafb\b"" Y:찍	g !!h
+4-xl'bcd @Zc	1 ?!Bce.:xb\b"Image paths cannot contain NUL." e:결	c0 ?Ee수.:xb\b"Could not open the image." f:옮	e0	2 ?O!f>f67108864	2 Y:디	e .:xb\b"Empty image or file size above 64 MiB." g:옮	e0	0 ?g	2 Y:디	e .:xb\b"Could not rewind the image." h:m0	f ?!h	2 Y:디	e .:xb\b"Could not allocate the file buffer." i\!hf j:f0	ei Y:디	e ?Djf	2 Y:m1	hf .:xb\b"Could not read the image." k:xm	abid Y:m1	hf k
+4-xm'bcd e:q0	c f!!e ?!e	2 e:g0	c ?e f2 ?!e	2 e:jpeg_dimensions	c ?e f3 ?!e e:p0	c ?!e.:xb\b"Unsupported or damaged image." gTe32 h&e4294967295 ?O>g32767>h32767.:xb\b"Image dimensions exceed 32767 pixels." iS*gh2 ?>i268435456.:xb\b"Pixel buffer exceeds 256 MiB." j:m0	i ?!j.:xb\b"Could not allocate the pixel buffer." k\!ji l0 m\iZd1519451	12632256 ?OEf1Ef3 l:xn	ckmEf3 ?Ef2	2 l:g1	ck ?l Y:xyg	klm ?!f l:xo	ck ?!l	2 Y:m1	ji .:xb\b"Could not decode the image." n:x11_show_ready	abkld Y:m1	ji ?n.:xe\b"X11 setup, format, or display failed." 0
+4-xn'a"b e0 ?d	1	1 e:jpeg_coefficient_bytes	a e:q2	a ?O!e>e335544320.0 f:m0	e ?!f.0 g\!fe h0 ?d	1	1 h:jpeg_decode	agb h:q1	agb Y:m1	fe ?!h.0 ?!d Y:xyg	bhc h
 2-xo'a"b c:p0	a ?!c.0 d*Tc32&c4294967295 ?>*d4Zb.0 e:p1	ab ?!e.0 Wd	5 -d1 f*d3 gBb+f2 h|SBbf16SBb+f1	8 \Q4b*d4|gh c
-1-xk bTa24 ?Eb255.&a16777215 c*192-255b d:xj	&a255bc e:xj	&Ta8	255bc f:xj	&Ta16	255bc ||dSe8Sf16
+2-xk cTa24 ?Ec255.&a16777215 d-255c e:xj	&a255c*&b255d f:xj	&Ta8	255c*&Tb8	255d g:xj	&Ta16	255c*&Tb16	255d ||eSf8Sg16
 3-xj /++*abc127	255
 1-xe'a Y:ew	a Y:ew\b"\n" 1
-1-xg'a bM128 c:a5	\b"DISPLAY"b ?O!cGc128.:xe\b"Set DISPLAY to a local X11 display." dM108 e:xd	Vb0cd ?!e.:xe\b"Use a local X11 display such as :0." fM16 g:xq	Vd16ef h:u0	Vd0e ?Eh수.:xe\b"Could not connect to the X11 server." i:xl	hVf0ga Y:찍	h i
+2-xg'ab cM128 d:a5	\b"DISPLAY"c ?O!dGd128.:xe\b"Set DISPLAY to a local X11 display." eM108 f:xd	Vc0de ?!f.:xe\b"Use a local X11 display such as :0." gM16 h:xq	Ve16fg i:u0	Ve0f ?Ei수.:xe\b"Could not connect to the X11 server." j:xl	iVg0hab Y:찍	i \iZbj!!j
 2-xd'a"b ?!Za.0 c0 ?EBa0	58 c1 ?AAGZa5E\B4a0\s"unix"!c	2 ?EBa4	58 c5 ?AGZa6E\B2a4\s"/:" c6 ?!c.0 dc W<dZa	2 ?!AGBad48LBad57' +d1 ?Edc.0 ?A<dZaOD-Zad	2D\B2ad\s".0".0 WA<+c1dEBac48+c1 e-dc ?>e5.0 f\b"/tmp/.X11-unix/X" @16	1 XbgBfg @e	1 Xb+g16Ba+cg +e16
 2-xq'a"b cM4110 d:a5	\b"XAUTHORITY"c ?Ed수.0 ?O!dEd18446744073709551614	4 d:a5	\b"HOME"c ?O!d>d4095.0 @12	1 Xc+deB\b"/.Xauthority"e +d12 e:결	Vc0d0 ?Ee수.0 f:옮	e0	2 ?O!f>f1048576	2 Y:디	e .0 g:옮	e0	0 ?g	2 Y:디	e .0 h:m0	f ?!h	2 Y:디	e .0 i\!hf j:f0	ei Y:디	e k0 ?Ejf k:xw	iab Y:m1	hf k
 3-xw'ab"c dM128 e0 f:결\b"/proc/sys/kernel/hostname"0 ?Df수	4 e:닷	fd Y:디	f ?>e128 e0 ?AeEBd-e1	10 -e1 :xx	abVd0ec
@@ -16,4 +16,5 @@
 2-xr'a ?O>bZa<-Zab2.수 c++b2:xv	ab \i>cZa	수c
 2-xv'a |SBab8Ba+b1
 2-xz'ab ?DZaZb.0 @Za	1 ?DBacBbc.0 1
-2-xyg"a c**Tb32&b4294967295	4 d0 W<dc	2 \Q4ad:xk	\B4ad +d4 0
+3-xyg"a d**Tb32&b4294967295	4 e0 W<ed	2 \Q4ae:xk	\B4aec +e4 0
+1-xb'a Y:xe	a 65

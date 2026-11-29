@@ -1,0 +1,9 @@
+# Load a loose Git object by binary SHA-1 or SHA-256 ID.
+# The result owns a buffer with {allocation bytes, payload offset, payload
+# bytes, object type} followed by the inflated loose object. 0 means missing.
+2git_object_loose'ab ?!OEZb20EZb32.수 cM65 dM64 e:b6	bd0 ?DeSZb1.수 Xc0Bd0 Xc1Bd1 Xc2	47 Kc3	1 Y:b2	Vd2eg fM4096 g:git_repo_path	aVc0+e1f ?Eg수.수 h:git_repo_read	Vf0g ?O!hEh수.h i\!h24 j\!+h24\B8i0 k:git_object_inflate	j Y:git_repo_free	h k
+1git_object_drop ?O!aEa수.0 b\!a8 c\B8b0 ?Ec1( \Q8b0	0 .0 ) :m1	ac
+1-git_object_inflate'a b\i<Za4096	4096Za ?>b-수	32.수 c:m0	+b32 ?!c.수 d:git_object_unpack	acb ?!d.c Y:m1	c+b32 ?Ed수.수 ?>+/d1032!!%d1032Za.수 e:m0	+d32 ?!e.수 f:git_object_unpack	aed ?!f.e Y:m1	e+d32 수
+# Return zero after a checked decode, or the required size for a retry.
+3-git_object_unpack'a d\!b32 e\!+b32c f:z1	ae ?Ef수( g:git_object_header	Ve0\i<c64c64d ?OLgc>g-수	32.수 .g ) g:git_object_header	Ve0fd ?Dgf.수 \Q8d0+c32 0
+2-git_object_header'a"b c0 d0 ?:pb	a\b"commit "( c1 d7 ) ?:pb	a\b"tree "( c2 d5 ) ?:pb	a\b"blob "( c3 d5 ) ?:pb	a\b"tag "( c4 d4 ) ?O!cGdZa.수 ed f0 W<eZa( gBae ?!g ' ?OO<g48>g57>f1844674407370955161.수 ?AEf1844674407370955161>g53.수 f+*f10-g48 +e1 ) ?OOEedGeZa>f-수+e1.수 \Q8b8+e33 \Q8b16f \Q8b24c ++ef1

@@ -1,0 +1,14 @@
+# Escape literal text, including code which already bypassed inline parsing.
+2-md_escape'a"b c0 d0 W<dZa( eBad ?OOOOEe38Ee60Ee62Ee34Ee10( ?<cd Y:md_send	Vacdb Y:md_escape_byte	be c+d1 ) +d1 ) ?<cd Y:md_send	Vacdb 0
+2-md_escape_byte"a ?Eb38.:md_send	\b"&amp;"a ?Eb60.:md_send	\b"&lt;"a ?Eb62.:md_send	\b"&gt;"a ?Eb34.:md_send	\b"&quot;"a :md_send	\b"\n"a
+1-md_punct OOOALa47Ga33ALa64Ga58ALa96Ga91ALa126Ga123
+4-md_inline_write'ac"b e:md_lead	a W<eZa( ?A<eZcBce( fBce ?!d Y:md_emphasis_send	bf +e\iOEf1Ef3	1	2 ` ) fBae ?OEf33Ef91( g:md_link_render	\vaebd ?g( +eg ` ) ) ?OEf32Ef9( g+e:md_lead	\vae ?GgZa ' ?EBag10( ?AA!dL+e2gAEBa-g1	32EBa-g2	32 Y:md_send	\b"<br />"b eg ` ) Y:md_send	Vaegb eg ` ) ?Ef10( Y:md_line_break	bd0 +e1 +e:md_lead	\vae ` ) ?AEf92<+e1Za( gBa+e1 ?Eg10( Y:md_line_break	bd1 +e2 +e:md_lead	\vae ` ) ?:md_punct	g( Y:md_escape	Va+e1+e2b +e2 ` ) ) ?Ef96( g:md_inline_code	\vaebd +eg ` ) ?Ef60( g:md_auto_parse	\vae ?g( ?d( hTg1 Y:md_escape	Va+e1+ehb +e+h1 ` ) h:md_autolink	\vaeb +eh ` ) g:md_html_inline	\vae ?g( ?!d Y:md_send	Vae+egb +eg ` ) ) ?Ef38( g:md_entity	\vaeb0 ?g( +eg ` ) ) ?OOOEf38Ef60Ef62Ef34( Y:md_escape_byte	bf +e1 ` ) g:md_inline_span	a+e1 Y:md_send	Vaegb eg ) 0
+# Two ASCII masks mark inline syntax and whitespace. An isolated interior space can stay in the span.
+2-md_inline_span'a W<bZa( cBab ?Lc127( d\i<c64	5764612226023425536	6845104128 ?&Tdc1( ?Dc32.b ?G+b1Za.b eBa+b1 ?OOEe32Ee9Ee10.b ) ) +b1 ) b
+3-md_run'a WA<bZaEBabc +b1 b
+3-md_inline_code'a"b d:md_run	a0	96 e:md_code_end	a0d ?e( ?!c Y:md_send	\b"<code>"b Y:md_code_text	Vad-edb ?!c Y:md_send	\b"</code>"b .e ) Y:md_send	Va0db d
+3-md_line_break"a ?b.:md_send	\b" "a ?c.:md_send	\b"<br />\n"a :md_send	\b"\n"a
+2-md_code_text'a"b c0 dZa ?AGd2AOEBa0	32EBa0	10OEBa-d1	32EBa-d1	10( e0 WA<eZaOEBae32EBae10 +e1 ?<eZa( c1 -d1 ) ) ec W<ed( fBae ?Ef10( ?<ce Y:md_escape	Vaceb Y:md_send	\b" "b c+e1 ) +e1 ) ?<ce Y:md_escape	Vaceb 0
+
+1-md_html_inline'a ?:pb	a\b"<!-->".5 ?:pb	a\b"<!--->".6 ?:pb	a\b"<!--"( b:md_find	a\b"-->"4 .\iEb수	0+b3 ) ?:pb	a\b"<?"( b:md_find	a\b"?>"2 .\iEb수	0+b2 ) ?:pb	a\b"<![CDATA["( b:md_find	a\b"]]>"9 .\iEb수	0+b3 ) ?AAGZa3:pb	a\b"<!":md_letter	Ba2( b:md_find	a\b">"3 .\iEb수	0+b1 ) :md_html_tag	a
+3-md_find'ab WAL+cZbZa!:pb	\vacb +c1 \iL+cZbZac수

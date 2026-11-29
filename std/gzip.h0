@@ -1,0 +1,23 @@
+# Input uses the buffered I/O layout. State words: bit offset, write cursor,
+# flushed cursor, member CRC32, and member size. Output retains 32 KiB of history.
+0gzip_decode aM65552 bM65536 cM40 dM4096 Y:ck	d e0 W1( f:ip	a1 ?Ef수.1 ?!f.!e g:gzip_member	adbc ?g.1 e1 ) 1
+4-gzip_member'b"acd "d0 e:gzip_header	ab ?e.1 f0 W1( g:gzip_bits	ad3 ?>g5.1 h0 ?Gg2( iM1632 jM1120 ?Lg3 h:z6	ij ?Gg4 h:gzip_dynamic	adij ?!h.1 h:gzip_codes	aijcbd ) ?<g2 h:gzip_stored	abcd ?h.1 ?&g1 ' ) e:gzip_align	ad ?e.1 e:gzip_flush	bcd ?e.1 f:ip	a8 ?O!fEf수.1 ?OD\B4af\B8d24D\B4a+f4\B8d32.1 f:ic	a8 Df0
+# Fixed header and optional fields are consumed from the stream in order.
+2-gzip_header'b"a c:ip	a10 ?O!cEc수.1 ?D\B2ac	35615.1 ?DBa+c2	8.1 dBa+c3 ?&d224.1 eM8 \Q8e0:cu	Vac+c10b0 c:ic	a10 ?c.1 ?&d4( f:ip	a2 ?O!fEf수.1 g\B2af ?&d2 \Q8e0:cu	Vaf+f2b\B8e0 f:ic	a2 ?f.1 h:gzip_extra	abegd ?h.1 ) ?&d8( f:gzip_string	abed ?f.1 ) ?&d16( f:gzip_string	abed ?f.1 ) ?&d2( f:ip	a2 ?OO!fEf수D\B2af&\B8e0	65535.1 f:ic	a2 .Df0 ) 0
+5-gzip_extra'b"ac Wd( f\i<d4096d4096 g:ip	af ?O!gEg수.1 ?&e2 \Q8c0:cu	Vag+gfb\B8c0 g:ic	af ?g.1 -df ) 0
+4-gzip_string'b"ac W1( e:ip	a1 ?O!eEe수.1 fBae ?&d2 \Q8c0:cu	Vae+e1b\B8c0 e:ic	a1 ?e.1 ?!f.0 ) 1
+# Bit offsets are relative to the first unconsumed byte.
+3-gzip_bits"ab ?!c.0 d\B8b0 e+dc fT+e7	3 g\B8a0 ?<-\B8a8gf( h:ip	af ?O!hEh수.수 g-h16 ) h+g16 iBah ?Gf2 i\B2ah ?Gf3 |iSBa+h2	16 \Q8a0+gTe3 \Q8b0&e7 &Tid-S1c1
+2-gzip_align"ab ?!\B8b0.0 \Q8b0	0 :ic	a1
+3-gzip_code'b"ac d\B8c0 e\B8a0 ?<-\B8a8e2( f:ip	a2 ?O!fEf수.수 e-f16 ) f&T\B2a+e16d511 g\B2b+-Zb1024Sf1 ?!g.:gzip_slow	abc h+d&g15 \Q8a0+eTh3 \Q8c0&h7 Tg4
+3-gzip_slow'b"ac d0 e0 f0 g1 W<g16( h:gzip_bits	ac1 ?Eh수.h d|Sd1h i\B2b*g2 ?AGde<-dei.\B2b+32*+f-de2 +fi eS+ei1 +g1 ) 수
+# Build dynamic trees using the same canonical tables as zlib and PNG.
+4-gzip_dynamic"abcd e:gzip_bits	ab5 f:gzip_bits	ab5 g:gzip_bits	ab4 ?OO>e29>f31>g15.0 +e257 +f1 +g4 hM19 i\b"\x10\x11\x12\0\x08\x07\x09\x06\x0a\x05\x0b\x04\x0c\x03\x0d\x02\x0e\x01\x0f" j0 W<jg( k:gzip_bits	ab3 ?Ek수.0 XhBijk +j1 ) kM1094 j:z8	hk0 ?!j.0 lM318 m0 n+ef W<mn( o:gzip_code	akb ?OEo수>o18.0 ?<o16( Xlmo +m1 ` ) p0 q3 r2 ?Eo16( ?!m.0 pBl-m1 ) ?Eo17 r3 ?Eo18( q11 r7 ) s:gzip_bits	abr ?OEs수>+qs-nm.0 s+qs Ws( Xlmp +m1 -s1 ) ) ?!Bl256.0 o:z8	Vl0ec1 ?!o.0 :z8	Vlend2
+# Copy pending output while retaining the history needed by the next token.
+3-gzip_flush'a"bc d\B8c8 e\B8c16 ?Ede.0 f:cu	Vbeda\B8c24 ?Ef수.1 \Q8c24f \Q8c32&+\B8c32-de	4294967295 ?D:wr	Vbed-de.1 \Q8c16d 0
+3-gzip_roll'a"bc ?<\B8c8	65278.0 d:gzip_flush	abc ?d.1 e\B8c8 ,b-e32768e0 \Q8c8	32768 \Q8c16	32768 0
+# Decode a complete short-code match from one input word when both tables hit.
+6-gzip_codes'bce"adf g\B8f8 W1( ?Gg65278( \Q8f8g h:gzip_roll	edf ?h.1 g\B8f8 ) h\B8a0 ?G-\B8a8h8( i\B8f0 jT\B8a+h16i k\B2b+-Zb1024S&j511	1 ?k( lTk4 m&k15 ?Ll256( n+im \Q8a0+hTn3 \Q8f0&n7 ?El256( \Q8f8g .0 ) Xdgl +g1 ` ) ?>l285.1 n-l257 o\iOEl285<n8	0-Tn2	1 p\iEl285	258\i<n8+n3+3S+4&n3o +p&Tjm-S1o1 +mo q\B2c+-Zc1024S&Tjm511	1 ?q( rTq4 ?>r29.1 +m&q15 s\i<r4	0-Tr1	1 t\i<r4+r1+1S+2&r1s +t&Tjm-S1s1 ?>tg.1 +ms u+im \Q8a0+hTu3 \Q8f0&u7 Y:zbcopy	dgpt +gp ` ) ) ) i:gzip_code	abf ?Ei256( \Q8f8g .0 ) ?>i285.1 ?<i256( Xdgi +g1 ` ) j:gzip_len	afi ?Ej수.1 k:gzip_code	acf ?>k29.1 l:gzip_dist	afk ?O>lgEl수.1 Y:zbcopy	dgjl +gj ) 1
+3-gzip_len"ab ?Ec285.258 c-c257 ?<c8.+c3 d-Tc2	1 e:gzip_bits	abd ?Ee수.e +e+3S+4&c3d
+3-gzip_dist"ab ?<c4.+c1 d-Tc1	1 e:gzip_bits	abd ?Ee수.e +e+1S+2&c1d
+4-gzip_stored'b"acd e:gzip_align	ad ?e.1 f:ip	a4 ?O!fEf수.1 g\B2af h\B2a+f2 ?D^gh65535.1 f:ic	a4 ?f.1 Wg( h:gzip_roll	bcd ?h.1 i\B8d8 j\i<g-65278ig-65278i k:ip	aj ?O!kEk수.1 Kci	1 Y:b2	Vak+kjm \Q8d8+ij k:ic	aj ?k.1 -gj ) 0

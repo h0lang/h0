@@ -1,0 +1,12 @@
+# Recognize absolute-URI and email autolinks before HTML tag parsing.
+1-md_auto_parse'a ?<Za3.0 ?DBa0	60.0 b1 WA<bZaDBab62( cBab ?OOLc32Ec60Ec127.0 +b1 ) ?GbZa.0 ?Eb1.0 ?:md_scheme	Va1b.Sb1 ?:md_email	Va1b.|Sb1	1 0
+1-md_scheme'a ?<Za3.0 ?!:md_letter	Ba0.0 b1 WA<bZaLb32( cBab ?Ec58.>b1 ?!OOOO:md_letter	cL-c48	9Ec43Ec45Ec46.0 +b1 ) ?O>b32GbZa.0 EBab58
+1-md_email'a b0 WA<bZaDBab64( cBab ?!:md_mail_local	c.0 +b1 ) ?OO!bGbZaG+b1Za.0 +b1 c0 W<bZa( dBab ?Ed46( ?!c.0 ?EBa-b1	45.0 c0 +b1 ` ) ?!:md_alnum	d( ?O!cDd45.0 ) +c1 ?>c63.0 +b1 ) ?!c.0 DBa-b1	45
+1-md_alnum O:md_letter	aL-a48	9
+1-md_mail_local ?:md_alnum	a.1 b\b".!#$%&'*+/=?^_\x60{|}~-" @Zb( ?EBbca.1 ) 0
+2-md_autolink'a"b c:md_auto_parse	a ?!c.0 dTc1 Y:md_send	\b"<a href=\""b ?&c1 Y:md_send	\b"mailto:"b Y:md_uri	Va1db Y:md_send	\b"\">"b Y:md_escape	Va1db Y:md_send	\b"</a>"b +d1
+# Percent-encode unsafe URI bytes while encoding ampersands for the HTML attribute.
+2-md_uri'a"b c0 W<cZa( d:md_uri_span	ac ?<cd Y:md_send	Vacdb ?EdZa.0 eBad ?Ee38 Y:md_send	\b"&amp;"b ?De38( fM3 Xf0	37 Xf1:md_hex_upper	Te4 Xf2:md_hex_upper	&e15 Y:md_send	fb ) c+d1 ) 0
+# Return the first byte that needs percent encoding or an HTML entity.
+2-md_uri_span'a W<bZa( cBab ?!AL-c33	93!&T\i<c64	5764607815092011008	6308233216c1.b +b1 ) b
+1-md_hex_upper +48+a*7>a9

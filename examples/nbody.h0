@@ -1,0 +1,13 @@
+>+1g
+0 aM24 W1( b:rd	a ?!b.0 ?Db24.1 b:nbody_frame	\B8a0\B8a8\B8a16 ?b.1 ) 0
+3-nbody_frame ?>a144115188075855871.1 d*a56 e*a24 f*a48 g+++def1 h:m0	g ?!h.1 i\!hg j:nbody_input	iadefbc Y:m1	hg j
+7-nbody_input"a h0 Kac	2 h:rd	i ?Dhc.1 Kac	1 Kjd	2 Y:nbody_steps	ikbfg h:nbody_write	ilbe h
+5-nbody_steps"ab ?!c.0 @d( @*c3( \Q8bSg3	0 ) Y:nbody_accelerate	abc Y:nbody_integrate	abce ) 0
+# Accumulate pairs from the beginning-of-step positions in ascending row order.
+# Each tile processes its diagonal pair first, then shares later body reads across both rows.
+3-nbody_accelerate'a"b @Tc1( Y:nbody_tile	abSd1c ) ?&c1 Y:nbody_row	abc-c1 0
+4-nbody_tile'a"b e*d56 f*c56 g*c24 h+g24 Y:nbody_diagonal	abghf i\B8af j\B8a+f8 k\B8a+f16 l\B8a+f24 m\B8a+f56 n\B8a+f64 o\B8a+f72 p\B8a+f80 q\B8bg r\B8b+g8 s\B8b+g16 t\B8bh u\B8b+h8 v\B8b+h16 w+f112 x+h24 y\Fd"0.0001" z\Fd1 W<we( $26\B8aw $27\B8a+w8 $28\B8a+w16 $29\B8a+w24 $30\F-$27j $31\F-$28k $32\F-$29l $33\F-$27n $34\F-$28o $35\F-$29p $36\F+\F+\F+\F*$30$30\F*$31$31\F*$32$32y $37\F+\F+\F+\F*$33$33\F*$34$34\F*$35$35y $38\F/z\F*$36\F^$36 $39\F/z\F*$37\F^$37 $40\F*$38$26 $41\F*$39$26 $42\F*$38i $43\F*$39m q\F+q\F*$30$40 r\F+r\F*$31$40 s\F+s\F*$32$40 t\F+t\F*$33$41 u\F+u\F*$34$41 v\F+v\F*$35$41 \Q8bx\F-\F-\B8bx\F*$30$42\F*$33$43 \Q8b+x8\F-\F-\B8b+x8\F*$31$42\F*$34$43 \Q8b+x16\F-\F-\B8b+x16\F*$32$42\F*$35$43 +w56 +x24 ) \Q8bgq \Q8b+g8r \Q8b+g16s \Q8bht \Q8b+h8u \Q8b+h16v 0
+5-nbody_diagonal'a"b f\F-\B8a+e64\B8a+e8 g\F-\B8a+e72\B8a+e16 h\F-\B8a+e80\B8a+e24 i\F+\F+\F+\F*ff\F*gg\F*hh\Fd"0.0001" j\F/\Fd1\F*i\F^i k\F*j\B8a+e56 l\F*j\B8ae \Q8bc\F+\B8bc\F*fk \Q8b+c8\F+\B8b+c8\F*gk \Q8b+c16\F+\B8b+c16\F*hk \Q8bd\F-\B8bd\F*fl \Q8b+d8\F-\B8b+d8\F*gl \Q8b+d16\F-\B8b+d16\F*hl 0
+4-nbody_row'a"b e*d56 f*d24 g\B8ae h\B8a+e8 i\B8a+e16 j\B8a+e24 k\B8bf l\B8b+f8 m\B8b+f16 n+d1 W<nc( o*n56 p*n24 q\F-\B8a+o8h r\F-\B8a+o16i s\F-\B8a+o24j t\F+\F+\F+\F*qq\F*rr\F*ss\Fd"0.0001" u\F/\Fd1\F*t\F^t v\F*u\B8ao w\F*gu k\F+k\F*qv l\F+l\F*rv m\F+m\F*sv \Q8bp\F-\B8bp\F*qw \Q8b+p8\F-\B8b+p8\F*rw \Q8b+p16\F-\B8b+p16\F*sw +n1 ) \Q8bfk \Q8b+f8l \Q8b+f16m 0
+4-nbody_integrate'b"a @c( f*e56 g*e24 @3( iSh3 j++fi8 k+j24 l\F+\B8ak\F*\B8b+gid \Q8akl \Q8aj\F+\B8aj\F*ld ) ) 0
+4-nbody_write'a"b @c( f*e56 Kb*e48	1 Kh48	1 ]iVa+f8+f56 ) D:wr	Vb0d	d

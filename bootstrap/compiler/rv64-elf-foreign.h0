@@ -1,0 +1,22 @@
+# Locate a scalar declaration and its forwarding function without accepting a third section.
+2-rfo_skip'a W<bZa( cBab ?Ec35( W<bZa( ?EBab10' +b1 ) ` ) ?!:rws_space	c' +b1 ) b
+1-rfo_break'a b0 @Za( dBac ?Ed10( ?b.c b1 ` ) ?!:rws_space	d b0 ) Za
+2-rfo_ident'a ?GbZa.0 cBab ?!OOAGc65Lc90AGc97Lc122Ec95.0 d+b1 W<dZa( eBad ?!OOOAGe48Le57AGe65Le90AGe97Le122Ee95' +d1 ) d
+1-rfo_extern'a ?<Za3.0 bBa0 ?OO<b48>b56DBa1	43.0 c:rfo_ident	a2 ?!c.0 ?D:rfo_skip	acZa.0 c
+# A scalar tail forward preserves the C argument registers and the caller's return address.
+4-rfo_forward'ab ?O!ZaDBa0+c48.0 e:rfo_ident	a1 f\iee1 g:rfo_skip	af ?GgZa.0 ?EBag46+g1 ?OGgZaDBag58.0 +g1 ?GgZa.0 hEBag+d48 ?h+g1 ?!h( ?>+gZbZa.0 @Zb( jBa+gi ?DjBbi.0 ) +gZb ?c( ?OGgZaDBag9.0 +g1 ) ) @c( WA<gZaEBag9+g1 ?GgZa.0 ?DBag+i97.0 +g1 ) ?D:rfo_skip	agZa.0 \iee1
+# Split the two sections and put the declared symbol and public entry in the object.
+1-rfo_tail'a b:rfo_skip	a0 c:rfo_break	\vab ?G+bcZa.0 dVab+bc e:rfo_skip	a++bc1 f\vae ?O<Zd2<Zf2.0 ?EBd1	43.:rfo_pair	df0 :rfo_pair	fd1
+3-rfo_pair'ab d:rfo_extern	a ?!d.0 eVa2d f:rfo_forward	be-Ba0	48c ?!f.0 ?Ef1.:rfo_write	\b"main"e :rfo_write	Vb1fe
+2-rfo_write'ab c:rws_match	ab ?c.0 d:rfo_object	ab +d1
+# R_RISCV_CALL_PLT resolves the AUIPC and JALR pair to symbol 2.
+2-rfo_object'ab c\b"\x17\x03\0\0\x67\0\x03\0" d72 e+5Za f+e+4Zb g&++df7~7 h+g72 i\b"\0.text\0.strtab\0.symtab\0.shstrtab\0.rela.text\0" j&++hZi7~7 k+j24 lM+k384 Y:92cl0Zc64 Y:92\b"h0_"l0	3+d1 Y:92al0Za+d4 Y:92\b"h0_"l0	3+de Y:92bl0Zb++de3 Y:92il0Zih Y:rvo_hdr	lk6 Y:rvo_sym	l+g24	1	1	8 Y:rvo_sym	l+g48e0	0 \Q8l+j8	8589934611 Y:rvo_sh	l+k64	1	1	6	64	8	2 Y:rvo_sh	l+k128	7	3	0df1 m+k192 Y:rvo_sh	lm15	2	0g72	8 \Q4l+m40	2 \Q4l+m44	1 \Q8l+m56	24 Y:rvo_sh	l+k256	23	3	0hZi1 n+k320 Y:rvo_sh	ln33	4	64j24	8 \Q4l+n40	3 \Q4l+n44	1 \Q8l+n56	24 :121l
+# Calls with up to four scalars use the C registers directly.
+# Wider calls pass a packet address in a0, so unpack it before tail-jumping.
+3-rfo_stub"ab ?Gc5( d:4ab328339	4 ?d.1 @c( f:4ab+177411+Se23Se7	4 ?f.1 ) ) :4ab|791S196711	32	8
+# Each emitted veneer contributes one undefined function symbol and one text relocation.
+3-rfo_link'abc d:9b32 e0 f+5Zc @d( h+9600*g40 ?OD&T:9b+h16	38	3	3!:rfo_used	bg ` +e1 +f+4T:9b+h32	32 ) ?!e.:rvo_emit	ac gZa h+64&+g7~7 i&++hf7~7 j+i*24+e2 k\b"\0.text\0.strtab\0.symtab\0.shstrtab\0.rela.text\0" l&++jZk7~7 m+l*24e nM+m384 Y:92an0g64 Y:92\b"h0_"n0	3+h1 Y:92cn0Zc+h4 Y:92kn0Zkj Y:rvo_hdr	nm6 Y:rvo_sym	n+i24	1	1g o+5Zc p2 ql @d( s+9600*r40 t:9b+s16 ?OD&Tt38	3	3!:rfo_used	br ` u:9b+s32 v&u4294967295 wTu32 ?O!w>+vwZb.2 z:rws_match	Vbv+vwc ?z.2 y&:9b+s24	4294967295 z&t255 ?Gz5 +y+4Sz2 ?>+y8g.2 Y:92\b"h0_"n0	3+ho Y:92bnv+vw++ho3 Y:rvo_sym	n+i*24po0	0 \Q8nqy \Q8n+q8|Sp32	19 +o+4w +p1 +q24 ) Y:rvo_sh	n+m64	1	1	6	64g2 Y:rvo_sh	n+m128	7	3	0hf1 r+m192 Y:rvo_sh	nr15	2	0i*24+e2	8 \Q4n+r40	2 \Q4n+r44	1 \Q8n+r56	24 Y:rvo_sh	n+m256	23	3	0jZk1 s+m320 Y:rvo_sh	ns33	4	64l*24e8 \Q4n+s40	3 \Q4n+s44	1 \Q8n+s56	24 :121n
+# Only output undefined symbols that have incoming calls in the fixup table.
+2-rfo_used'a c:9a92 @:9a40( e\B8a+cSd3 ?ETe32b.1 ) 0
+# Check the original declarations, including unused ones, before emitting any code.
+1-rfo_names_ok'a b:9a32 @b( d+9600*c40 ?!&T:9a+d16	39	1 ` e:9a+d32 f&e4294967295 gTe32 hVaf+fg i:rfo_ident	h0 ?DiZh.0 @b( ?Ejc ` k:9a+9632*j40 lTk32 ?Dgl ` m&k4294967295 n:rws_match	hVam+ml ?n.0 ) ) 1

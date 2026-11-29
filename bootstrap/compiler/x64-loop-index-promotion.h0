@@ -1,0 +1,18 @@
+# These exact expanded operands name R8 and the original low registers only.
+3-xiprex'a qBab ?AEq73Gc3( kBa+b2 ?Dk192.0 uBa+b1 .OOAEc3OEu137Eu59AEc4Eu131AEc7Eu199 ) ?AAEq76OEc5Ec8EBa+b1	59( .AEBa+b2\iEc5	68	132EBa+b3	36 ) ?AAEq66Ec5L+b5Za( .OE\B4ab	20742210AE\B4ab	79105858EBa+b4	1 ) 0
+# A volatile index register is available only when the complete body leaves R8 unused.
+2-xipfree'ab i0 W<iZa( lBbi ?!l.0 qBai ?AAAOOEq102Eq242Eq243Gl2AGBa+i1	64LBa+i1	79&Ba+i1	7.0 ?AAAGq64Lq79&q7!AEq73O:xvpload	ailAEl3E&\B4ai16777215	13273417.0 +il ) 1
+# Track whether an old accumulator value can reach a read or the return value.
+3-xipax'a ?AEc1EBab195.0 ?O:xsrw	abAEc2E\B2ab2831.1 qBab ?AEc2E\B2ab49201.2 ?AEc7E&\B4ab16777215	12633928.2 ?AGq184Lq191 .+1Eq184 ?AEc3E&\B4ab16777215	16418632.1 ?AEc3E&\B4ab16777215	11225331.0 ?AEBab72Gc3( uBa+b1 ?OEu139Eu141( ?AEu139:xssp	abc .+1!&Ba+b2	56 ?AEu141:xbrslot	abc2.1 ) ?AAEu131!&Ba+b2	56G:xofrm	a+b2	0	0	1.1 ) 0
+# Prove that no path observes RAX before a full overwrite.
+3-xipquiet'ab nZa pM+n1 i0 W<iZa( lBbi ?!l.0 s:xipax	ail ?Es2 Xpi1 ?!s Xpi3 +il ) :xwpcut	abpc수	수
+# Rewrite the local uses of one index load, refusing additional entries or live uses.
+6-xipuse'abc"de i=f k0 WAA<iZa<k12!Bci( lBbi ?!l.0 j+il r:xsrw	ai ?r( t:xstg	a-jrjr ?!:xipquiet	abt.0 ?OEBai233EBai235.1 i=j +k1 ` ) ?AAOEl5El8E\B2ai15176:xbrslot	ail0( Xdil h\iEl8\B4a+i4	0 \Q8e*i8||76&\B4ai4294967040Sh32 i=j +k1 ` ) ?AEl4E&\B4ai16777215	81024( Xdi5 \Q8e*i8|66S\B4ai8 i=j +k1 ` ) ?AEl4E\B4ai	17086223( Xdi5 \Q8e*i8|66S\B4ai8 .1 ) ?AEl4E\B4ai	34376038( Xdi5 \Q8e*i8|16998S&\B4ai4294967040	8 i=j +k1 ` ) w:xipax	ail ?Ew2.1 ?!w.0 i=j +k1 ) 0
+# Store to or compare against the promoted slot only through known scalar encodings.
+6-xipslot'abc"de i=f ?DBdi255.0 lBbi qBa+i1 ?OODBai72<l5>+ilZa.0 mBa+i2 ?AEq139!&m56( v:xipuse	abcde+il ?!v.0 Xdi0 .1 ) ?AEq137!&m56( Xdi3 \Q8e*i8	12618057 .1 ) ?AEq59!&m56( Xdi3 \Q8e*i8	12598089 .1 ) ?AOEl9El12Eq199( ?&m56.0 Xdi7 \Q8e*i8|12633929S\B4a-+il4	24 .1 ) ?AOEl6El9Eq131( ?&m56.0 Xdi4 \Q8e*i8|12616521SBa-+il1	24 .1 ) 0
+# Drop dead scratch loads and an unobserved final frame spill on the same verified body.
+3-xiptrim'ab"c i0 nZa f\iE&\B4a0	16777215	15499592\B4a3Ba3 W<in( lBbi ?!l.0 j+il ?AOEl5El8L+j5n( u:xbrslot	ail2 ?AAAE\B2ai35656uL+u7f:xwpquiet	abj Xci0 v:xbrslot	ail0 ?AAAE\B2ai35144vL+v7fOE&\B4aj16777215	12878152E&\B4aj16777215	12878664( t+jBbj ?ALtnEBat195 Xci0 ) ) i=j ) 1
+# Rewrite local branches after instruction re-encoding. No branch can target padding or a non-boundary.
+5-xipemit'abcd"e nZa mM*+n1	2 i0 p0 W<in( lBbi ?!l.0 kBci ?Ek255 k=l \Q2m*i2p +pk +il ) ?GpZe.0 i0 j0 W<in( lBbi kBci r:xsrw	ai ?Ek255( k=l :92aei+ilj ?r( u+il v:xstg	a-urur ?OGvn!Bbv.0 w-\B2m*v2+jk ?AAEr1>w127<w-0	128.0 ?Er1 Xe-+jk1w ?Er4 \Q4e-+jk4w ) ) ?ADBci255k( :92de*i8+*i8kj ) +jk +il ) j
+# The earlier frame analysis supplies a scalar slot below the arena and disjoint caller views.
+4-xippromote'a"b nZa mM+n1 tM+n1 j:xseplens	am1 ?!j.0 j:xslic	amt ?O!j!:xipfree	am.0 kM+n1 hM+n1 qM*+n1	8 i0 W<in( Xki255 +i1 ) i0 W<in( lBmi ?!l.0 w:xarduse	aild x&w4294967295 ?Gx1( v-x1 uTw32 ?!u u8 ?!OL+vucL+c8v( ?ODvcDu8.0 w:xipslot	amtkqi ?!w.0 rBa+i1 Xhi\iOEr137Er199	1	3 ) ) +il ) ?!:xwpcut	amh0	18446744073709551615	18446744073709551615.0 Y:xiptrim	amk :xipemit	amkqb

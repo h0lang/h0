@@ -1,0 +1,50 @@
+# Fan-out, name and offset layouts use little-endian words.
+3-pack_layout'a"c ?O!OEb20Eb32<Za+1024Sb1.1 d0 ?E\B4a0	1666151679( ?<Za+1032Sb1.1 ?D:git_index_u32	a4	2.1 d8 ) e:git_index_u32	a+d1020 f+d1024 g+f4 h+b4 if jh k0 ?d( gf hb i+f*e+b4 j4 l++iSe2Sb1 ?>lZa.1 ?&-Zal7.1 kT-Zal3 ) ?!d ?DZa++f*e+4bSb1.1 \Q8c0d \Q8c8e \Q8c16g \Q8c24h \Q8c32i \Q8c40j \Q8c48k \Q8c56b 0
+3-pack_index_at'ab d:git_index_u32	a+\B8b32*c\B8b40 ?!\B8b0.d ?<d2147483648.d e&d2147483647 ?Ge\B8b48.수 :git_index_u64	a++\B8b32S\B8b8	2Se3
+3-pack_find'abc dBb0 e\B8c0 f:git_index_u32	a+eSd2 g0 ?d g:git_index_u32	a+eS-d1	2 ?O>gf>f\B8c8.수 h\B8c16 i\B8c24 W<gf( jT+gf1 k+h*ji l:pack_id_order	Vak+kZbb ?!l.:pack_index_at	acj ?El1	1	1 g+j1 fj ) 0
+4-pack_boundary'ab ?O<c12Gcd.수 e\B8b64 ?e( f\!e\B8b72 g:pack_reverse_boundary	abfcd ?Dg수.g ) :pack_scan_boundary	abcd
+# Compare ID words by their first differing byte.
+2-pack_id_order'ab c\B8a0 d\B8b0 ?Dcd.:pack_word_order	cd c\B8a8 d\B8b8 ?Dcd.:pack_word_order	cd ?EZa20( c\B4a16 d\B4b16 ?Dcd.:pack_word_order	cd .0 ) c\B8a16 d\B8b16 ?Dcd.:pack_word_order	cd c\B8a24 d\B8b24 ?Dcd.:pack_word_order	cd 0
+2-pack_word_order c&빈^ab56 +1>&Tac255&Tbc255
+# Translate pack-order positions to offsets.
+4-pack_reverse_offset'abc e:git_index_u32	c+12Sd2 ?Ge\B8b8.수 :pack_index_at	abe
+5-pack_reverse_boundary'abc f0 g\B8b8 W<fg( hT+fg1 i:pack_reverse_offset	abch ?Ei수.수 ?<id	1	1 f+h1 gh ) ?Gf\B8b8.수 h:pack_reverse_offset	abcf ?Dhd.수 ?E+f1\B8b8.e i:pack_reverse_offset	abc+f1 ?OGdi>ie.수 i
+4-pack_scan_boundary'ab ?O<c12Gcd.수 e0 fd @\B8b8( h:pack_index_at	abg ?O<h12Ghd.수 ?Ehc( ?e.수 e1 ) ?A>hc<hf fh ) \ief수
+
+# The first byte contains the type and four size bits.
+2-pack_header'a"b ?!Za.수 cBa0 d&Tc4	7 ?O!dEd5.수 e&c15 f4 g1 W&c128( ?OGgZa>f63.수 cBag h&c127 ?>hT수f.수 |eShf +f7 +g1 ) \Q8b0d \Q8b8e g
+3-pack_ofs'a"c ?GbZa.수 dBab e&d127 +b1 W&d128( ?OGbZaGeT수	7.수 dBab e+S+e1	7&d127 +b1 ) \Q8c0e b
+4-pack_inflate'a ?>c-수	32.수 ?>+/c1032!!%c1032Za.수 e0 f+c32 ?AdLf4096( g\!-d4096	8 ?!\B8g0 e-d4096 ) ?e f1 ?!e e:m0	f ?!e.수 g\!e32 \Q8g0f h\!+e32c i:z1	ah ?Dic( Y:git_object_drop	e .수 ) \Q8g8	32 \Q8g16c \Q8g24b e
+
+# Both delta kinds share the same instruction stream.
+2-git_delta_object c\!a32 d\!b32 e\!+a\B8c8\B8c16 f\!+b\B8d8\B8d16 gM8 h:git_delta_var	f0g ?OEh수D\B8g0Ze.수 i:git_delta_var	fhg ?Ei수.수 j\B8g0 ?>j-수	32.수 kM1 l0 Kk0	1 l:git_delta_write	femij ?l.수 m:m0	+j32 ?!m.수 n\!+m32j o:git_delta_write	fenij ?o( Y:m1	m+j32 .수 ) p\!m32 \Q8p0+j32 \Q8p8	32 \Q8p16j \Q8p24\B8c24 m
+3-git_delta_var'a"c d0 e0 W<bZa( fBab g&f127 ?>gT수e.수 |dSge +b1 ?!&f128( \Q8c0d .b ) +e7 ?>e63.수 ) 수
+4-git_delta_copy'a"d e0 @7( ?&cS1f( ?GbZa.수 |eSBabSf3 +b1 ) ) \Q8d0&e4294967295 \Q8d8\iTe32Te32	65536 b
+5-git_delta_write'ab"c f0 W<dZa( gBad +d1 ?!g.1 h&g128 id jg ?h( kM16 l:git_delta_copy	adgk ?El수.1 dl i\B8k0 j\B8k8 ?O>iZb>j-Zbi.1 ) ?!h( ?>j-Zad.1 +dj ) ?>j-ef.1 ?Zc( Kcf	2 ?h Y:b2	Vbi+ijl ?!h Y:b2	Vai+ijl ) +fj ) Dfe
+
+# Cache pack indexes, handles and read windows for the traversal.
+2git_object_get'ab :store_get	ab0
+3-store_get'ab :git_object_get_depth	abc0
+4-git_object_get_depth'ab ?>d64.수 e0 ?c( e:pack_cached	abcd ?AeDe수.e ) f:git_object_loose	ab ?f.f ?e.e gM4096 h:git_repo_path	a\b"pack"g ?Eh수.수 i:file_path_kind	Vg0h ?!i.0 ?Di2.수 jM4160 k:f4	Vg0hj ?k.수 l:pack_scan	aVg0hbcjd Y:f6	j l
+4-pack_cached'ab e\!c8 f\B8e0 Wf( g\!f136 h\!\B8g8	8 i\!+\B8g8	24\B8h0 j\!+f40	96 k:pack_find	ibj ?k( ?Ek수.수 .:pack_at	aij\B8g24k\B8g32d ) f\B8g0 ) 0
+# Store: pack list, self pointer, object directory.
+1-store_open'a b:m0	+Za4112 ?!b.0 c\!b8 \Q8c0	1 +b4096 d\!b+Za16 \Q8d0	0 \Q8d8b Kd16	1 Y:b2	af b
+1-store_scratch b\!-a4096	8 \Q8b0	0 0
+2-store_read'ab :store_get	\va16b\B8a8
+1-store_drop'a b\B8a0 Wb( c\!b136 d\B8c0 Y:pack_drop	b bd ) :m1	-\B8a8	4096+Za4096
+1-pack_drop b\!a136 c\B8b128 ?c Y:m1	c32784 Y:디	\B8b24 Y:git_repo_free	\B8b16 Y:git_repo_free	\B8b8 :m1	a136
+6-pack_scan'abc"e gM1033 W1( h:fy	eg ?Eh수.수 ?!h.0 ?ODBg0	1Lh4 ` ?D\B4g-h3	2019846446 ` i:pack_candidate	abVg1+h1cdf ?i.i ) 수
+6-pack_candidate'abcd gM4096 h:git_repo_path	bcg ?Eh수.수 i:git_repo_read	Vg0h ?O!iEi수.i j:pack_from_index	abcdief ?!j Y:git_repo_free	i j
+# A validated pack owns its index.
+7-pack_from_index'abcd h\!e8 i\!+e24\B8h0 jM96 k:pack_layout	iZdj ?k( Y:git_repo_free	e .수 ) k:pack_find	idj ?!k.0 ?Ek수( Y:git_repo_free	e .수 ) lM1025 m-Zc4 Y:b2	Vc0ml Klm	1 Y:b2	\b".pack"o oM4096 p:git_repo_path	bVl0+m5o ?Ep수( Y:git_repo_free	e .수 ) q:pack_load	Vo0pijef ?Eq수( Y:git_repo_free	e .수 ) r\!q136 s:pack_at	ai\vr40\B8r24k\B8r32g ?!f Y:pack_drop	q \i!s수s
+5-pack_load'abc f:결	a0 ?Ef수.수 g:옮	f0	2 h:pack_check	bcfg ?h( Y:디	f .수 ) i:m0	136 ?!i( Y:디	f .수 ) j:pack_reverse	bca k\!i136 \Q8k0	0 \Q8k8d \Q8k16j \Q8k24f \Q8k32-g\B8c56 Kk40	1 Y:b2	cm ?j( l\!j24 \Q8k104+j24 \Q8k112\B8l0 ) \Q8k120e ?e( l\!e8 \Q8k0\B8l0 \Q8l0i m:m0	32784 ?m( n\!m16 \Q8n8	0 \Q8k128m ) ) i
+# A reverse index is optional. Check the header and its matching pack ID.
+3-pack_reverse'abc d-Zc5 eM4096 Y:b2	Vc0de Ked	1 Y:b2	\b".rev"g f:git_repo_read	Ve0+d4 ?O!fEf수.0 g\!f24 h\!+f24\B8g0 i:pack_reverse_check	abh ?i( Y:git_repo_free	f .0 ) f
+3-pack_reverse_check'abc d\B8b56 e+12S\B8b8	2 ?DZc+eSd1.1 ?D\B4c0	1480870226.1 ?D:git_index_u32	c4	1.1 f\iEd20	1	2 ?D:git_index_u32	c8f.1 :git_index_compare	Vce+edVa-ZaSd1-Zad
+4-pack_check'ab e\B8b56 ?OOEd수<d+e12>e32.1 ?D:옮	c0	0	0.1 fM12 g:f0	cf ?Dg12.1 ?D\B4f0	1262698832.1 h:git_index_u32	f4 ?!OEh2Eh3.1 i:git_index_u32	f8 ?Di\B8b8.1 j-de ?D:옮	cj0j.1 kMe l:f0	ck ?Dle.1 :git_index_compare	kVa-ZaSe1-Zae
+7-pack_at'abc ?>g64.수 h:pack_boundary	bcef ?Eh수.수 i-he j\B8c88 ?AjLi32768( k:pack_window	deifj ?k( l\!ki .:pack_resolve	abcldefg ) ) ?Li2048( kM2048 Kki	1 .:pack_read	abcdefgl ) k:m0	i ?!k.수 l\!ki m:pack_read	abcdefgl Y:m1	ki m
+# Read ahead within the pack data.
+5-pack_window f\!e32784 g\B8f0 h\B8f8 ?AAGbgL-bghLc-h-bg.+e+16-bg \Q8f8	0 i\i<-db32768-db32768 j:옮	ab0 ?Djb.0 k0 Kf16	1 k:pack_window_read	mai ?k.0 \Q8f0b \Q8f8i +e16
+3-pack_window_read"a d0 Kac	1 d:f0	be Ddc
+8-pack_read'abc"h i:옮	de0 ?Die.수 j:f0	dh ?DjZh.수 :pack_resolve	abchdefg
+8-pack_resolve'abcd iM16 j:pack_header	di ?Ej수.수 k\B8i0 l\B8i8 ?Lk4.:pack_inflate	\vdjkl\B8c80 mM8 n+j\B8c56 ?Ek6 n:pack_ofs	djm ?OEn수>nZd.수 o:pack_inflate	\vdnkl\B8c80 ?Eo수.수 p수 ?Ek6( q\B8m0 ?AqLq-f12 p:pack_at	abce-fqg+h1 ) ?Ek7( qM32 Y:b2	Vdjnq p:git_object_get_depth	aVq0\B8c56\B8c80+h1 ) q수 ?ApDp수 q:git_delta_object	po Y:git_object_drop	p Y:git_object_drop	o q

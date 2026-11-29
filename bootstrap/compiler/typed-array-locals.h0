@@ -1,0 +1,74 @@
+# Local type flags and ownership depths precede the call records.
+1-talreset"a :11a8888	0 b-:9a92	128 @16( \Q8a+bSc3	0 ) 0
+2-taltype'a ?OGb64!&:9a8824S1b.0 c:talmarked	ab ?!c.0 ?&Ba:talcell	ab32.0 c
+2-talmarked'a ?Gb64.0 cS1b ?!&c&:9a24:9a8888.0 d:9a92 ?O<d9728>dZa.0 e:talcell	ab f&Bae15 ?!f.0 g\b"UYKQIEHJFDCBW" Bg-f1
+3-talset"a d:talnibble	c ?!d.1 Xa:talcell	abd 0
+
+# Bind an immutable literal. An existing array may be assigned another literal of the same type.
+7-talbind'a"bc ?Gg64.1 h:9b24 iS1g jBaf ?!:talwidth	j.1 k:taltype	bg ?&hi( ?ODkj&:9b8832i.1 ) ?!&hi( ?Dg:78h.1 ) l:talview	abcfje ?!l.1 m\iEe2	10	0 n:7cb:34bgm1e ?n.1 n:23cb-l1e ?n.1 n:7cb:48bgm1e ?n.1 :11b24|hi :11b8824|:9b8824i :11b8888|:9b8888i n:talset	bgj ?n.1 n:17' DnZa
+
+# Extended registers use the same raw register decoder as other operands.
+6-talbindext'a"bc g:96b h:9b16 :15bf i:talregister	ab j:96b :15bg :11b16h ?OOGi64G+j2Za!:xrpre	a\b"\\G"j.0 k:talbind	abcde+j2i +k1
+
+# Read a typed operand without exposing its descriptor to the ordinary scalar and byte parsers.
+3-talpeek'a"b d:96b e:9b16 :15bc f:talregister	ab g:96b :15bd :11b16e ?OGf64!:taltype	bf.0 |Sg7+f1
+7-taloplocal'a"bc h:96b i:17' :15b+i1 i:17' j:talpeek	abi ?!j( :15bh .0 ) k-&j127	1 :15bTj7 ?Eg90( l:7cb:48bk\iEf2	10	0	0f .+l1 ) ?D:taltype	bk85.2 l:talindex	abcdef|9223372036854775808k +l1
+
+# Allow typed element reads only through their explicit scalar conversion.
+7-talcastlocal'a"bc h0 i0 ?:xrpre	a\b"\\OB"g( h68 i3 ) ?:xrpre	a\b"\\W\\XB"g( h70 i5 ) ?:xrpre	a\b"\\NB"g( h73 i3 ) ?:xrpre	a\b"\\WB"g( h87 i3 ) ?:xrpre	a\b"\\N\\ZwB"g( h90 i6 ) ?!h.0 j+gi k:talpeek	abj ?!k.0 l-&k127	1 m:taltype	bl ?OOEmhAEh87OOEm89Em75Em81AEh90OOEm69Em72Em74( :15bTk7 n:talindex	abcdef|9223372036854775808l .+n1 ) 2
+2-talregister'a"b c:17' ?인.64 d리 :15b드 ?AGd97Ld122.-d97 ?OOODd36G드Za<Ba드	48>Ba드	57.64 e:71' ?e.64 f:9b16 ?O<f26Gf64.64 f
+
+# One packed word per signature follows the fixed-size section records.
+2-talformaloff'a c:9a92 d/-c9728	48 +--c128Sd3Sb3
+2-talformalzero"a :11a:talformaloff	ab0
+2-talformalhas'a :9a:talformaloff	ab
+1-talnibble b\b"UYKQIEHJFDCBW" @Zb( ?EBbca.+c1 ) 0
+4-talformalset"a e:talformaloff	ab :11ae|:9aeSdSc2
+2-talformalenter"a Y:talreset	a c:talformalhas	ab ?!c.0 d-:9a92	128 @8( f&TcSe2	15 ?f( Xa+dSe1f :11a8888|:9a8888S1e ) ) 0
+4-talcalltype'a e&T:talformalhas	abSc2	15 ?e( f\b"UYKQIEHJFDCBW" .+128Bf-e1 ) +&Td+40c1*2&Td+48c1
+
+# Load the ABI pointer and element count for an immutable typed actual.
+8-talarg'a"bc ?h.:talargframe	cb-h128gf ?Eg87.:tstrview	abcdef i:17' ?GiZa.1 j:talpeek	abi k\iEf2	10	0 ?j( :15bTj7 .:talargframe	cb-&j127	1gf ) ?OOG+i2ZaD\B2ai18268DBa+i2g.1 l:talview	abc+i2gf ?!l.1 m+32*8d n:7cbmk1f ?n.1 n:23cb-l1f ?n.1 n:4cb\iEf2\s"\x93\x05\x05\0"\s"\x48\x89\xc2"\iEf2	4	3 ?n.1 n:7cbmk0f ?n.1 :11b8880	128
+
+5-talargframe"ab ?OD:taltype	bcd:tvecflag	bc.1 f:7ab:34bc\iEe2	10	0	0e ?f.1 f:7ab:48bc\iEe2	11	2	0e ?f.1 :11b8880c
+
+3-talformprefix'a ?OG+b1cDBab37.0 dBa+b1 ?Ed84.1 ?Ed87.A<+b2cAGBa+b2	97LBa+b2	122 ?OG+b3c!OEd97Ed109.0 A:talwidth	Ba+b2AGBa+b3	97LBa+b3	122
+
+# Allocate zeroed backing storage and record the length in elements.
+7-talalloc'a"bc ?OGfZaGg64.1 hBaf i:talwidth	h ?O!i!&~:9b24S1g.1 :15b+f1 j:17' ?OOGjZa<Baj48>Baj57.1 k:71ab ?k.1 l:9b16 ?>l/1048576i.1 m:23cb*lie ?m.1 m:talheap	abcge ?m.1 m:23cble ?m.1 m:7cb:48bg\iEe2	10	0	1e ?m.1 m:talset	bgh ?m.1 :11b8888|:9b8888S1g j:17' DjZa
+
+# Allocate the byte count already in the accumulator.
+5-talheap'a"bc f0 g0 ?Ee2g10 f:7cb:48bdg1e ?f.1 hT:9b+9616*:9b9592	40	56 i\i>h192*32-h192\i!h524288\i>h128*65536-h128*4096h ?Ee2	3	1 f:4cb\i>h192|659Si20|i695	4 ?f.1 f:209cb\b"m7 5 10 0;a36866 2;a1 2;g0;j19 0 10 10 15;j19 7 10 10 4080;k256 6 8 2;k0 6 6 10;m7 5 6 1;a36866 2;a1 2;g1;k256 2 2 10;j19 0 5 2 0;k0 6 2 10;m0 5 6 3;g2;l3 5 0 0;l3 5 0 8;j19 0 5 5 16;m6 5 6 2;g3;j19 0 10 2 0;"0 f:209cb\b"a15688 2;az 4;h118 0;a2831 2;g0;b141 1 10 0 15;c131 1 4 10;a240 1;c137 1 5 11;c41 1 4 11;c1 1 10 11;c129 1 7 11;az 4;h118 1;a2831 2;g1;c137 1 4 1;c41 1 10 1;c137 1 4 11;g2;c129 1 5 11;a4096 4;c57 1 1 11;h118 3;b246 0 0 11 0;a0 1;h235 2;g3;b246 0 0 1 0;a0 1;c137 1 1 4;b141 1 2 4 32;c137 1 2 1;n141 1 8 2 10 0;c61199 2 0 0;c57 1 8 1;h115 5;g4;b32527 2 0 1 0;c131 1 0 1;a16 1;c57 1 8 1;h114 4;g5;c137 1 2 0;"Si32 ?f.1 f:7cb:34bdg1e ?f.1 :97bd
+
+# String signatures use a separate return bit above the eight parameter nibbles.
+2-talstrmark"a c:talformaloff	ab :11ac|:9ac4294967296
+2-talstrreturn'a &T:talformalhas	ab32	1
+
+6-tstrview'a"bc ?!e.1 g:17' ?GgZa.1 ?EBag58( :15b+g1 h:29abcdef0	16 ?h.1 .:11b8880	128 ) h:talpeek	abg ?h( :15bTh7 .:talargframe	cb-&h127	1	87f ) ?OG+g1ZaD\B2ag31324.1 :31abcd+e512f
+
+7-tstrbytes'a"bc :15bg h:tstrview	abcd&e255f ?h.1 ?<e256.0 :4cb\iEf2\s"\x13\x85\x05\0"\s"\x48\x89\xd0"\iEf2	4	3
+
+5-tstrret'a"bc f:tstrview	abc0	128e ?f.1 ?!:talstrorigin	b:9b8880.1 :11b9568	1 ?!d( f:76cbe ?f.1 ) 0
+
+# A returned view may borrow a caller's immutable formal or static storage.
+2-talstrorigin'a ?Gb128.1 c&b63 d&:9a+9616*:9a9592	40	255 A<cd!&:9a8832S1c
+
+# The x64 command line supplies bytes. Convert those counts only at the startup call.
+2-talcliok'a c:talformalhas	ab ?Tc32.0 @8( e&TcSd2	15 ?Ee13.0 ) 1
+
+4-talcliemit"ab e:talformalhas	bd ?!e.0 f:9b+9616*d40 g&f255 h&Tf8	255 i0 @g( k&Thj1 l&TeSj2	15 ?l( m\b"UYKQIEHJFDCBW" n:talwidth	Bm-l1 ?!n.1 o:talclilen	abcin ?o.1 ?OEl11El12( o:talclivalidate	abcil ?o.1 ) ) +i+k1 ) 0
+
+2-talcliinvalid"ab :209ab\b"d0 2;a195 1;"0
+
+5-talclilen"ab ?Ee1.0 f+8Sd3 g\ic87	81 h:4ab||\s"\x48\x8b"Sg16Sf24	4 ?h.1 h:4ab|\s"\xf6\xc2"S-e1	16	3 ?h.1 h:4ab1652	2 ?h.1 h:talcliinvalid	ab ?h.1 h:4ab|\s"\x48\xc1\xea"S\te24	4 ?h.1 :4ab||\s"\x48\x89"Sg16Sf24	4
+
+# Redirect only the launcher's call. Internal calls already carry element counts.
+4-talclilink"ab ?!:9b40.1 e:9b:9b92 f&e4294967295 ?OOGfZaDTe32dDBaf232.1 g:9b8 h:talcliemit	abcd ?h.1 h:4ab233	5 ?h.1 i:9b8 j&:9b+9624*d40	4294967295 Y:38a-i4-ji4 :38a+f1--gf5	4
+
+# Bool and char encodings must be valid before the user function can read them.
+5-talclivalidate"ab fSd3 g\ic71	65 h:4ab||\s"\x48\x8b"Sg16Sf24	4 ?h.1 h:4ab||\s"\x48\x8b"S+g16	16S+f8	24	4 ?h.1 ?Ee12.:talappendcode	ab\b"\x48\x85\xd2\x74\x15\x80\x38\x01\x77\x0a\x48\xff\xc0\x48\xff\xca\x75\xf3\xeb\x06\xb8\x02\x00\x00\x00\xc3" :talappendcode	ab\b"\x48\x85\xd2\x74\x2d\x44\x8b\x00\x41\x81\xf8\xff\xff\x10\x00\x77\x1b\x41\x81\xe8\x00\xd8\x00\x00\x41\x81\xf8\xff\x07\x00\x00\x76\x0b\x48\x83\xc0\x04\x48\xff\xca\x75\xdb\xeb\x06\xb8\x02\x00\x00\x00\xc3"
+
+3-talappendcode'c"ab @Zc( e:4abBcd1 ?e.1 ) 0
+
+# Each local has a type flag byte and a vector ownership depth byte.
+2-talcell'a -+:9a92Sb1	128

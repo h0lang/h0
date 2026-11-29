@@ -1,0 +1,21 @@
+# Parser state is the 40-byte scanner state followed by token kind, node count and error code.
+# Zero the state before lox_advance. lox_expression leaves the first unused token current.
+# Node IDs start at one. Each node stores kind, source start/length/line, left and right IDs.
+# Tokens are used as node kinds. Unary operators use kind plus 40.
+# Kind 64 links call arguments and kind 65 is a call.
+# Error codes are lexical, expected expression, closing parenthesis, property name,
+# invalid assignment, too many arguments, missing super dot, and capacity/depth.
+2lox_advance'a"b ?<Zb64.38 c:lox_scan	ab \Q8b40c ?Ec38 Y:lox_failure	b1 c
+3lox_expression'a"bc ?<Zb64.0 :lox_precedence	abc1	0
+
+5-lox_precedence'a"bc ?\B8b56.0 ?>e512.:lox_failure	b8 f:lox_prefix	abce ?!f.0 W1( ?\B8b56.0 g\B8b40 h:lox_binding	g ?<hd.f ?Eg13( i:lox_kind	cf ?ADi19Di5.:lox_failure	b5 ) i:lox_node	bc\iEg0	65gf0 ?!i.0 Y:lox_advance	ab ?Eg0( j:lox_arguments	abcei ?!j.0 fi ` ) ?Eg5( ?D\B8b40	19.:lox_failure	b4 j:lox_node	bc19	0	0 ?!j.0 Y:lox_advance	ab Y:lox_link	cij fi ` ) j+h!OOEg13Eg22Eg30 k:lox_precedence	abcj+e1 ?!k.0 Y:lox_link	cik fi ) f
+
+4-lox_prefix'a"bc e\B8b40 ?Ee38.0 ?!OOOOOOOOL-e19	2Ee25Ee29Ee34Ee35Ee0Ee6Ee11Ee33.:lox_failure	b2 f:lox_node	bc+e*40OEe6Ee11	0	0 ?!f.0 Y:lox_advance	ab ?Ee0( g:lox_precedence	abc1+d1 ?!g.0 ?D\B8b40	1.:lox_failure	b3 Y:lox_link	cfg Y:lox_advance	ab ) ?OEe6Ee11( g:lox_precedence	abc8+d1 ?!g.0 Y:lox_link	cfg ) ?Ee33( ?D\B8b40	5.:lox_failure	b7 Y:lox_advance	ab ?D\B8b40	19.:lox_failure	b18 g:lox_node	bc19	0	0 ?!g.0 Y:lox_link	cfg Y:lox_advance	ab ) f
+
+5-lox_arguments'a"bc ?E\B8b40	1( Y:lox_advance	ab .1 ) f=e g0 W1( ?Eg255.:lox_failure	b6 h:lox_precedence	abc1+d1 ?!h.0 i:lox_node	bc64h0 ?!i.0 Y:lox_link	cfi fi +g1 h\B8b40 ?Dh4' Y:lox_advance	ab ) ?D\B8b40	1.:lox_failure	b3 Y:lox_advance	ab 1
+
+1-lox_binding ?Ea13.1 ?Ea30.2 ?Ea22.3 ?OEa12Ea14.4 ?L-a15	3.5 ?OEa6Ea7.6 ?OEa9Ea10.7 ?OEa0Ea5.9 0
+2-lox_failure"a ?!\B8a56 \Q8a56b 0
+2-lox_kind'a \B8a*-b1	48
+5-lox_node"ab f\B8a48 ?>+f1/Zb48.:lox_failure	a8 g*f48 \Q8bgc \Q8b+g8\B8a8 \Q8b+g16\B8a16 \Q8b+g24\B8a24 \Q8b+g32d \Q8b+g40e \Q8a48+f1 +f1
+3-lox_link"a \Q8a+40*-b1	48c 0
