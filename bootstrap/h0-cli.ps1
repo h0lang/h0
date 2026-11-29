@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $Command = if ($args.Count -gt 0) { [string]$args[0] } else { "help" }
-$Rest = if ($args.Count -gt 1) { [string[]]$args[1..($args.Count - 1)] } else { @() }
+$Rest = @(if ($args.Count -gt 1) { $args[1..($args.Count - 1)] })
 
 function Get-Compiler {
     foreach ($rel in @("build\h0-windows-x64.exe", "build\verify\h0-windows-x64.exe", "bootstrap\seed\h0-windows-x64.exe")) {
