@@ -1,0 +1,164 @@
+param([string]$Output = "build/verify")
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+if (![IO.Path]::IsPathRooted($Output)) { $Output = Join-Path $root $Output }
+[IO.Directory]::CreateDirectory($Output) | Out-Null
+
+Write-Host "=== [1/4] 4-Stage Fixed-Point Self-Hosting Bootstrap ==="
+& (Join-Path $PSScriptRoot "rebuild.ps1") -Output $Output -FixedPoint
+$compiler = Join-Path $Output "h0-windows-x64.exe"
+
+function Build-Exe($SrcRel, $OutName) {
+    $src = Join-Path $root $SrcRel
+    $dst = Join-Path $Output $OutName
+    $p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+        -RedirectStandardInput $src -RedirectStandardOutput $dst -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "Failed to build $SrcRel (exit $($p.ExitCode))" }
+    return $dst
+}
+
+Write-Host "`n=== [2/4] Auditing All Examples Across Native Targets (Standalone + Multi-Module Bundles) ==="
+$bundles = @{
+    "number.h0"          = @("std/num.h0")
+    "gzip.h0"            = @("std/gzip.h0", "std/gzip-encode.h0")
+    "text-editor.h0"     = @("std/editor-pieces.h0", "std/editor-stream.h0")
+    "redis-subset.h0"    = @("std/resp2.h0", "std/redis-store.h0", "std/redis-commands.h0", "std/redis-loop.h0")
+    "sql-subset.h0"      = @("std/sql-lexer.h0", "std/sql-storage.h0", "std/sql-insert.h0", "std/sql-select.h0", "std/sql-expr.h0", "std/sql-eval.h0", "std/sql-query.h0")
+    "lox.h0"             = @("std/lox-lexer.h0", "std/lox-expression.h0", "std/lox-syntax.h0", "std/lox-context.h0", "std/lox-locals.h0", "std/lox-heap.h0", "std/lox-value.h0", "std/lox-object.h0", "std/lox-bytecode.h0", "std/lox-vm.h0")
+    "markdown.h0"        = @("std/markdown.h0", "std/markdown-inline.h0", "std/markdown-html.h0", "std/markdown-list.h0", "std/markdown-emphasis.h0", "std/markdown-uri.h0", "std/markdown-link.h0", "std/markdown-entities.h0", "std/markdown-entities-data.h0", "std/markdown-references.h0", "std/markdown-unicode.h0", "std/markdown-unicode-data.h0")
+    "git-repository.h0"  = @("std/git-index.h0", "std/git-glob.h0", "std/git-paths.h0", "std/git-object.h0", "std/git-pack.h0", "std/git-ref.h0", "std/git-history.h0", "std/git-diff.h0", "std/git-patch.h0")
+    "grep-repository.h0" = @("std/git-index.h0", "std/git-glob.h0", "std/git-paths.h0", "std/git-object.h0", "std/git-pack.h0", "std/regex-search.h0")
+}
+$examples = Get-ChildItem (Join-Path $root "examples/*.h0") | Sort-Object Name
+$passed = 0; $winCount = 0; $linCount = 0; $rvCount = 0; $bundleCount = 0; $otherCount = 0; $failed = @()
+$tmpIn = Join-Path $Output "check.in.h0"
+$tmpOut = Join-Path $Output "check.out"
+$tmpErr = Join-Path $Output "check.err"
+foreach ($ex in $examples) {
+    $okAny = $false
+    $checkFile = $ex.FullName
+    $isBundle = $bundles.ContainsKey($ex.Name)
+    if ($isBundle) {
+        $parts = @([IO.File]::ReadAllText($ex.FullName, [Text.Encoding]::UTF8))
+        foreach ($mod in $bundles[$ex.Name]) {
+            $parts += [IO.File]::ReadAllText((Join-Path $root $mod), [Text.Encoding]::UTF8)
+        }
+        [IO.File]::WriteAllText($tmpIn, ($parts -join "`n"), [Text.UTF8Encoding]::new($false))
+        $checkFile = $tmpIn
+    }
+    foreach ($mode in @(5, 6, 7, 9, 26)) {
+        $p = Start-Process -FilePath $compiler -ArgumentList $mode -WorkingDirectory $root -WindowStyle Hidden `
+            -RedirectStandardInput $checkFile -RedirectStandardOutput $tmpOut -RedirectStandardError $tmpErr -Wait -PassThru
+        if ($p.ExitCode -eq 0) {
+            $okAny = $true
+            if ($isBundle) { $bundleCount++ }
+            elseif ($mode -eq 5) { $winCount++ }
+            elseif ($mode -eq 6) { $linCount++ }
+            elseif ($mode -eq 7) { $rvCount++ }
+            else { $otherCount++ }
+            break
+        }
+    }
+    if ($okAny) { $passed++ } else { $failed += $ex.Name }
+}
+Remove-Item -LiteralPath $tmpIn, $tmpOut, $tmpErr -Force -ErrorAction SilentlyContinue
+Write-Host "Checked $($examples.Count) examples: $passed/$($examples.Count) valid (Win=$winCount, Linux-only=$linCount, RV64-only=$rvCount, Bundles=$bundleCount, GUI/Boot=$otherCount)"
+if ($failed.Count -gt 0) { throw "Examples failed all targets: $($failed -join ', ')" }
+
+Write-Host "`n=== [3/4] Live Native Runtime & Pure-H0 Architecture Tests ==="
+# 3a. hello.h0
+$helloExe = Build-Exe "examples/hello.h0" "hello.exe"
+$helloOut = (& $helloExe | Out-String).Trim()
+if ($helloOut -ne "Hello from H0.") { throw "hello.h0 unexpected output: $helloOut" }
+Write-Host "  [PASS] examples/hello.h0 -> '$helloOut'"
+
+# 3b. calendar.h0
+$calExe = Build-Exe "examples/calendar.h0" "calendar.exe"
+$calOut = (& $calExe 2026 | Out-String)
+if ($calOut -notmatch "2026-01" -or $calOut -notmatch "Su Mo Tu We Th Fr Sa") { throw "calendar.h0 unexpected output" }
+Write-Host "  [PASS] examples/calendar.h0 2026"
+
+# 3c. base64.h0
+$b64Exe = Build-Exe "examples/base64.h0" "base64.exe"
+& $b64Exe
+if ($LASTEXITCODE -ne 0) { throw "base64.h0 exited $LASTEXITCODE" }
+Write-Host "  [PASS] examples/base64.h0"
+
+# 3d. merkle-tape.h0 (Section-CAS / Merkle-Tape)
+$mtExe = Build-Exe "examples/merkle-tape.h0" "merkle-tape.exe"
+$mtOutFile = Join-Path $Output "mt.out"
+$p = Start-Process -FilePath $mtExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $mtOutFile -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "merkle-tape.exe failed with $($p.ExitCode)" }
+$mtLines = Get-Content $mtOutFile
+if ($mtLines.Count -ne 5 -or $mtLines[0] -notmatch "^root [0-9a-f]{64} 4$") {
+    throw "merkle-tape unexpected output: $($mtLines -join ' | ')"
+}
+Write-Host "  [PASS] examples/merkle-tape.h0 -> $($mtLines[0])"
+
+# 3e. self-carrier.h0 (Self-Carrying Executable Binary + Recompilation Proof)
+$scExe = Build-Exe "examples/self-carrier.h0" "self-carrier.exe"
+$fib20 = (& $scExe 20 | Out-String).Trim()
+if ($fib20 -ne "6765") { throw "self-carrier 20 expected 6765, got $fib20" }
+$scInfo = (& $scExe --h0-info | Out-String).Trim()
+if ($scInfo -notmatch "^bytes=\d+ sha256=[0-9a-f]{64}$") { throw "self-carrier --h0-info bad: $scInfo" }
+$extSrc = Join-Path $Output "extracted.h0"
+$p = Start-Process -FilePath $scExe -ArgumentList "--h0-source" -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardOutput $extSrc -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "self-carrier --h0-source failed" }
+$reborn = Join-Path $Output "reborn.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $extSrc -RedirectStandardOutput $reborn -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "self-carrier recompilation failed" }
+$rebornFib = (& $reborn 20 | Out-String).Trim()
+if ($rebornFib -ne "6765") { throw "reborn 20 expected 6765, got $rebornFib" }
+Write-Host "  [PASS] examples/self-carrier.h0 -> fib(20)=$fib20, $scInfo, self-recompiled reborn(20)=$rebornFib"
+
+# 3f. proof-patch.h0 (Proof-Carrying Atomic Section Patcher + OCC Conflict Test)
+$ppExe = Build-Exe "examples/proof-patch.h0" "proof-patch.exe"
+$helloSrc = [IO.File]::ReadAllText((Join-Path $root "examples/hello.h0"), [Text.Encoding]::UTF8)
+$p = Start-Process -FilePath $mtExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput (Join-Path $root "examples/hello.h0") -RedirectStandardOutput $mtOutFile -Wait -PassThru
+$preRoot = ((Get-Content $mtOutFile)[0] -split ' ')[1]
+$sec0 = ($helloSrc -split "`n")[1].Trim()
+$sha = [Security.Cryptography.SHA256]::Create()
+$secHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes("H0SEC`0$sec0"))).Replace("-", "").ToLower()
+$repl = "0 a\b`"Atomic Proof-Patch OK\n`" ?D:!`taZa.1 :fl"
+$replLen = [Text.Encoding]::UTF8.GetByteCount($repl)
+$goodFrame = Join-Path $Output "good.frame"
+[IO.File]::WriteAllText($goodFrame, "$preRoot`n0`n$secHash`n$replLen`n$repl`n$helloSrc", [Text.UTF8Encoding]::new($false))
+$patchedSrc = Join-Path $Output "patched.h0"
+$ppErr = Join-Path $Output "pp.err"
+$p = Start-Process -FilePath $ppExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $goodFrame -RedirectStandardOutput $patchedSrc -RedirectStandardError $ppErr -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "proof-patch valid frame failed: $(Get-Content $ppErr)" }
+$patchedExe = Join-Path $Output "patched.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $patchedSrc -RedirectStandardOutput $patchedExe -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "patched.h0 compile failed" }
+$patchedOut = (& $patchedExe | Out-String).Trim()
+if ($patchedOut -ne "Atomic Proof-Patch OK") { throw "patched.exe output mismatch: $patchedOut" }
+$badFrame = Join-Path $Output "bad.frame"
+[IO.File]::WriteAllText($badFrame, ("0" * 64) + "`n0`n$secHash`n$replLen`n$repl`n$helloSrc", [Text.UTF8Encoding]::new($false))
+$badOut = Join-Path $Output "bad.out"
+$p = Start-Process -FilePath $ppExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $badFrame -RedirectStandardOutput $badOut -RedirectStandardError $ppErr -Wait -PassThru
+if ($p.ExitCode -ne 3 -or (Get-Item $badOut).Length -ne 0) { throw "proof-patch OCC conflict check failed (exit=$($p.ExitCode))" }
+Write-Host "  [PASS] examples/proof-patch.h0 -> atomic splice verified + OCC conflict rejected (exit 3)"
+
+Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60) ==="
+$idxOut = Join-Path $Output "idx.out"
+$p = Start-Process -FilePath $compiler -ArgumentList 23 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $idxOut -Wait -PassThru
+if ($p.ExitCode -ne 0 -or (Get-Content $idxOut).Count -ne 4) { throw "Mode 23 section index failed" }
+$p = Start-Process -FilePath $compiler -ArgumentList 27 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $idxOut -Wait -PassThru
+if ($p.ExitCode -ne 0 -or (Get-Content $idxOut).Count -ne 3) { throw "Mode 27 named index failed" }
+$guideIn = Join-Path $Output "guide.in"
+[IO.File]::WriteAllText($guideIn, "0`n" + $helloSrc, [Text.UTF8Encoding]::new($false))
+$p = Start-Process -FilePath $compiler -ArgumentList 60 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $guideIn -RedirectStandardOutput $idxOut -Wait -PassThru
+if ($p.ExitCode -ne 0 -or (Get-Item $idxOut).Length -lt 500) { throw "Mode 60 scoped guide failed" }
+Write-Host "  [PASS] Compiler agent modes 23, 27, 60 verified"
+
+Write-Host "`nALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

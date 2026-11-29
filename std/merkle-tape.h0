@@ -1,0 +1,13 @@
+# Section-CAS / Merkle-Tape: content-addressed SHA-256 Merkle graph over H0 Tape sections.
+# Requires >+3 (std/bytes + std/sha256).
+#   mt_hex(digest32, out64) -> 64 (or Max)
+#   mt_sec_hash(section_bytes, out32) -> 32 (or Max)
+#   mt_root(source_bytes, out32) -> section_count (or Max)
+#   mt_span(source_bytes, out_pair16, target_ordinal) -> 1 if found else 0 (LE u64 start, u64 len)
+
+2mt_hex'a"b ?O<Za32<Zb64.수 c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64
+2mt_sec_hash'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0SEC\0" ?d.수 d:hu	ca ?d.수 :hf	cb
+1-mt_trim'a b0 cZa W<bc( ?OOEBab32EBab9EBab13	1	1 +b1 ' ) W>cb( dBa-c1 ?OOEd32Ed9Ed13	1	1 -c1 ' ) |bSc32
+1-mt_is_code'a ?!Za.0 bBa0 ?OOEb35Eb62Eb10.0 1
+3mt_span'a"b ?<Zb16.0 d0 e0 W<dZa( f0 W<+dfZa( gBa+df ?Eg10' +f1 ) h:mt_trim	Vad+df i&h4294967295 jTh32 k:mt_is_code	Va+di+dj ?k( ?Eec( \Q8b0+di \Q8b8-ji .1 ) +e1 ) +d+f1 ) 0
+2mt_root'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0ROOT\0" ?d.수 eM32 f0 g0 W<fZa( h0 W<+fhZa( iBa+fh ?Ei10' +h1 ) j:mt_trim	Vaf+fh k&j4294967295 lTj32 m:mt_is_code	Va+fk+fl ?m( n:mt_sec_hash	Va+fk+fl	e ?Dn32.수 n:hu	ce ?n.수 +g1 ) +f+h1 ) n:hf	cb ?Dn32.수 g

@@ -1,0 +1,17 @@
+>+135
+# Proof-Carrying Atomic Section Patcher CLI:
+# Stdin frame:
+#   <64-hex pre-root>\n<ordinal>\n<64-hex section-hash>\n<repl-len>\n<replacement>\n<original-h0>
+# Exit 0: patched H0 -> stdout, "post-root <64-hex>\n" -> stderr
+# Exit 2: malformed frame / out-of-range section
+# Exit 3: cryptographic OCC conflict (pre-root or section hash mismatch)
+0 aM262144 b0 W<bZa( c0 Kab	1 c:들	e ?>c-Zab.1 ?!c' +bc ) :pp_apply	Va0b
+2-pp_line'a c0 W<+bcZa( dBa+bc ?Ed10' +c1 ) c
+5-pp_splice'ab"c f0 W<fd( XcfBaf +f1 ) f0 W<fZb( Xc+dfBbf +f1 ) g+de h0 W<+ghZa( Xc++dZbhBa+gh +h1 ) i++dZb-Zag jM32 k:mt_root	Vc0i	j ?Ek수.2 lM64 Y:mt_hex	jl Y:ew	\b"post-root " Y:ew	l Y:ew	\b"\n" Y:wr	Vc0i :fl
+1pp_apply'a b0 c:pp_line	ab ?Dc64( Y:ew	\b"ERROR: expected 64-hex pre-root\n" .2 ) dVa0	64 +b65 ?>bZa.2 e:pp_line	ab fM1 g재Vab+be	f ?Bf0( Y:ew	\b"ERROR: invalid section ordinal\n" .2 ) +b+e1 ?>bZa.2 c:pp_line	ab ?Dc64( Y:ew	\b"ERROR: expected 64-hex section hash\n" .2 ) hVab+b64 +b65 ?>bZa.2 e:pp_line	ab i재Vab+be	f ?Bf0( Y:ew	\b"ERROR: invalid replacement length\n" .2 ) +b+e1 ?G+b+i1Za( Y:ew	\b"ERROR: truncated replacement\n" .2 ) jVab+bi +b+i1 ?DBa-b1	10( Y:ew	\b"ERROR: missing newline after replacement\n" .2 ) k\vab lM32 m:mt_root	kl ?Em수( Y:ew	\b"ERROR: invalid source\n" .2 ) nM64 Y:mt_hex	ln ?!:pb	nd( Y:ew	\b"CONFLICT: pre-root mismatch\n" .3 ) oM16 p:mt_span	kog ?!p( Y:ew	\b"ERROR: section out of range\n" .2 ) q\B8o0 r\B8o8 Y:mt_sec_hash	Vkq+qr	l Y:mt_hex	ln ?!:pb	nh( Y:ew	\b"CONFLICT: section hash mismatch\n" .3 ) sM262144 t+-Zk	rZj ?>tZs( Y:ew	\b"ERROR: patched output exceeds buffer\n" .2 ) :pp_splice	kjsqr
+2mt_hex'a"b ?O<Za32<Zb64.수 c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64
+2mt_sec_hash'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0SEC\0" ?d.수 d:hu	ca ?d.수 :hf	cb
+1-mt_trim'a b0 cZa W<bc( ?OOEBab32EBab9EBab13	1	1 +b1 ' ) W>cb( dBa-c1 ?OOEd32Ed9Ed13	1	1 -c1 ' ) |bSc32
+1-mt_is_code'a ?!Za.0 bBa0 ?OOEb35Eb62Eb10.0 1
+3mt_span'a"b ?<Zb16.0 d0 e0 W<dZa( f0 W<+dfZa( gBa+df ?Eg10' +f1 ) h:mt_trim	Vad+df i&h4294967295 jTh32 k:mt_is_code	Va+di+dj ?k( ?Eec( \Q8b0+di \Q8b8-ji .1 ) +e1 ) +d+f1 ) 0
+2mt_root'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0ROOT\0" ?d.수 eM32 f0 g0 W<fZa( h0 W<+fhZa( iBa+fh ?Ei10' +h1 ) j:mt_trim	Vaf+fh k&j4294967295 lTj32 m:mt_is_code	Va+fk+fl ?m( n:mt_sec_hash	Va+fk+fl	e ?Dn32.수 n:hu	ce ?n.수 +g1 ) +f+h1 ) n:hf	cb ?Dn32.수 g

@@ -1,0 +1,9 @@
+# Proof-Carrying Atomic Section Patcher (H0-ProofPatch):
+# Verifies cryptographic pre-root + target section SHA-256 before splicing a section edit.
+# Requires >+135 (std/io + std/bytes/sha256 + std/num) and merkle-tape helpers.
+#   pp_apply(frame_bytes) -> 0 ok (patched source -> stdout, post-root -> stderr), 2 bad frame, 3 OCC conflict
+
+2-pp_line'a c0 W<+bcZa( dBa+bc ?Ed10' +c1 ) c
+5-pp_splice'ab"c f0 W<fd( XcfBaf +f1 ) f0 W<fZb( Xc+dfBbf +f1 ) g+de h0 W<+ghZa( Xc++dZbhBa+gh +h1 ) i++dZb-Zag jM32 k:mt_root	Vc0i	j ?Ek수.2 lM64 Y:mt_hex	jl Y:ew	\b"post-root " Y:ew	l Y:ew	\b"\n" Y:wr	Vc0i :fl
+
+1pp_apply'a b0 c:pp_line	ab ?Dc64( Y:ew	\b"ERROR: expected 64-hex pre-root\n" .2 ) dVa0	64 +b65 ?>bZa.2 e:pp_line	ab fM1 g재Vab+be	f ?Bf0( Y:ew	\b"ERROR: invalid section ordinal\n" .2 ) +b+e1 ?>bZa.2 c:pp_line	ab ?Dc64( Y:ew	\b"ERROR: expected 64-hex section hash\n" .2 ) hVab+b64 +b65 ?>bZa.2 e:pp_line	ab i재Vab+be	f ?Bf0( Y:ew	\b"ERROR: invalid replacement length\n" .2 ) +b+e1 ?G+b+i1Za( Y:ew	\b"ERROR: truncated replacement\n" .2 ) jVab+bi +b+i1 ?DBa-b1	10( Y:ew	\b"ERROR: missing newline after replacement\n" .2 ) k\vab lM32 m:mt_root	kl ?Em수( Y:ew	\b"ERROR: invalid source\n" .2 ) nM64 Y:mt_hex	ln ?!:pb	nd( Y:ew	\b"CONFLICT: pre-root mismatch\n" .3 ) oM16 p:mt_span	kog ?!p( Y:ew	\b"ERROR: section out of range\n" .2 ) q\B8o0 r\B8o8 Y:mt_sec_hash	Vkq+qr	l Y:mt_hex	ln ?!:pb	nh( Y:ew	\b"CONFLICT: section hash mismatch\n" .3 ) sM262144 t+-Zk	rZj ?>tZs( Y:ew	\b"ERROR: patched output exceeds buffer\n" .2 ) :pp_splice	kjsqr

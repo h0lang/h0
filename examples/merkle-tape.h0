@@ -1,0 +1,10 @@
+>+135
+# Merkle-Tape CLI: reads an H0 Tape source from stdin and prints its
+# Program Merkle Root and per-section content-addressed hashes + byte spans.
+0 aM262144 b0 W<bZa( c0 Kab	1 c:들	e ?>c-Zab.1 ?!c' +bc ) :mt_run	Va0b
+1-mt_run'a bM32 c:mt_root	ab ?Ec수.1 dM64 Y:mt_hex	bd eM32 Y:wr	\b"root " Y:wr	d Y:wr	\b" " f식ec Y:wr	Ve0f Y:wr	\b"\n" g0 h0 W<gZa( i0 W<+giZa( jBa+gi ?Ej10' +i1 ) k:mt_trim	Vag+gi l&k4294967295 mTk32 n:mt_is_code	Va+gl+gm ?n( o:mt_sec_hash	Va+gl+gm	b ?Do32.1 Y:mt_hex	bd f식eh Y:wr	Ve0f Y:wr	\b" " Y:wr	Vd0	16 Y:wr	\b" " f식e+gl Y:wr	Ve0f Y:wr	\b" " f식e-ml Y:wr	Ve0f Y:wr	\b" " p0 W<p-ml( qBa++glp ?OOEq32Eq9Eq10' +p1 ) Y:wr	Va+gl++glp Y:wr	\b"\n" +h1 ) +g+i1 ) :fl
+2mt_hex'a"b ?O<Za32<Zb64.수 c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64
+2mt_sec_hash'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0SEC\0" ?d.수 d:hu	ca ?d.수 :hf	cb
+1-mt_trim'a b0 cZa W<bc( ?OOEBab32EBab9EBab13	1	1 +b1 ' ) W>cb( dBa-c1 ?OOEd32Ed9Ed13	1	1 -c1 ' ) |bSc32
+1-mt_is_code'a ?!Za.0 bBa0 ?OOEb35Eb62Eb10.0 1
+2mt_root'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0ROOT\0" ?d.수 eM32 f0 g0 W<fZa( h0 W<+fhZa( iBa+fh ?Ei10' +h1 ) j:mt_trim	Vaf+fh k&j4294967295 lTj32 m:mt_is_code	Va+fk+fl ?m( n:mt_sec_hash	Va+fk+fl	e ?Dn32.수 n:hu	ce ?n.수 +g1 ) +f+h1 ) n:hf	cb ?Dn32.수 g

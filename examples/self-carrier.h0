@@ -1,0 +1,10 @@
+>+135q
+# Self-Carrying Native Binary:
+#   self-carrier N            -> computes fib(N) natively
+#   self-carrier --h0-source  -> emits its own embedded H0 Tape source
+#   self-carrier --h0-hash    -> emits live SHA-256 self-attestation of embedded source
+#   self-carrier --h0-info    -> emits embedded source size + SHA-256
+0 aM256 b:a4	1a ?Eb-수	1( Y:ew	\b"usage: self-carrier <N|--h0-source|--h0-hash|--h0-info>\n" .2 ) ?Eb수.2 c\b">+135q\n0 aM64 b:a4\t1a ?Gb63.2 cM1 d재Va0bc ?Bc0.2 e:fib\td fM32 g식fe Y:wr\tVf0g Y:wr\t\\b\"\\n\" :fl\n1-fib b0 c1 @a( \\=bcc+bc ) b" ?:sc_dispatch	Va0bc.0 dM1 e재Va0bd ?Bd0.2 f:fib	e gM32 h식gf Y:wr	Vg0h Y:wr	\b"\n" :fl
+1-fib b0 c1 @a( \=bcc+bc ) b
+2sc_dispatch'ab ?:pb	a\b"--h0-source"( Y:wr	b Y:wr	\b"\n" Y:fl .1 ) ?:pb	a\b"--h0-hash"( cM32 Y:hj	bc dM64 Y:sc_hex	cd Y:wr	d Y:wr	\b"\n" Y:fl .1 ) ?:pb	a\b"--h0-info"( cM32 Y:hj	bc dM64 Y:sc_hex	cd eM32 f식eZb Y:wr	\b"bytes=" Y:wr	Ve0f Y:wr	\b" sha256=" Y:wr	d Y:wr	\b"\n" Y:fl .1 ) 0
+2-sc_hex'a"b c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64
