@@ -136,13 +136,35 @@ set -e
 [ "$rc" -eq 3 ] && [ ! -s "$OUT/bad.out" ] || { echo "OCC conflict check failed (rc=$rc)" >&2; exit 1; }
 echo "  [PASS] examples/proof-patch.h0 -> atomic splice verified + OCC conflict rejected (exit 3)"
 
+st=$(build_bin examples/ffi-struct.h0 ffi-struct)
+st_out=$("$st")
+[ "$st_out" = "cabi layout=24 offsets=[0,4,8,16] cstr=7 ok" ] || { echo "ffi-struct mismatch: $st_out" >&2; exit 1; }
+echo "  [PASS] examples/ffi-struct.h0 -> $st_out"
+
+opt=$(build_bin examples/opt-bench.h0 opt-bench)
+opt_out=$("$opt")
+[ "$opt_out" = "909737201800352797" ] || { echo "opt-bench mismatch: $opt_out" >&2; exit 1; }
+echo "  [PASS] examples/opt-bench.h0 -> checksum=$opt_out"
+
+cg=$(build_bin examples/corpus-gen.h0 corpus-gen)
+"$cg" < "$ROOT/std/c-abi.h0" > "$OUT/corpus.jsonl"
+[ "$(wc -l < "$OUT/corpus.jsonl" | tr -d ' ')" -eq 5 ] || { echo "corpus-gen line count mismatch" >&2; exit 1; }
+grep -q '"kind":"h0_section"' "$OUT/corpus.jsonl" || { echo "corpus-gen JSONL schema mismatch" >&2; exit 1; }
+echo "  [PASS] examples/corpus-gen.h0 -> 5/5 JSONL records"
+
 echo ""
-echo "=== [4/4] Native Compiler Agent Protocol Verification (Modes 23/27/60) ==="
+echo "=== [4/4] Native Compiler Agent Protocol Verification (Modes 23/27/60 + Diagnostic Hints) ==="
 [ "$( (cd "$ROOT" && "$COMPILER" 23) < "$ROOT/examples/sha256.h0" | wc -l | tr -d ' ' )" -eq 4 ]
 [ "$( (cd "$ROOT" && "$COMPILER" 27) < "$ROOT/examples/sha256.h0" | wc -l | tr -d ' ' )" -eq 3 ]
 { printf '1\n'; cat "$ROOT/examples/hello.h0"; } | (cd "$ROOT" && "$COMPILER" 60) > "$OUT/guide.out"
 [ "$(wc -c < "$OUT/guide.out" | tr -d ' ')" -ge 500 ]
-echo "  [PASS] Compiler agent modes 23, 27, 60 verified"
+printf '0 :no_such_fn\n' > "$OUT/bad-hint.h0"
+set +e
+hint_out=$( (cd "$ROOT" && "$COMPILER" 6) < "$OUT/bad-hint.h0" )
+hrc=$?
+set -e
+[ "$hrc" -eq 2 ] && printf '%s\n' "$hint_out" | grep -q '\[hint:' || { echo "diagnostic hint failed: $hint_out" >&2; exit 1; }
+echo "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
 echo ""
 echo "ALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

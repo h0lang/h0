@@ -20,6 +20,8 @@ jobs:
           ./h0 check examples/hello.h0
           ./h0 run examples/hello.h0
           ./h0 index examples/sha256.h0
+          ./h0 coach examples/hello.h0
+          ./h0 corpus std/c-abi.h0 | wc -l
 
   verify-windows:
     name: Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)
@@ -35,3 +37,5 @@ jobs:
           .\h0.cmd check examples\hello.h0
           .\h0.cmd run examples\hello.h0
           .\h0.cmd index examples\sha256.h0
+          .\h0.cmd coach examples\hello.h0
+          .\h0.cmd corpus std\c-abi.h0 > nul

@@ -18,6 +18,8 @@ Usage:
   ./h0 run <file.h0> [-- <args...>]
   ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot]
   ./h0 repair <file.h0> [--target linux|win|rv64] [--patch]
+  ./h0 coach <file.h0> [--target linux|win|rv64]
+  ./h0 corpus [dir] [-o <out.jsonl>]
   ./h0 guide <file.h0> [--target linux|win|rv64]
   ./h0 index <file.h0> [--named]
   ./h0 extract <file.h0> <selector>
@@ -90,6 +92,67 @@ case "$cmd" in
         done
         case "$target" in win) off=0 ;; linux) off=1 ;; rv64) off=2 ;; *) exit 2 ;; esac
         (cd "$ROOT" && "$COMPILER" $((base + off))) < "$src"
+        ;;
+    coach)
+        src=$1; shift
+        target="linux"
+        while [ $# -gt 0 ]; do
+            case "$1" in --target) target=$2; shift 2 ;; *) exit 2 ;; esac
+        done
+        case "$target" in win) cm=5; rm=11 ;; linux) cm=6; rm=12 ;; rv64) cm=7; rm=13 ;; *) exit 2 ;; esac
+        set +e
+        diag=$( (cd "$ROOT" && "$COMPILER" "$cm") < "$src" )
+        rc=$?
+        set -e
+        printf '%s\n' "$diag"
+        if [ "$rc" -eq 0 ]; then exit 0; fi
+        ln_num=$(printf '%s\n' "$diag" | sed -n 's/.*Line \([0-9][0-9]*\), column \([0-9][0-9]*\).*/\1/p' | head -n 1)
+        col_num=$(printf '%s\n' "$diag" | sed -n 's/.*Line \([0-9][0-9]*\), column \([0-9][0-9]*\).*/\2/p' | head -n 1)
+        if [ -n "$ln_num" ]; then
+            line_txt=$(sed -n "${ln_num}p" "$src")
+            printf '  %4s | %s\n' "$ln_num" "$line_txt"
+            if [ -n "$col_num" ] && [ "$col_num" -gt 1 ]; then
+                pad=$(awk -v n="$((col_num - 1))" 'BEGIN{for(i=0;i<n;i++)printf " "}')
+            else
+                pad=""
+            fi
+            printf '       | %s^\n' "$pad"
+        fi
+        set +e
+        rep=$( (cd "$ROOT" && "$COMPILER" "$rm") < "$src" )
+        rrc=$?
+        set -e
+        if [ "$rrc" -eq 0 ]; then
+            echo "--- auto-repair candidate ---"
+            printf '%s\n' "$rep"
+        fi
+        exit "$rc"
+        ;;
+    corpus)
+        out=""; dirs=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                -o|--output) out=$2; shift 2 ;;
+                *) dirs="$dirs $1"; shift ;;
+            esac
+        done
+        if [ -z "$dirs" ]; then dirs="$ROOT/std $ROOT/examples"; fi
+        tmp=$(mktemp)
+        trap 'rm -f "$tmp"' EXIT
+        (cd "$ROOT" && "$COMPILER" 1) < "$ROOT/examples/corpus-gen.h0" > "$tmp"
+        chmod +x "$tmp"
+        emit_all() {
+            for d in $dirs; do
+                if [ -f "$d" ]; then
+                    "$tmp" < "$d"
+                else
+                    for f in "$d"/*.h0; do
+                        if [ -f "$f" ]; then "$tmp" < "$f"; fi
+                    done
+                fi
+            done
+        }
+        if [ -n "$out" ]; then emit_all > "$out"; else emit_all; fi
         ;;
     expand)
         (cd "$ROOT" && "$COMPILER" 3) < "$1"

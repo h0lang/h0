@@ -1,0 +1,11 @@
+>+135
+# Cross-platform C ABI struct marshaling & layout verification (Windows x64 / Linux x64 / RV64).
+# Demonstrates C struct { uint8_t tag; uint32_t id; uint8_t flags; uint64_t val; } -> offsets [0, 4, 8, 16], size 24.
+
+0 a\b"1418" bM16 c:cabi_layout	ab ?Dc24.1 ?D\B4b0	0.2 ?D\B4b4	4.3 ?D\B4b8	8.4 ?D\B4b12	16.5 dM24 Xd\B4b0	7 \Q4d\B4b4	42000 Xd\B4b8	3 \Q8d\B4b12	9876543210 eM32 f:cabi_put_cstr	\b"h0-cabi"e0 ?Df8.6 g:cabi_cstr_len	Ve0	32	0 ?Dg7.7 ?OODBd0	7D\B4d4	42000D\B8d16	9876543210.8 Y:!	\b"cabi layout=24 offsets=[0,4,8,16] cstr=7 ok\n" :fl
+
+2-cabi_align ?!b.a c-b1 &+ac~c
+1-cabi_sz ?Ea1.1 ?Ea2.2 ?Ea4.4 ?Ea8.8 0
+2-cabi_layout'a"b ?<Zb*Za4.수 c0 d1 @Za( f:cabi_sz	-Bae48 ?!f.수 ?Gfd df c:cabi_align	cf \Q4b*e4c +cf ) :cabi_align	cd
+3-cabi_put_cstr'a"b ?O>cZb>+Za1-Zbc.수 @Za( Xb+cdBad ) Xb+cZa0 ++cZa1
+2-cabi_cstr_len'a c=b W<cZa( ?EBac0.-cb +c1 ) 수

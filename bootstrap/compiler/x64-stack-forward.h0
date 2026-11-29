@@ -2,7 +2,7 @@
 4-xsmd'a ?GbZa.0 fBab gTf6 h&f7 i+b1 ?Dg3( ?A!gEh5.0 ?Eh4( ?GiZa.0 ?A!gE&Bai7	5.0 +i1 ) +i\iEg2	4Eg1 ) +ic \i>iZa0-id
 # Limit decoding to the instructions with no address operands that need external relocation.
 2-xsrw'a cBab ?OEc235AGc112Lc127.1 ?Ec233.4 ?ODc15G+b1Za.0 dBa+b1 \iAGd128Ld143	4	0
-2-xsdl'a ?GbZa.0 ?EBab232.\iL+b5Za	5	0 ?L+b8Za( ?E&\B4ab	1073741823	84184392.8 ) c:xsrw	ab ?c( d++b1c ?AEc4EBab15 +d1 .\i>dZa0-db ) p+b\iAGBab64LBab79	1	0 ?GpZa.0 dBap ?Ed15( ?G+p1Za.0 +p1 dBap ?AAEd16Ep+b2EBab73( ?OG+p1ZaD&Ba+p1	63	2.0 .:xsmd	a+p1	0b ) ?OOOOOEd16Ed17Ed18Ed19Ed22Ed23( ?OOODp+b1G+p2ZaD&Ba+p1	63	4DBa+p2	36.0 .:xsmd	a+p1	0b ) ?OOOEd175Ed182Ed183AGd144Ld159.:xsmd	a+p1	0b r:xdl	ab .&r255 ) ?AAEd246<+p1Za!&Ba+p1	56.:xsmd	a+p1	1b ?AEd247<+p1Za( f&TBa+p1	3	7 ?!f.:xsmd	a+p1	4b ?Gf6.:xsmd	a+p1	0b ) ?OOOAGd136Ld141Ed132Ed133Ed209.:xsmd	a+p1	0b ?OOOOEd107Ed128Ed131Ed193Ed198.:xsmd	a+p1	1b ?OOEd105Ed129Ed199.:xsmd	a+p1	4b ?OAAGd1Ld51&T723401728212339210d1AGd56Ld59.:xsmd	a+p1	0b r:xdl	ab &r255
+2-xsdl'a ?GbZa.0 ?EBab232.\iL+b5Za	5	0 ?L+b8Za( ?E&\B4ab	1073741823	84184392.8 ) c:xsrw	ab ?c( d++b1c ?AEc4EBab15 +d1 .\i>dZa0-db ) p+b\iAGBab64LBab79	1	0 ?GpZa.0 dBap ?Ed15( ?G+p1Za.0 +p1 dBap ?AAEd16Ep+b2EBab73( ?OG+p1ZaD&Ba+p1	63	2.0 .:xsmd	a+p1	0b ) ?OOOOOEd16Ed17Ed18Ed19Ed22Ed23( ?OOODp+b1G+p2ZaD&Ba+p1	63	4DBa+p2	36.0 .:xsmd	a+p1	0b ) ?OOOEd175Ed182Ed183AGd144Ld159.:xsmd	a+p1	0b r:xdl	ab .&r255 ) ?AAEd246<+p1Za!&Ba+p1	56.:xsmd	a+p1	1b ?AEd247<+p1Za( f&TBa+p1	3	7 ?!f.:xsmd	a+p1	4b ?Gf6.:xsmd	a+p1	0b ) ?AAEd255<+p1ZaE&Ba+p1	240	192.-+p2b ?OOOAGd136Ld141Ed132Ed133Ed209.:xsmd	a+p1	0b ?OOOOEd107Ed128Ed131Ed193Ed198.:xsmd	a+p1	1b ?OOEd105Ed129Ed199.:xsmd	a+p1	4b ?OAAGd1Ld51&T723401728212339210d1AGd56Ld59.:xsmd	a+p1	0b r:xdl	ab &r255
 4-xstg'a e\iEd1Bab\B4ab f\iEd1	127	2147483647 +c-e\iGef\iEd1	256	4294967296	0
 # Pack an ordinary stack view as a pair of qwords into the internal ABI area.
 # MOVLPS and MOVHPS gather the halves; MOVUPS works for every slot alignment.
@@ -45,7 +45,7 @@
 # A register copy can preserve the cached stack value and its register.
 4-xspf'a e:xsmr	abd ?!e.0 f&Te4	15 ?Ef4.0 gBac hBa+c2 k|&Th3	7S&Tg2	1	3 Dfk
 # Validate a compacted provisional leaf without accepting data operands that use RSP.
-2-xsnf'a dBab ?Ed232.0 ?OEd195:xsrw	ab.1 e0 rb ?AGd64Ld79( ed +r1 dBar ) ?AGd184Ld191.!AEd188!&e1 ?Ed15( +r1 dBar ?Ed11.1 ) +r1 fBar gTf6 h&f7 ?AE&Tf3	7	4!&Te2	1.0 ?Eg3.!AEh4!&e1 ?AAEh4!&e1E&Ba+r1	7	4.0 1
+2-xsnf'a dBab ?Ed232.0 ?OEd195:xsrw	ab.1 e0 rb ?AGd64Ld79( ed +r1 dBar ) ?AGd184Ld191.!AEd188!&e1 ?Ed15( +r1 dBar ?Ed11.1 ) +r1 fBar ?AEd255E&f240	192.!AE&f7	4!&e1 gTf6 h&f7 ?AE&Tf3	7	4!&Te2	1.0 ?Eg3.!AEh4!&e1 ?AAEh4!&e1E&Ba+r1	7	4.0 1
 # Encode the destination and source of a qword register-to-register move.
 3-xsmr'a ?Dc3.0 dBab ?O<d72>d79.0 eBa+b1 fBa+b2 ?O<f192!OEe137Ee139.0 g|&Tf3	7S&Td2	1	3 h|&f7S&d1	3 |256\iEe139|Sg4h|Sh4g
 # Recognize an accumulator overwrite whose source does not use the accumulator.

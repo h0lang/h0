@@ -1,0 +1,15 @@
+# Cross-platform C ABI struct layout & marshaling library (Linux x64, Windows x64, RV64).
+# Computes natural C struct alignment/offsets and marshals u8/u16/u32/u64/f64/cstr fields safely.
+
+2-cabi_align ?!b.a c-b1 &+ac~c
+1-cabi_sz ?Ea1.1 ?Ea2.2 ?Ea4.4 ?Ea8.8 0
+
+# Compute C struct offsets from a descriptor string of '1','2','4','8' (field byte widths).
+# Writes each field's byte offset as u32 LE into mutable buffer b; returns total padded struct size (or Max on error).
+2-cabi_layout'a"b ?<Zb*Za4.수 c0 d1 @Za( f:cabi_sz	-Bae48 ?!f.수 ?Gfd df c:cabi_align	cf \Q4b*e4c +cf ) :cabi_align	cd
+
+# Write NUL-terminated C string from view a into mutable buffer b at offset c; returns next offset or Max.
+3-cabi_put_cstr'a"b ?O>cZb>+Za1-Zbc.수 @Za( Xb+cdBad ) Xb+cZa0 ++cZa1
+
+# Measure C NUL-terminated string length inside view a starting at offset b (returns Max if unterminated).
+2-cabi_cstr_len'a c=b W<cZa( ?EBac0.-cb +c1 ) 수
