@@ -1,0 +1,17 @@
+# Definitions are collected from paragraph prefixes during the block pass.
+2-md_ref_defs'a"b ?!\B8b0.0 c0 W<cZa( dM64 e:md_ref_def	\vacd ?!e ' ?\B8b8( f+\B8d0c g+\B8d8c h+\B8d16c i+\B8d24c j+\B8d32c k+\B8d40c Y:md_ref_add	VafgVahiVajk\B8b0!!\B8d32 ) +ce ) c
+2-md_ref_def'a"b c:md_indent	a ?O>c3GcZa.0 ?DBac91.0 d+c1 e:md_ref_label_end	ad ?OEe수G+e1Za.0 ?DBa+e1	58.0 ?!:md_nonempty	Vade.0 f+e2 g+f:md_html_ws	\vaf ?GgZa.0 h:md_destination	ag ?OEh수Egh.0 i:md_end	ah j+h:md_html_ws	\vah \Q8b32	0 ?A>jh<jZa( k:md_title_end	aj ?Dk수( l:md_end	ak ?E+k:md_lead	Vakll( \Q8b32+j1 \Q8b40-k1 il f+l1 ) ) ) ?!\B8b32( ?D+h:md_lead	Vahii.0 f+i1 ) \Q8b0d \Q8b8e Y:md_dest_state	agbh f
+2-md_ref_label_end'a cb WA<bZaL-bc999( dBab ?Ed93.b ?Ed91.수 ?Ed92( e:md_escape_step	ab +be ` ) +b1 ) 수
+# The first definition wins. Copy all three spans before an item buffer is freed.
+5-md_ref_add'abc ?:md_ref_key_ready	a.:md_ref_insert	abcde fM4096 g:md_ref_key	af ?!g.0 :md_ref_insert	Vf0gbcde
+5-md_ref_insert'abc fZa ?!f.0 g:md_ref_bucket	ad ?:md_ref_chain	ag.0 h\!d24 i\B8h16 j+48+f+ZbZc k\B8h8 ?>j-ki.수 m\!g8 n\!+dij \Q8n0\B8m0 \Q8n16f \Q8n24Zb \Q8n32Zc \Q8n40e Y:md_copy	an48 Y:md_copy	bn+f48 Y:md_copy	cn++fZb48 \Q8m0+di \Q8h16+ij 0
+2-md_ref_find'a ?O!b!Za.0 ?:md_ref_key_ready	a.:md_ref_lookup	ab cM4096 d:md_ref_key	ac ?!d.0 :md_ref_lookup	Vc0db
+2-md_ref_lookup'a :md_ref_chain	a:md_ref_bucket	ab
+2-md_ref_chain'a c\!b8 d\B8c0 Wd( e\!d48 ?EZa\B8e16( f\!+d48Za ?:pb	fa.d ) d\B8e0 ) 0
+# Printable ASCII with no uppercase or spaces already has its canonical spelling.
+1-md_ref_key_ready'a @Za( cBab ?OOLc32>c126L-c65	25.0 ) 1
+2-md_ref_bucket'a c\!b8 d14695981039346656037 @Za( d*^dBae1099511628211 ) +b+24S&d-\B8c0	1	3
+2-md_ref_key'a"b c0 d0 e0 W<cZa( f:md_rune	ac +cTf21 g&f2097151 ?:md_whitespace	g( e!!d ` ) ?e( Xbd32 +d1 e0 ) h:md_fold	g Wh( i:md_put_rune	bd&h2097151 +di hTh21 ) ) d
+# Bucket heads and definition records live in a document-owned arena.
+2-md_refs_open ?>a10000000000000000.0 ?>b6000000000000000000.0 c1 W<cSa1 cSc1 d+24Sc3 e++d*a48*b3 ?<ed.0 f:m0	e ?!f.0 g\!f24 \Q8g0c \Q8g8e \Q8g16d f
+1-md_refs_drop ?!a.0 b\!a16 :m1	a\B8b8

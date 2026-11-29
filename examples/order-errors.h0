@@ -1,0 +1,9 @@
+>+1
+# Read whole 40-byte records and flush the corresponding 24-byte results in batches.
+0 aM65520 bM39312 W1( c:rd	a ?!c.0 ?%c40.1 d/c40 Y:orders	Va0cbd e*d24 ?D:wr	Vb0e	e.1 ) 0
+3-orders'a"b @c( e:submit	a*d40 Y:response	b*d24e ) 0
+# Err carries the byte offset above the low byte, which holds the error kind.
+2-submit'a; ?D\B8ab1263484752.F1 ?>\B8a+b8	3.F2050 :authorize	\B8a+b16\B8a+b24\B8a+b32
+3-authorize; ?!a.F4099 d:charge	abc ;d Ie
+3-charge; ?\*ab.F6148 d*ab ?>dc.F8197 Id
+3-response"a[c Cc	4	3 \Q8ab0 \Q8a+b8	0 \Q8a+b16d .0 \Q8ab&d255 \Q8a+b8Td8 \Q8a+b16	0 0

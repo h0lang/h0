@@ -1,0 +1,15 @@
+# Cursor fields are descriptor byte index, bytes consumed, and last chunk address.
+# The original file is read in bounded chunks directly into trailing scratch.
+3-ed_cursor'a"b d0 e\!\B8a8\B8a24 fZe W<df( g\B8e+d8 ?<cg ' -cg +d16 ) \Q8b0d \Q8b8c 0
+
+3-ed_next'a d\!b65560 e\B8d0 f\B8d8 ?Ge\B8a24.0 g\!+\B8a8e16 h\B8g0 i-\B8g8f j\i<icic k&h9223372036854775808 l+&h9223372036854775807f ?!k( ?>j65536 j65536 m:옮	\B8a72l0 ?Dml.수 l+b24 n\!lj o:f0	\B8a72n ?Doj.수 ) \Q8d16l ?Eij( \Q8d0+e16 \Q8d8	0 .j ) \Q8d8+fj j
+
+5-ed_write'a"c f\!b24 Y:ed_cursor	afd We( g:ed_next	abe ?O!gEg수.1 h\!\B8f16g i:iw	ch ?Dig.1 -eg ) 0
+
+# The prefix table allows matches to span both pieces and file-read buffers.
+2-ed_prefix'a"b ?!Za.0 \Q4b0	0 c0 d1 W<dZa( eBad WAcDeBac c\B4bS-c1	2 +cEeBac \Q4bSd2c +d1 ) 0
+4-ed_scan'abc"d e\B8d0 f0 W<fZa( ?!e( f:ed_find_byte	afBb0 ?EfZa ' ) gBaf WAeDgBbe e\B4cS-e1	2 +eEgBbe +f1 ?EeZb.f ) \Q8d0e 0
+3-ed_find_byte'a d*c72340172838076673 WG-Zab8( e^\B8abd f&&-e72340172838076673~e9259542123273814144 ?f.+bT빈f3 +b8 ) WA<bZaDBabc +b1 b
+
+5-ed_find'ab"e ?!Zb( \Q8e1d .0 ) ?>Zb-\B8a0d( \Q8e1	수 .0 ) fSZb2 g:m0	f ?!g.1 h\!gf Y:ed_prefix	bh i:ed_find_stream	abcdhe Y:m1	gf i
+6-ed_find_stream'abe"f g\!c24 Y:ed_cursor	agd hM8 i-\B8a0d j0 W<ji( k:ed_next	ac-ij ?O!kEk수.1 l\!\B8g16k m:ed_scan	lbeh ?m( \Q8f1-++djmZb .0 ) +jk ) \Q8f1	수 0

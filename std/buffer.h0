@@ -1,15 +1,23 @@
 2l0"a ?O<Za16>b-Za16.수 c:y1	a+b16 ?Ec수.수 \Q8ac0 \Q8a+c8	35708629 c
-3l1'c"a d:l6	ab ?Ed수.수 e\B8ab fZc ?!f.b ?>f-Zae.수 g+ef ?>g-d16	7 h-d16 i\iLhTZa1*2h0 ?<ig ig j:y4	ab+i16 ?AEj수Dig j:y4	ab+g16 ?Ej수.수 bj Y:l7	ac++b16e \Q8abg b
+3l1'c"a d:l6	ab ?Ed수.수 e\B8ab fZc ?!f.b ?>f-Zae.수 g+ef ?>g-d16	3 h:lGrow	abg-d16 ?Eh수.수 bh Ka++b16e	1 Kif	1 ]jc \Q8abg b
 3l2"a d:l6	ab ?OEd수>c\B8ab.수 \Q8abc 0
 2l3'a c:l6	ab ?Ec수.수 \B8ab
 2l4"a c:l6	ab ?Ec수.수 :y2	ab
 2l5'a c:l6	ab ?Ec수.수 -c16
 2-l6'a c:y3	ab ?OEc수<c16.수 ?OD\B8a+b8	35708629>\B8ab-c16.수 c
-3-l7'b"a dZb Kac Kfd]gb 0
 4lv"ab ?OOO<Zb16\B8b0!c>d/Zac.수 e:l0	a*cd ?Ee수.수 \Q8b0e \Q8b8c 0
-3lp'c"ab ?O<Zb16DZc\B8b8.수 :la	abc
+# When capacity suffices, append without resizing or rewriting the vector descriptor.
+3lp'c"ab ?OO<Zb16!ZcDZc\B8b8.수 d\B8b0 e:l6	ad ?Ee수.수 f\B8ad ?LZc--e16f( Ka++d16f KhZc ]ic \Q8ad+fZc .0 ) g:l1	adc ?Eg수.수 \Q8b0g 0
 3la'c"ab ?<Zb16.수 d\B8b8 ?O!d%Zcd.수 e:l1	a\B8b0c ?Ee수.수 \Q8b0e 0
 3li'ab d:ln	ab ?OEd수Gcd.수 ++\B8b0	16*c\B8b8
 2ln'ab ?<Zb16.수 c\B8b8 ?!c.수 d:l3	a\B8b0 ?OEd수%dc.수 /dc
 3lt'b"a d:ln	ab ?OEd수>cd.수 :l2	a\B8b0*c\B8b8
 2ld"ab ?<Zb16.수 c\B8b0 ?!c.0 d:l4	ac ?d.수 \Q8b0	0 \Q8b8	0 0
+
+# Reserve c additional elements and return the byte offset where the caller writes
+# them. The logical length stays unchanged. A later commit publishes the written prefix.
+3lReserve"ab ?<Zb16.수 d\B8b8 e\B8b0 f:l6	ae ?O!dEf수.수 g\B8ae ?O%gd>c/-Zagd.수 h+g*cd i-f16 ?>hi( j:lGrow	aehi ?Ej수.수 ej \Q8b0e ) ++e16g
+# Commit only a prefix initialized by the caller. Reject requests beyond spare capacity.
+3lCommit'b"a ?<Zb16.수 d\B8b8 e\B8b0 f:l6	ae ?O!dEf수.수 g\B8ae ?O%gd>c/--f16gd.수 \Q8ae+g*cd 0
+# Try doubling capacity first. If that does not fit, request exactly the required bytes.
+4-lGrow"a e\iLdTZa1*2d0 ?<ec ec f:y4	ab+e16 ?AEf수Dec f:y4	ab+c16 f

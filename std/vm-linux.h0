@@ -1,3 +1,9 @@
 3+_h0_host_map
 1-m0 ?!a.0 :_h0_host_map	0a0
 2-m1 ?O!a!b.0 :_h0_host_map	1ab
+# Resize a mapping from m0. Lengths are rounded up to x64 Linux pages.
+# Success replaces the old address. Zero leaves the old mapping live.
+3memory_resize_linux ?OOOO!a&a4095!b!c>b17592186040320.0 ?>c17592186040320.0 dT+b4095	12 eT+c4095	12 ?Ede.a :_h0_host_map	2a|dSe32
+
+# Map a regular file from byte zero with private copy-on-write pages. Zero means failure.
+2file_map_private_linux ?O>a2147483647!b.0 :_h0_host_map	3ab

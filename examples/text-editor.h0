@@ -1,0 +1,18 @@
+>+134gq
+# Append std/editor-pieces.h0 and std/editor-stream.h0 before building.
+0 aM4096 b:a4	1a cM1 d:a4	2c ?OO!b>b4096Dd-수	1.:ed_usage e:ed_run	Va0b ?e.:ed_error 0
+0-ed_usage Y:ew	\b"usage: text-editor ORIGINAL_FILE\n" 2
+0-ed_error Y:ew	\b"text-editor: invalid stream or I/O failure\n" 1
+
+1-ed_run'a b:결	a0 ?Eb수.1 c:옮	b0	2 ?Ec수( Y:디	b .1 ) d:ed_session	bc e:디	b Ode
+2-ed_session cM88 d:ed_open	cb ?d( Y:ed_close	c .1 ) \Q8c72a e:m0	65560 ?!e( Y:ed_close	c .1 ) fM65552 gM65544 h:ed_loop	cfge ?!h h:if	g Y:m1	e65560 Y:ed_close	c !!h
+
+4-ed_loop"abc eM1 W1( f:ir	be ?!f.0 ?Df1.1 gBe0 ?>g7.1 h:ed_dispatch	abcdg ?h.1 ) 0
+5-ed_dispatch"abc ?!e.:ed_reply	c\B8a0 ?Ee7( f\B8a0 g:ed_reply	cf ?g.1 .:ed_write	adc0f ) ?OEe3Ee4( f:ed_history	aEe4 ?Ef수.1 .:ed_status	cf ) :ed_request	abcde
+2-ed_status"a cM1 Xc0b d:iw	ac Dd1
+2-ed_reply"a cM9 \Q8c1b d:iw	ac Dd9
+
+5-ed_request"abc fM12 g:ir	bf ?Dg12.1 h\B8f0 i\B4f8 j\B8a0 ?OEe1Ee6.:ed_payload	abcdehi ?O>hj>i-jh.:ed_status	c1 ?Ee2( ?!i.:ed_status	c1 k:ed_change	ahi\b"" ?k.1 .:ed_status	c0 ) k:ed_status	c0 ?k.1 :ed_write	adchi
+
+7-ed_payload"abc h0 ?g( h:m0	g ?!h.1 ) i\!hg j:ir	bi ?Djg( ?h Y:m1	hg .1 ) k:ed_payload_result	aicdef ?h Y:m1	hg k
+6-ed_payload_result'b"ac g\B8a0 ?>fg.:ed_status	c1 ?Ee1( ?O!Zb>Zb-수g.:ed_status	c1 j:ed_change	af0b ?j.1 .:ed_status	c0 ) hM9 i:ed_find	abdfh ?i.1 j:iw	ch Dj9

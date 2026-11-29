@@ -1,0 +1,34 @@
+# Editor state is eleven u64s. Offsets 8 and 32 store base and byte capacity.
+# The piece table starts at 8, with the occupied byte count at 24.
+# Offsets 48 and 56 count the applied history and its available prefix in bytes.
+# Offset 64 holds the current slab, 72 the input file, and 80 the slab cursor.
+# A piece stores a source offset and length. The high bit denotes added bytes.
+
+2-ed_open"a \Q8a0b ?!b.0 c:ed_reserve	a8	16 ?c.1 d\!\B8a8	16 \Q8d8b \Q8a24	16 0
+
+3-ed_reserve"a d\B8a+b8 ?Lcd.0 e\i<d256	256d W<ec( ?>e4611686018427387903.1 eSe1 ) f:m0	e ?!f.1 g\B8ab ?d( h\!gd i\!fe Y:b2	hi Y:m1	gd ) \Q8abf \Q8a+b8e 0
+
+# History payloads share slabs. A checkpoint consists of the slab and byte
+# cursor. Removed descriptor arrays record their exact length before the bytes.
+2-ed_alloc"a ?>b9223372036854775760.0 c&+b15~7 d\B8a64 e\B8a80 f0 ?d( g\!d16 f-\B8g8e ) ?>cf( d:ed_slab	ac ?!d.0 e16 ) g\!+de8 \Q8g0b \Q8a80+ec ++de8
+2-ed_slab"a c+b16 ?<c65536 c65536 d:m0	c ?!d.0 e\!d16 \Q8e0\B8a64 \Q8e8c \Q8a64d \Q8a80	16 d
+1-ed_alloc_size ?!a.0 b\!-a8	8 \B8b0
+
+1-ed_close"a b\B8a8 c\B8a16 ?c Y:m1	bc b\B8a32 c\B8a40 ?c Y:m1	bc :ed_free_until	a0	0
+3-ed_free_until"a d\B8a64 WDdb( e\!d16 f\B8e0 g\B8e8 Y:m1	dg df ) \Q8a64b \Q8a80c 0
+
+# Split the piece containing the position and return the byte index of the suffix.
+3-ed_split"a d\B8a24 e\!\B8a8\B8a16 fc W<fd( ?!b.f g\B8e+f8 ?<bg( h\B8ef ,e+f16d+f32 \Q8e+f8b \Q8e+f16+hb \Q8e+f24-gb \Q8a24+d16 .+f16 ) -bg +f16 ) d
+
+# Removed descriptors may be retained for undo. Complete allocation before
+# changing the logical contents. An allocation failure leaves equivalent splits.
+6-ed_splice'd"a g:ed_reserve	a8++\B8a24Zd32 ?g.수 h:ed_split	ab0 ih ?c i:ed_split	ach j\B8a24 k\!\B8a8\B8a16 l0 ?Af<hi( l:ed_alloc	a-ih ?!l.수 m\!l-ih Y:b2	Vkhim ) ,kij+hZd Kkh	1 Y:b2	dn \Q8a24+-j-ihZd \Q8a0+-\B8a0ce l
+
+# Each history record has position, removed and inserted lengths, the two
+# payload pointers, and the slab checkpoint after the edit committed.
+4-ed_change'd"a Y:ed_prune	a e\B8a48 f:ed_reserve	a32+e56 ?f.1 gM16 h0 iZd ?i( h:ed_alloc	ai ?!h.1 j\!hi Y:b2	dj \Q8g0|h9223372036854775808 \Q8g8i ) j:ed_splice	abcVg0S!!i4i1 ?Ej수.1 k\!+\B8a32e56 \Q8k0b \Q8k8c \Q8k16i \Q8k24h \Q8k32j \Q8k40\B8a64 \Q8k48\B8a80 \Q8a48+e56 \Q8a56+e56 0
+
+# The applied prefix cannot reference bytes allocated by a later redo record.
+1-ed_prune"a b\B8a48 ?Eb\B8a56.0 c0 d0 ?b( e\!+\B8a32-b56	56 c\B8e40 d\B8e48 ) Y:ed_free_until	acd \Q8a56b 0
+
+2-ed_history"a c\B8a48 ?AbEc\B8a56.1 ?A!b!c.1 d\!+\B8a32\ibc-c56	56 e\B8d0 f\B8d8 g\B8d16 h\B8d32 i:ed_alloc_size	h j\!hi kM16 ?b( \Q8k0|\B8d24	9223372036854775808 \Q8k8g l:ed_splice	aefVk0S!!g4g0 ?El수.수 \Q8a48+c56 .0 ) l:ed_splice	aegjf0 ?El수.수 \Q8a48-c56 0

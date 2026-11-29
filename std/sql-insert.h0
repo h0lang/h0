@@ -1,0 +1,22 @@
+# Stage all values before growing the table. A failed VALUES list restores
+# both the occupied row count and the database slab checkpoint.
+3-sql_insert'ab"c ?!:sql_word	ab24\b"into".2 ?D\B8b48	1.2 d\B8b56 e\B8b64 f:sql_table	cVad+de ?!f.2 g\!f64 h\B8g24 i+8S\i>h/Zb24h/Zb24	3 j*h24 k+ij l:m0	k ?!l.수 m\!li n\!+lij o:sql_insert_rows	abcfmn Y:m1	lk o
+6-sql_insert_rows'ab"cef g:sql_map	ab72de ?Eg수.2 ?!:sql_word	abg\b"values".2 h\!d64 i\!d+64*\B8h24	24 j\B8i48 k\B8c8 l\B8c16 m:sql_insert_many	abcdef+g24 ?m( \Q8i48j Y:sql_rewind	ckl ) m
+7-sql_insert_many'abe"cf h\!d64 i\!d+64*\B8h24	24 W1( j:sql_values	abgfe ?Ej수.2 k:sql_write_row	acif ?k.수 ?D\B8bj44( k:sql_end	bj .\ik0	2 ) g+j24 ) 2
+
+# Mapping entries hold destination column ordinals. A bare list is implicit.
+5-sql_map'ab"e f\!d64 g0 h\B8f24 ?D\B8bc40( \Q8e0h @h( \Q8e+8Si3i ) .c ) +c24 W1( ?OGgT-Ze8	3D\B8bc1.수 i\B8b+c8 j\B8b+c16 k:sql_column	Vai+ijd ?Ek수.수 l:sql_mapped	Ve8+8Sg3k \Q8e+8Sg3\il수k +g1 +c24 i\B8bc ?Ei41( \Q8e0g .+c24 ) ?Di44.수 +c24 ) 수
+2-sql_mapped'a @TZa3( ?E\B8aSc3b.1 ) 0
+
+5-sql_values'abe"d ?D\B8bc40.수 f0 g\B8e0 h+c24 W<fZd( \Q8df	0 +f8 ) f0 W<fg( i\B8e+8Sf3 j0 ?Ei수( kM24 j:sql_literal	abhk ) ?Di수( i*i24 Kdi	1 j:sql_literal	abhl ) ?Ej수.수 hj +f1 ?<fg( ?D\B8bh44.수 +h24 ) ) ?D\B8bh41.수 +h24
+
+4-sql_literal'ab"d ec f0 g\B8be ?OEg43Eg45( f+1Eg45 +e24 g\B8be ) h\B8b+e8 i\B8b+e16 ?Eg1( ?f.수 j:sql_word	abe\b"null" ?!j.수 \Q8d0	0 .+e24 ) ?Eg3( ?f.수 \Q8d0	3 \Q8d8+h1 \Q8d16-i2 .+e24 ) ?!OEg2Eg4.수 jVah+hi k:sql_numeric	jfgd ?k.수 +e24
+4-sql_numeric'a"d ?Ec2( eM1 f:np	ae ?A!Be0Lf+9223372036854775807Eb2( \Q8d0	1 \Q8d8\iEb2-0ff .0 ) ) eM8 f:n7	ae ?!f.1 g\B8e0 ?Eb2 g^g9223372036854775808 \Q8d0	2 \Q8d8g 0
+
+4-sql_write_row'a"bcd e0 W<eZd( f0 Kde	1 f:sql_cell	abh\B8c+e80 ?f.1 +e24 ) f\B8c48 g+fZd ?<gf.1 h:sql_row_space	cg ?h.1 i\!+\B8c32fZd Y:b2	di \Q8c48g 0
+4-sql_cell'a"bc e\B8c0 ?Ee3( f\B8c8 g\B8c16 .:sql_text	Vaf+fgbc ) ?AAEe2Ed2E\B8c8	9223372036854775808 \Q8c8	0 ?AEe2Ed1.:sql_real_integer	c\B8c8 ?AEe1Ed3( fM21 g:sql_int_text	f\B8c8 \Q8c0	3 .:sql_text	Vf0gbc ) ?AEe1Ed2( \Q8c0	2 f:sql_int_real	\B8c8 \Q8c8f ) 0
+3-sql_text'a"bc ?!Za( \Q8c8	0 .0 ) d:sql_alloc	bZa ?!d.1 e\!dZa f0 g0 W<fZa( hBaf Xegh +f1 ?Eh39 +f1 +g1 ) \Q8c8d \Q8c16g 0
+
+# INTEGER/NUMERIC affinity preserves a real unless it has an exact i64 value.
+2-sql_real_integer"a c&Tb52	2047 d&b9223372036854775807 ?d( ?O<c1023>c1085.0 e-c1023 f|&d4503599627370495	4503599627370496 ?<e52( g-52e ?&f-S1g1.0 fTfg ) ?Ge52 fSf-e52 d\iTb63-0ff ) \Q8a0	1 \Q8a8d 0
+2-sql_int_text"a cTb63 d\ic-0bb e0 ?c Xa0	45 Kac	1 e:fn	gd +ce

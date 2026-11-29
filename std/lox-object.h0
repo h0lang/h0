@@ -1,0 +1,14 @@
+# Classes (5) and instances (6) hold parent-or-class and member-list references.
+# Bound methods (7) hold receiver and function. Member entries (8) hold value,
+# next entry and the AST name; all actual object edges are tagged heap references.
+3-lox_object_pair"a :lox_heap_new	ab2c
+
+4-lox_map_find'abc Wd( e\!+d48	40 f\B8e32 g*-f1	48 h\B8c+g8 i\B8c+g16 ?:lox_word	bVah+hi.d d\B8e24 ) 0
+
+7-lox_map_store'ab"c h*-e1	48 i\B8b+h8 j\B8b+h16 k\!+d48	32 l:lox_map_find	aVai+ijb\B8k24 ?!l( l:lox_object_pair	c8	8 ?!l.0 m\!+l48	40 \Q8m32e \Q8m16	3 \Q8m24\B8k24 ?!\B8k24 \Q8m16	0 \Q8k16	3 \Q8k24l ) m\!+l48	16 \Q8m0f \Q8m8g 1
+
+4-lox_method'abc Wd( e\!+d48	32 f:lox_map_find	abc\B8e24 ?f( g\!+f56	8 .\B8g0 ) d\B8e8 ) 0
+
+3-lox_new_bound"a d:lox_object_pair	a7	0 ?!d.0 e\!+d48	32 \Q8e0	3 \Q8e8b \Q8e16	3 \Q8e24c d
+
+2-lox_object_type ?!a.0 c\!a48 E\B8c16b

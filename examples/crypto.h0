@@ -1,0 +1,10 @@
+>+13g
+0 aM16 W1( b:rd	a ?!b.0 ?Db16.1 b:crypto_frame	\B8a0\B8a8 ?b.1 ) 0
+2-crypto_frame ?>a1.1 ?>b2305843009213693951.1 c+b\ia48	0 d:m0	+c1 ?!d.1 e\!dc f:rd	e ?Dfc( Y:m1	d+c1 .1 ) ?a	1	1 f:cipher	e f:hash	e Y:m1	d+c1 f
+1-hash'a bM32 c:hj	ab ?Dc32.1 D:wr	b	32
+1-cipher"a b:chacha_xor	a ?b.1 D:wr	\va48-Za48
+1-chacha_xor"a b-Za48 c\B4a44 ?>T+b63	6-4294967296c.1 dM64 \Q8d0\s"expand 3" \Q8d8\s"2-byte k" Kd16	1 Kf32	1 ]gVa0	32 Kd52	1 ]fVa32	44 \Q4d48c eM64 f48 W<fZa( ]ed @10( Y:quarter_pair	e0	0 Y:quarter_pair	e8	0 Y:quarter_pair	e0	1 Y:quarter_pair	e8	1 ) g\i<-Zaf64-Zaf64 Y:chacha_mix	edafg +fg +c1 \Q4d48c ) 0
+# Pack two independent quarter rounds in each word. Diagonal rows wrap at the end of each group of four words.
+3-quarter_pair"a d\B8ab e++b16Sc2 f+32^bSc3 g++b48-0Sc2 h\B8ae ?AEc1Eb8 h|\B4a28S\B4a16	32 i\B8af j\B8ag ?AEc1!b j|\B4a60S\B4a48	32 d^+&d9223372034707292159&h9223372034707292159&^dh9223372039002259456 j^jd j|&Sj16	18446462603027742720&Tj16	281470681808895 i^+&i9223372034707292159&j9223372034707292159&^ij9223372039002259456 h^hi h|&Sh12	18446726485818470400&Th20	17587891081215 d^+&d9223372034707292159&h9223372034707292159&^dh9223372039002259456 j^jd j|&Sj8	18446742978492890880&Tj24	1095216660735 i^+&i9223372034707292159&j9223372034707292159&^ij9223372039002259456 h^hi h|&Sh7	18446743528248704896&Th25	545460846719 \Q8abd ?AEc1Eb8	2	1 \Q4a28h \Q4a16Th32 \Q8aeh \Q8afi ?AEc1!b	2	1 \Q4a60j \Q4a48Tj32 \Q8agj 0
+# Add two words at once without allowing a carry from one 32-bit lane into the next.
+5-chacha_mix'ab"c f0 WG-ef8( g+df h\B8af i\B8bf j^+&h9223372034707292159&i9223372034707292159&^hi9223372039002259456 \Q8cg^j\B8cg +f8 ) ?G-ef4( g+df h+\B4af\B4bf \Q4cg^h\B4cg +f4 ) ?<fe( g+\B4af\B4bf h0 W<fe( i+df Xci^BciTgSh3 +h1 +f1 ) ) 0

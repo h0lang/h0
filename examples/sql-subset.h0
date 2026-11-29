@@ -1,0 +1,10 @@
+>+135g
+# Append std/sql-lexer.h0, std/sql-storage.h0, std/sql-insert.h0 and
+# std/sql-select.h0, std/sql-expr.h0, std/sql-eval.h0 and std/sql-query.h0.
+0 aM104 bM65552 cM65544 d:sql_loop	abc ?!d d:if	c Y:sql_close	a !!d
+3-sql_loop"abc dM4 W1( e:ir	bd ?!e.0 ?De4.1 f\B4d0 g:sql_frame	abcf ?g.1 ) 0
+4-sql_frame"abc ?!d.:sql_status	c2 e:sql_workspace	a24d ?!e.1 f\!ed g:ir	bf ?Dgd.1 :sql_execute	fac
+3-sql_execute'a"bc d*+Za1	24 e:sql_workspace	b40d ?!e.1 f\!ed g:sql_tokens	af h0 ?Eg수 h:sql_status	c2 ?Dg수 h:sql_dispatch	aVf0+g24bc h
+4-sql_dispatch'ab"cd ?:sql_word	ab0\b"select"( e:sql_select	abcd ?Ee2.:sql_status	d2 .!!e ) e2 ?:sql_word	ab0\b"create" e:sql_create	abc ?:sql_word	ab0\b"insert" e:sql_insert	abc ?Ee수.1 :sql_status	de
+2-sql_status"a cM1 Xc0b d:iw	ac Dd1
+2-sql_send'a"b c:iw	ba DcZa

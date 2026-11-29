@@ -1,0 +1,14 @@
+>+15
+0 aM65536 bM65544 cM384 W1( d:rd	a ?!d.:if	b ?%d32.1 e:items	Va0dbc ?e.1 ) 0
+3-items'a"bc @TZa5( eSd5 f:item	Vae+e32c g:iw	bVc0f ?Dgf.1 ) 0
+2-item'a"b c:span	\b"item=["b0 c:int_field	bc\B8a0\B8a16 c:span	\b"] | value=["bc d\B8a24 c:float_field	bc\B8a8Td8&d255 :span	\b"]\n"bc
+3-span'a"b Kbc	1 KeZa	1 ]fa +cZa
+4-int_field"a eTc63 fM20 g:fn	f\ie-0cc h+eg i\i>dh-dh0 ?e( Xab45 +b1 ) @i Xa+bj48 :span	Vf0ga+bi
+5-float_field"a fM336 g:float_digits	fce h\i>ge	g	+e1 i+1+h!!e j\i>di-di0 @j Xa+bk32 +bj Xab+43*2Tc63 +b1 k-he l-hg @h( ?AeEmk( Xab46 +b1 ) Xab\i<ml	48Bf-ml +b1 ) b
+# Scaling by 10^precision is exact as mantissa * 5^precision followed by a binary shift.
+3-float_digits"a d&Tb52	2047 e|&b4503599627370495\id4503599627370496	0 f1 @c f*f5 g*ef h\*ef i+\idd1c ?<i1075( jM16 Y:round_pair	jgh-1075i .:wide_digits	a\B8j0\B8j8	0 ) :wide_digits	agh-i1075
+# Shift the two-word product right, then round halfway cases to an even quotient.
+4-round_pair"a e0 f0 g0 h0 ?<d128( ?<d64( e|TbdSc-64d fTcd i-d1 g&Tbi1 h!!&b-S1i1 ) ?Ed64( ec gTb63 h!!&b9223372036854775807 ) ?>d64( i-d64 eTci j-i1 g&Tcj1 h!!|b&c-S1j1 ) ) ?AgOh&e1( +e1 +f!e ) \Q8a0e \Q8a8f 0
+# Large integers use base-10^9 limbs. A 34-bit power of two times a limb plus carry fits in u64.
+4-wide_digits"a ?AA!c<d64LbT수d.:fn	aSbd eM304 f:limb_step	e0	4294967296Tc32 f:limb_step	ef4294967296&c4294967295 f:limb_step	ef4294967296Tb32 f:limb_step	ef4294967296&b4294967295 W>d34( f:limb_step	ef17179869184	0 -d34 ) ?d f:limb_step	efS1d0 ?!f.:fn	a0 g:fn	a\B8eS-f1	3 hM20 W>f1( -f1 i:fn	h\B8eS-f1	3 j-9i @j Xa+gk48 g:span	Vh0ia+gj ) g
+4-limb_step"a @b( f+*\B8aSe3cd d/f1000000000 \Q8aSe3-f*d1000000000 ) Wd( e/d1000000000 \Q8aSb3-d*e1000000000 de +b1 ) b

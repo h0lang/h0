@@ -1,0 +1,21 @@
+# Worktree metadata and bare repositories share the object and ref readers.
+2git_revision_directory'a"b cM4096 d:git_repo_path	a\b".git"c ?Ed수.수 e:file_path_kind	Vc0d ?OEe1Ee2.:git_repo_dir	ab d:git_repo_path	a\b"HEAD"c ?Ed수.수 ?D:file_path_kind	Vc0d	1.수 :b2	ab
+2-git_ref_hex'a"b ?!OEZa40EZa64.0 c:b6	ab1 \iEc수	0c
+1-git_ref_valid'a ?!:git_index_path	a.0 @Za( cBab ?OOOEc92Ec58Lc32Ec127.0 ) 1
+4git_ref_resolve'abc"d e:git_ref_hex	cd ?e.e ?!:git_ref_valid	c.0 ?:git_glob_equal	c\b"@".:git_ref_name	ab\b"HEAD"d0 ?:git_glob_equal	c\b"HEAD".:git_ref_name	abcd0 ?:pb	c\b"refs/".:git_ref_name	abcd0 e:git_ref_namespace	abc\b"refs"d ?e.e e:git_ref_namespace	abc\b"refs/tags"d ?e.e e:git_ref_namespace	abc\b"refs/heads"d ?e.e :git_ref_namespace	abc\b"refs/remotes"d
+5-git_ref_namespace'abcd"e fM4096 g:git_repo_path	dcf ?Eg수.0 :git_ref_name	abVf0ge0
+5-git_ref_name'abc"d ?>e16.수 fM4096 g:git_repo_path	acf ?Eg수.0 h:git_repo_read	Vf0g ?A!h:git_index_compare	ab( g:git_repo_path	bcf ?Eg수.0 h:git_repo_read	Vf0g ) ?Eh수.수 ?!h.:git_ref_packed	bcd i\!h24 j\!+h24\B8i0 k:git_ref_value	abjde Y:git_repo_free	h k
+5-git_ref_value'abc"d f0 WA<fZcDBcf10 +f1 ?AfEBc-f1	13 -f1 ?:pb	Vc0f\b"ref: "( ?Lf5.0 ?!:git_ref_valid	Vc5f.0 .:git_ref_name	abVc5fd+e1 ) :git_ref_hex	Vc0fd
+3-git_ref_packed'ab"c dM4096 e:git_repo_path	a\b"packed-refs"d ?Ee수.0 f:git_repo_read	Vd0e ?O!fEf수.f g\!f24 h\!+f24\B8g0 i:git_ref_packed_value	hbc Y:git_repo_free	f i
+3-git_ref_packed_value'ab"c d0 W<dZa( ed WA<eZaDBae10 +e1 fe ?A>fdEBa-f1	13 -f1 ?>-fdZb( g--fd+Zb1 ?AAOEg40Eg64EBa+dg32!:git_index_compare	Va++dg1fb.:git_ref_hex	Vad+dgc ) d+e1 ) 0
+
+# Resolve a full object ID, ref, tree peel, or rev:path. The first 32 output
+# bytes hold the object ID and the last word stores its width.
+5git_revision_object'abcd"e f:store_open	c ?!f.수 g\!f+Zc16 h:git_rev_object	abgde Y:store_drop	g h
+5-git_rev_object'abcd"e ?<Ze40.수 f0 WA<fZdDBdf58 +f1 g<fZd h0 ?AA!gGf7!:git_index_compare	Vd-f7f\b"^{tree}"( -f7 h1 ) i:git_ref_resolve	abVd0fe ?O!iEi수.수 \Q8e32i j:store_read	cVe0i ?O!jEj수.수 ?!Ohg.j k:git_revision_tree	ceij ?Ek수.수 ?!g.k :git_revision_path	c\vd+f1ike
+4-git_revision_tree'a"b :git_rev_peel	abcd2
+5git_revision_peel'a"b f:store_open	a ?!f( Y:git_object_drop	d .수 ) g\!f+Za16 h:git_rev_peel	gbcde Y:store_drop	g h
+5-git_rev_peel'a"b f0 W1( g\!d32 h\B8g24 ?Ehe.d ?O>f16!OEh4AEh1Ee2( Y:git_object_drop	d .수 ) i\!+d\B8g8\B8g16 j:git_revision_peeled_id	ibhc ?j( Y:git_object_drop	d .수 ) k:store_read	aVb0c Y:git_object_drop	d ?O!kEk수.수 dk +f1 ) 수
+4-git_revision_peeled_id'a"b ?Ec1( ?!:pb	a\b"tree ".1 ) ?Ec4( ?!:pb	a\b"object ".1 ) e\iEc1	5	7 f+eSd1 ?GfZa.1 ?DBaf10.1 g:git_ref_hex	Vaefb Dgd
+5-git_revision_path'ab"e f0 W<fZb( hf WA<hZbDBbh47 +h1 i\!d32 ?OEfhD\B8i24	2( Y:git_object_drop	d .수 ) j\!+d\B8i8\B8i16 k:git_revision_child	jVbfhce Y:git_object_drop	d ?!k.수 d:store_read	aVe0c ?O!dEd수.수 ?EhZb.d f+h1 ) Y:git_object_drop	d 수
+4-git_revision_child'ab"d e0 W<eZa( fe WA<fZaDBaf32 +f1 ?GfZa.0 g+f1 hg WA<hZaBah +h1 i+h1 ?>+icZa.0 ?!:git_index_compare	Vaghb( Y:b2	Vai+icd .1 ) e+ic ) 0

@@ -1,0 +1,36 @@
+>+1345glq
+# Bundle std/lox-{lexer,expression,syntax,context,locals,heap,value,object,bytecode,vm}.h0.
+# Bytecode lowering covers scalar expressions, variables, control flow, functions, closures and classes.
+0 aM4096 b:a4	1a ?OEb수Eb-수	1.64 c:a4	2a ?Dc-수	1.64 b:a4	1a c:결Va0b0 ?Ec수.74 dM262145 e:lox_read_file	cd Y:디	c ?>e262144.74 :lox_script	Vd0e
+
+2-lox_read_file"b c0 W<cZb( d0 Kbc	1 d:닷af ?>d-Zbc.수 ?!d.c +cd ) 수
+
+1-lox_script'a b+96*Za48 c:m0	b ?!c.74 d\!cb e:lox_script_parse	ad Y:m1	cb e
+2-lox_script_parse'a"b cM64 d:lox_program	acb ?!d( Y:lox_bad_syntax	ac Y:lox_recover_syntax	acb .65 ) eM524288 f:lox_check_context	abed ?!f.:lox_recover_context	abed g:lox_binding_capacity	b\B8c48 h:m0	g ?!h.74 i\!hg \Q8i0g \Q8i8+16S\B8c48	3 f:lox_bind_locals	abedh ?!f( f:lox_bad_semantics	abe Y:m1	hg .f ) j++128*\B8c48	72*3-\B8i8+16S\B8c48	3 k:m0	j ?!k( Y:m1	hg .74 ) l\!kj f:lox_script_code	abild Y:m1	kj Y:m1	hg f
+2-lox_binding_capacity'a c+16*b8 @b( ?E\B8a*d48	27 +c2056 ) c
+5-lox_script_code'abc"d f:lox_compile_values	bcde ?!f( ?E\B8d8	수.:lox_loop_error	\B8d0 .78 ) gM176 hM524288 iM32 f:lox_run_values	abdghi ?f( Y:lox_runtime_error	abi .70 ) 0
+
+2-lox_bad_syntax'ab c\B8b56 d\B8b24 e\B8b40 ?Ec1( ?E\B8b32	2.:lox_compile_error	a\b"Unterminated string."	0	0d2 .:lox_compile_error	a\b"Unexpected character."	0	0d2 ) f\iEe39	0	1 g\B8b8 h\B8b16 ?Ec2.:lox_compile_error	a\b"Expect expression."ghdf ?Ec3.:lox_compile_error	a\b"Expect ')' after expression."ghdf ?Ec4.:lox_compile_error	a\b"Expect property name after '.'."ghdf ?Ec5.:lox_compile_error	a\b"Invalid assignment target."ghdf ?Ec6.:lox_compile_error	a\b"Can't have more than 255 arguments."ghdf ?Ec7.:lox_compile_error	a\b"Expect '.' after 'super'."ghdf ?Ec9.:lox_compile_error	a\b"Expect variable name."ghdf ?Ec10.:lox_compile_error	a\b"Expect ';' after expression."ghdf ?Ec11.:lox_compile_error	a\b"Expect '('."ghdf ?Ec12.:lox_compile_error	a\b"Expect '{'."ghdf ?Ec13.:lox_compile_error	a\b"Expect '}' after block."ghdf ?Ec14.:lox_compile_error	a\b"Can't have more than 255 parameters."ghdf ?Ec15.:lox_compile_error	a\b"Expect ')' after parameters."ghdf ?Ec16.:lox_compile_error	a\b"Expect '{' before function body."ghdf ?Ec17.:lox_compile_error	a\b"Expect superclass name."ghdf ?Ec18.:lox_compile_error	a\b"Expect superclass method name."ghdf :lox_compile_error	a\b"Compiler limit exceeded."ghdf
+
+3-lox_bad_semantics'abc d\B8c0 e\B8c8 ?!e.65 f*-e1	48 g\B8b+f8 h\B8b+f16 i\B8b+f24 ?Ed1.:lox_compile_error	a\b"Can't return from top-level code."ghi1 ?Ed2.:lox_compile_error	a\b"Can't return a value from an initializer."ghi1 ?Ed3.:lox_compile_error	a\b"A class can't inherit from itself."ghi1 ?Ed4.:lox_compile_error	a\b"Can't use 'this' outside of a class."ghi1 ?Ed5.:lox_compile_error	a\b"Can't use 'super' outside of a class."ghi1 ?Ed6.:lox_compile_error	a\b"Can't use 'super' in a class with no superclass."ghi1 ?Ed7.:lox_compile_error	a\b"Already a variable with this name in this scope."ghi1 ?Ed8.:lox_compile_error	a\b"Can't read local variable in its own initializer."ghi1 ?Ed9.:lox_compile_error	a\b"Too many local variables in function."ghi1 ?Ed11.:lox_compile_error	a\b"Too many closure variables in function."ghi1 ?Ed12.:lox_compile_error	a\b"Too many constants in one chunk."ghi1 :lox_compile_error	a\b"Compiler limit exceeded."ghi1
+
+6-lox_compile_error'ab gM24 h:fn	ge Y:ew	\b"[line " Y:ew	Vg0h Y:ew	\b"] Error" ?!f Y:ew	\b" at end" ?Ef1( Y:ew	\b" at '" Y:ew	Vac+cd Y:ew	\b"'" ) Y:ew	\b": " Y:ew	b Y:ew	\b"\n" 65
+
+3-lox_runtime_error'abc d\B8c0 e\B8c8 ?Ed1 Y:ew	\b"Operands must be numbers.\n" ?Ed2 Y:ew	\b"Operands must be two numbers or two strings.\n" ?Ed3 Y:ew	\b"Runtime storage or I/O error.\n" ?Ed4 Y:ew	\b"Operand must be a number.\n" ?Ed6 Y:ew	\b"Can only call functions and classes.\n" ?Ed7 Y:lox_arity_error	\B8c16\B8c24 ?Ed8 Y:ew	\b"Stack overflow.\n" ?Ed9 Y:ew	\b"Only instances have properties.\n" ?Ed10 Y:ew	\b"Only instances have fields.\n" ?Ed12 Y:ew	\b"Superclass must be a class.\n" ?e( f*-e1	48 ?Ed5( g\B8b+f8 h\B8b+f16 Y:ew	\b"Undefined variable '" Y:ew	Vag+gh Y:ew	\b"'.\n" ) ?Ed11( g\B8b+f8 h\B8b+f16 Y:ew	\b"Undefined property '" Y:ew	Vag+gh Y:ew	\b"'.\n" ) gM24 h:fn	g\B8b+f24 Y:ew	\b"[line " Y:ew	Vg0h Y:ew	\b"] in script\n" ) 0
+
+1-lox_loop_error :lox_compile_error	\b"}"\b"Loop body too large."	0	1a1
+
+2-lox_arity_error cM24 d:fn	ca Y:ew	\b"Expected " Y:ew	Vc0d Y:ew	\b" arguments but got " d:fn	cb Y:ew	Vc0d Y:ew	\b".\n" 0
+
+# Panic recovery starts a fresh declaration at a semicolon or a statement keyword.
+3-lox_recover_syntax'a"bc d\B8b56 eOEd15Ed16 ?AEe1E\B8b40	3.0 d:lox_brace_depth	a\B8b8 \Q8b56	0 Y:lox_sync	ab @64( h\B8b40 ?Eh39( ?e( \Q8b56	13 Y:lox_bad_syntax	ab ) .0 ) ?AAEh3d!e( Y:lox_advance	ab -d1 ` ) i\B8b0 j:lox_declaration	abc0 ?!j( Y:lox_bad_syntax	ab d:lox_brace_depth	a\B8b8 \Q8b56	0 ?Ei\B8b0 Y:lox_advance	ab Y:lox_sync	ab ) ) 0
+
+2-lox_sync'a"b W1( c\B8b40 ?Ec39.0 ?Ec8( Y:lox_advance	ab .0 ) ?OOOOOOOEc23Ec26Ec27Ec28Ec31Ec32Ec36Ec37.0 Y:lox_advance	ab ) 0
+
+4-lox_recover_context'a"bc @16( f\B8c0 g\B8c8 Y:lox_bad_semantics	abc ?!g.65 ?Ef3( Y:lox_recover_class	abg .65 ) ?!L-f4	2.65 h*-g1	48 \Q8bh	99 i:lox_check_context	abcd ?i.65 ) 65
+
+# A semantic failure in a class reaches the declaration synchronization point
+# after its body. Closing braces consumed there can leave an outer block open.
+3-lox_recover_class'ab d*-c1	48 e\B8b+d8 fM64 g0 h0 W1( i:lox_advance	af ?Ei39.0 j\B8f8 ?>je( ?Ei2( h1 ' ) ) ?Ei2 +g1 ?Ei3 -g1 ) ?O!h!g.0 h1 Wh( i:lox_advance	af ?Ei39.0 ?Ei2 +h1 ?Ei3 -h1 ) i:lox_advance	af ?Di3.0 Y:lox_sync	af ?E\B8f40	39( \Q8f56	13 Y:lox_bad_syntax	af ) 0
+
+2-lox_brace_depth'a cM64 d0 W1( e:lox_advance	ac ?OEe39G\B8c8b.d ?Ee2 +d1 ?AEe3d -d1 ) d

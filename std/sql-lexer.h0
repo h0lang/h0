@@ -1,0 +1,20 @@
+# Token records are kind, source-byte offset, and source-byte length.
+# Kinds 1..4 are name, integer, string, and real. Punctuation uses ASCII,
+# with 256..258 for <=, >= and SQL's two spellings of not equal.
+2sql_tokens'a"b c0 d0 W<cZa( eBac ?OEe32L-e9	4( +c1 ` ) ?AAEe45<+c1ZaEBa+c1	45( c+2c WA<cZaDBac10 +c1 ` ) ?AAEe47<+c1ZaEBa+c1	42( c:sql_comment	a+c2 ?Ec수.수 ` ) ?>+d48Zb.수 f+c1 g0 ?O:sql_letter	eEe95( WA<fZa:sql_name_byte	Baf +f1 g1 ) ?OOEe39Ee34Ee96( f:sql_quoted	ace ?Ef수.수 g\iEe39	3	1 ) ?OL-e48	9AAEe46<fZaL-Baf48	9( h:sql_number	ac ?Eh수.수 fTh1 g\i&h1	4	2 ) ?!g( h:sql_operator	ace ?!h.수 gTh1 +f&h1 ) \Q8bdg \Q8b+d8c \Q8b+d16-fc cf +d24 ) ?>+d24Zb.수 \Q8bd	0 \Q8b+d8Za \Q8b+d16	0 d
+
+1-sql_letter L-|a32	97	25
+1-sql_name_byte OO:sql_letter	aEa95L-a48	9
+1-sql_lower \iL-a65	25|a32a
+2-sql_equal'ab ?DZaZb.0 @Za( dBac eBbc ?Dde( f|d32 g|e32 ?ODfg>-f97	25.0 ) ) 1
+# Quoted names compare by their contents, with doubled delimiters unescaped.
+2-sql_ident_equal'ab ?O!Za!Zb.:sql_equal	ab cBa0 dBb0 eOEc34Ec96 fOEd34Ed96 ?A!e!f.:sql_equal	ab g-Zae h-Zbf WA<eg<fh( iBae jBbf k:sql_lower	i l:sql_lower	j ?Dkl.0 +e1 +f1 ?AA<egEicOEc34Ec96 +e1 ?AA<fhEjdOEd34Ed96 +f1 ) AEegEfh
+
+4-sql_word'abd ?D\B8bc1.0 e\B8b+c16 ?DeZd.0 f\B8b+c8 @e( ?D|Ba+fg32Bdg.0 ) 1
+
+2-sql_comment'a WA<+b1Za!AEBab42EBa+b1	47 +b1 ?G+b1Za.수 +b2
+3-sql_quoted'a +b1 W<bZa( ?DBabc( +b1 ` ) +b1 ?OGbZaDBabc.b +b1 ) 수
+2-sql_digits'a WA<bZaL-Bab48	9 +b1 b
+2-sql_number'a c:sql_digits	ab d0 ?A<cZaEBac46( d1 c:sql_digits	a+c1 ) ?A<cZaOEBac69EBac101( +c1 ?A<cZaOEBac43EBac45 +c1 e:sql_digits	ac ?Eec.수 ce d1 ) |Sc1d
+3-sql_operator'a d+b1 e\i<dZaBad0 ?AEc60Ee61.513 ?AEc62Ee61.515 ?OAEc60Ee62AEc33Ee61.517 ?AEc61Ee61.123 ?:sql_punctuation	c.Sc1 0
+1-sql_punctuation OOL-a40	7L-a59	3Ea37

@@ -1,0 +1,5 @@
+>+1gj
+0 a65536 b:m0	a ?!b.2 :json_read	ba0
+# Refill a growing input allocation until EOF. The compactor uses 32-bit byte offsets.
+3-json_read d\!+ac-bc e:rd	d ?>e-bc( Y:m1	ab .2 ) ?De-bc( f+ce g\!a+f1 h:json_document	gf Y:m1	ab .h ) ?Gb4294967296( Y:m1	ab .2 ) fSb1 g:m0	f ?!g( Y:m1	ab .2 ) h\!ab i\!gb ]ih Y:m1	ab :json_read	gfb
+2-json_document"a c+1b d:m0	c ?!d.2 e\!dc f:jV	abe1 Y:m1	dc ?Ef수.1 Xaf10 D:wr	Va0+f1	+f1

@@ -1,0 +1,56 @@
+# Thompson search over UTF-8 scalars. Programs hold 64-byte states.
+# The class buffer starts with a u64 byte cursor, followed by u32 intervals.
+# Compilation returns the used program length or Max.
+# Header offset 24 defaults to zero. Bit 0 prevents consuming CR in CRLF
+# mode. Bit 1 allows LF-adjacent anchors inside the supplied record.
+# Bit 2 allows searching valid UTF-8 spans around invalid input bytes.
+4rx_compile'a"bcd ?OO<Zb64<Zc40<Zd8.수 \Q8b0	0 \Q8b24	0 \Q8d0	8 @4	1 \Q8cSe3	0 e0 f0 g64 W<eZa( hBae ?Eh40( ?>+f80Zc.수 +e1 ?AA<+e1ZaEBae63EBa+e1	58 +e2 +f40 \Q8cf0 \Q8c+f8	0 \Q8c+f16	0 \Q8c+f24	0 \Q8c+f32g ` ) ?Eh124( g:rx_merge	bcfg ?Eg수.수 +e1 ` ) i0 j0 kg ?Eh41( ?!f.수 g:rx_merge	bcfg ?Eg수.수 i\B8c+f16 j\B8c+f24 k\B8c+f32 -f40 +e1 ) ?Dh41( ?OOOEh42Eh43Eh63Eh123.수 ?>+g128Zb.수 ig j+g64 e:rx_atom	abdge ?Ee수.수 +g128 ) lM40 \Q8l0e \Q8l8k \Q8l16g \Q8l24i \Q8l32j m:rx_quantify	abl ?m.수 e\B8l0 g\B8l16 i\B8l24 j\B8l32 n\B8cf ?n( \Q8b+\B8c+f8	8i ) ?!n \Q8cfi \Q8c+f8j ) ?f.수 g:rx_merge	bc0g ?Eg수.수 \Q8b+\B8c24	8	0 \Q8b8\B8c16 \Q8b16g g
+# Complete an empty branch if needed, then join it into prior alternatives.
+4-rx_merge"ab e\B8bc f\B8b+c8 ?!e( ?>+d64Za.수 ed fd Xad1 \Q8a+d8	0 +d64 ) g\B8b+c16 ?g( ?>+d64Za.수 Xad2 \Q8a+d8g \Q8a+d16e \Q8a+f8\B8b+c24 ed f\B8b+c24 +d64 ) \Q8b+c16e \Q8b+c24f \Q8bc0 \Q8b+c8	0 d
+5-rx_atom'a"bc fBae Xb+d64	1 \Q8b+d72	0 \Q8b+d8+d64 ?Ef94( Xbd4 .+e1 ) ?Ef36( Xbd5 .+e1 ) ?Ef46( Xbd6 .+e1 ) Xbd3 ?Ef91.:rx_set_atom	abcd+e1 g:rx_space_kind	ae ?g( h\B8c0 i:rx_space_fill	cg ?i.수 \Q8b+d32h \Q8b+d40T-\B8c0h3 \Q8b+d48	0 .+e2 ) g:rx_char	ae ?Eg수.수 h&g2097151 \Q8b+d32\B8c0 \Q8b+d40	1 \Q8b+d48	0 i:rx_range	chh ?i.수 Tg21
+5-rx_set_atom'a"bc f\B8c0 \Q8b+d32f g0 ?A<eZaEBae94( g1 +e1 ) he W<eZa( iBae ?Ei93( ?Eeh.수 \Q8b+d40T-\B8c0f3 \Q8b+d48g .+e1 ) j:rx_space_kind	ae ?j( ?AA<+e3ZaEBa+e2	45DBa+e3	93.수 k:rx_space_fill	cj ?k.수 +e2 ` ) j:rx_char	ae ?Ej수.수 k&j2097151 lk eTj21 ?AAA<+e1ZaEBae45DBa+e1	93!AEk45Ee+h1( ?:rx_space_kind	a+e1.수 j:rx_char	a+e1 ?Ej수.수 l&j2097151 eTj21 ) m:rx_range	ckl ?m.수 ) 수
+2-rx_char'a ?>bZa.수 cBab ?Dc92.:u4	ab +b1 ?>bZa.수 cBab +b1 ?Ec120( ?<-Zab2.수 d:regex_hex_local	Bab e:regex_hex_local	Ba+b1 ?O>d15>e15.수 .|S+b2	21|Sd4e ) c\iEc110	10\iEc114	13\iEc116	9c |Sb21c
+
+# Unicode 16.0 White_Space and its complement, as inclusive LE32 pairs.
+2-rx_space_kind'a ?O<Za2>+b2Za.0 c\B2ab ?Ec29532.1 ?Ec21340.2 0
+2-rx_space_fill"a ?Eb1.:rx_ranges_append	\b"\x09\x00\x00\x00\x0d\x00\x00\x00\x20\x00\x00\x00\x20\x00\x00\x00\x85\x00\x00\x00\x85\x00\x00\x00\xa0\x00\x00\x00\xa0\x00\x00\x00\x80\x16\x00\x00\x80\x16\x00\x00\x00\x20\x00\x00\x0a\x20\x00\x00\x28\x20\x00\x00\x29\x20\x00\x00\x2f\x20\x00\x00\x2f\x20\x00\x00\x5f\x20\x00\x00\x5f\x20\x00\x00\x00\x30\x00\x00\x00\x30\x00\x00"a :rx_ranges_append	\b"\x00\x00\x00\x00\x08\x00\x00\x00\x0e\x00\x00\x00\x1f\x00\x00\x00\x21\x00\x00\x00\x84\x00\x00\x00\x86\x00\x00\x00\x9f\x00\x00\x00\xa1\x00\x00\x00\x7f\x16\x00\x00\x81\x16\x00\x00\xff\x1f\x00\x00\x0b\x20\x00\x00\x27\x20\x00\x00\x2a\x20\x00\x00\x2e\x20\x00\x00\x30\x20\x00\x00\x5e\x20\x00\x00\x60\x20\x00\x00\xff\x2f\x00\x00\x01\x30\x00\x00\xff\xff\x10\x00"a
+2-rx_ranges_append'a"b c\B8b0 ?<-ZbcZa.1 Kbc	1 Y:b2	ae \Q8b0+cZa 0
+1-regex_hex_local ?AGa48La57.-a48 a|a32 ?AGa97La102.-a87 16
+3-rx_range"a ?<cb.1 d\B8a0 ?<-Zad8.1 \Q4adb \Q4a+d4c \Q8a0+d8 0
+# Quantifier metadata holds source cursor, fragment start, allocation end,
+# entry and exit. Bounded expansion clones states and rebases only graph edges.
+3-rx_quantify'a"bc d\B8c0 ?GdZa.0 eBad ?Ee123.:rx_bounded	abc ?!OOEe42Ee43Ee63.0 f+d1 gA<fZaEBaf63 \Q8c0+fg h\B8c16 i:rx_wrap	bce ?A!ig Y:rx_reverse_choice	bh i
+3-rx_wrap"ab d\B8b16 e\B8b24 f\B8b32 ?>+d\iEc63	64	128Za.1 Xad2 \Q8a+d8e ?Ec63( \Q8a+d16f \Q8b24d \Q8b16+d64 .0 ) \Q8a+d16+d64 Xa+d64	1 \Q8a+d72	0 \Q8a+f8d ?Ec42 \Q8b24d \Q8b32+d64 \Q8b16+d128 0
+2-rx_reverse_choice"a c\B8a+b8 \Q8a+b8\B8a+b16 \Q8a+b16c 0
+2-rx_count'a cb d0 W<bZa( eBab ?!AGe48Le57 ' d+-e48*d10 ?>d4294967295.수 +b1 ) ?Ebc.수 |Sb32d
+3-rx_bounded'a"bc d:rx_count	a+\B8c0	1 ?Ed수.1 e&d4294967295 fTd32 ?GfZa.1 ge h0 ?EBaf44( +f1 ?GfZa.1 ?EBaf125( h1 g+e1 ) ?!h( i:rx_count	af ?Ei수.1 g&i4294967295 fTi32 ) ) ?OOGfZaDBaf125<ge.1 +f1 iA<fZaEBaf63 \Q8c0+fi :rx_expand	bceg|hSi1
+5-rx_expand"ab f\B8b8 g\B8b16 h\B8b24 i\B8b32 jg k0 l0 m0 W<md( nM40 \Q8n16j oh pi ?m( q:rx_clone	afgji ?q.1 o+j-hf p+j-if j+j-gf \Q8n16j ) \Q8n24o \Q8n32p ?Gmc( r:rx_wrap	an\iA&e1E+m1d	42	63 ?r.1 ?&e2 Y:rx_reverse_choice	aj ) o\B8n24 p\B8n32 j\B8n16 ?k	1	1 \Q8a+l8o ko lp +m1 ) ?!m( ?>+j64Za.1 Xaj1 \Q8a+j8	0 kj lj +j64 ) \Q8b16j \Q8b24k \Q8b32l 0
+5-rx_clone"a f-cb g+df ?>gZa.1 h0 W<hf( \Q8a+dh\B8a+bh +h8 ) h0 W<hf( i+dh jBai ?j( k\B8a+i8 ?E+bhe k0 \Q8a+i8\iAGkb<kc+d-kbk ?Ej2( k\B8a+i16 \Q8a+i16\iAGkb<kc+d-kbk ) ) +h64 ) 0
+
+# Work buffer: one epoch marker and two queues, eight bytes per state per area.
+# Pass a validated UTF-8 line without its terminator. Epoch zero marks unvisited states.
+4rx_search'abc"d e\B8a16 fTe3 ?>*f3Zd.수 Kdf	1 "g0 gSf1 h1 i:rx_push	d\B8a8f0h j:rx_close	adfih|1SO!ZcA&\B8a24	2EBc0	10	1 ?E\B8d0h.1 k0 W<kZc( l:u4	ck ?AEl수!&\B8a24	4.수 k\iEl수+k1Tl21 m&l2097151 +h1 n0 @\iOEm2097151AEm13&\B8a24	1	0j( p\B8d+fSo3 qBap r0 ?Eq3 r:rx_contains	abpm ?Eq6 rDm10 ?r n:rx_push	d\B8a+p8gnh ) n:rx_push	d\B8a8gnh j:rx_close	adgnh|AEm10&\B8a24	2SOEkZcA&\B8a24	2EBck10	1 ?E\B8d0h.1 \=fggf ) 0
+5-rx_push"a fTb3 ?E\B8afe.d \Q8afe \Q8a+cSd3b +d1
+6-rx_close'a"b g0 W<gd( h\B8b+cSg3 iBah ?OOEi1AEi4&f1AEi5&f2 d:rx_push	b\B8a+h8cde ?Ei2( d:rx_push	b\B8a+h8cde d:rx_push	b\B8a+h16cde ) +g1 ) d
+4-rx_contains'ab e\B8a+c32 f\B8a+c40 g\B8a+c48 @f( i+eSh3 ?AGd\B4biLd\B4b+i4.!g ) g
+
+# Small ASCII automata have 256-byte rows with 128 byte-sized transitions,
+# each with an accepting bit, followed by flags and closure bits.
+# Return the table's byte extent, or 0 when the NFA or table is too large.
+3rx_dfa_build'ab"c d\B8a16 ?O>d4096&\B8a24	2.0 eTZc8 ?<e2.0 ?>e128 e128 fM1024 Y:rx64_symbols	abf gS1T\B8a8	6 h:rx64_close	ag1 \Q8c136h i1 j0 W<ji( k*j256 l\B8c+k136 m:rx64_close	al\i!j3	2 Xc+k128|&l1S&m1	1 @128( o:rx64_move	a&l\B8f*n8g p1 W<pi( ?Eo\B8c+*p256	136 ' +p1 ) ?Epi( ?Gie.0 \Q8c+*i256	136o +i1 ) Xc+kn|pS&o1	7 ) +j1 ) *i256
+3-rx64_symbols'ab"c dT\B8a16	6 @128( f0 @\iAEe13&\B8a24	1	0d( hSg6 iBah j0 ?Ei3 j:rx_contains	abhe ?Ei6 jDe10 ?j |fS1g ) \Q8cSe3f ) 0
+3-rx64_move'a db bc Wd( e\td d&d-d1 b|bS1T\B8a+Se6	8	6 ) :rx64_close	ab0
+3-rx64_close'a db eb We( f\te e&e-e1 gSf6 hBag i0 ?OOEh1AEh4&c1AEh5&c2 iS1T\B8a+g8	6 ?Eh2 i|S1T\B8a+g8	6S1T\B8a+g16	6 i&i~d e|ei d|di ) d
+# Use only on validated UTF-8. Max means the line needs the Unicode matcher.
+2rx_dfa_line'ab ?&Ba128	1.1 c0 d0 W<dZb( eBbd ?>e127.수 fBa+ce ?&f128.1 c*f256 +d1 ) !!Ba+c128
+
+# Build a substring filter only when every route to accept visits at least one
+# selected literal run. Matchers may skip a file if none of the runs occur.
+# The output contains up to eight records of {length, 32 bytes, KMP table}.
+3rx_filter_build'ab"c d\B8a16 ?O>d4096<Zc840.0 e0 f0 g0 hM40 @Td6( jSi6 ?&eS1i ` k:rx_filter_run	abhj ?<k2 ` |e\B8h0 |fS1i l+8*g104 \Q8clk Kc+l8	1 Y:b2	Vh8+k8n Kc+l40	1 Y:bs	Vh8+k8n +g1 ?!:rx_filter_reaches	af( \Q8c0g .+8*g104 ) ?Eg8.0 ) 0
+4-rx_filter_run'ab"c e0 f0 W<e32( gBad ?!g ' hS1Td6 ?&fh ' |fh ?Eg3( ?OD\B8a+d40	1\B8a+d48 ' i\B8a+d32 j\B4bi ?ODj\B4b+i4>j127 ' Xc+e8j +e1 ) ?!OOOEg3Eg1Eg4Eg5 ' d\B8a+d8 ) \Q8c0f e
+2-rx_filter_reaches'a c0 d&S1T\B8a8	6~b Wd( e\td ?!e.1 d&d-d1 fSe6 |cS1e gS1T\B8a+f8	6 ?EBaf2 |gS1T\B8a+f16	6 |d&g~|bc ) 0
+2rx_filter_maybe'ab c\B8b0 @c( e+8*d104 f\B8be ?Lf8( ?:rx_small_find	a\B8b+e8f.1 ` ) g:bf	aVb+e8++e8fVb+e40++e40Sf1 ?Dg수.1 ) 0
+# Test short needles by finding their first byte eight positions at a time.
+3-rx_small_find'a ?>cZa.0 d+1-Zac e*72340172838076673&b255 fT~0-64Sc3 b&bf g0 WG-dg8( h^\B8age i&&-h72340172838076673~h9259542123273814144 Wi( j+gT\ti3 i&i-i1 ?G-Zaj8( ?E&\B8ajfb.1 ` ) ?:rx_small_at	abcj.1 ) +g8 ) W<gd( ?AEBag&b255:rx_small_at	abcg.1 +g1 ) 0
+4-rx_small_at'a @c( ?DBa+de&TbSe3	255.0 ) 1

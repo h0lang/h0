@@ -1,0 +1,42 @@
+# Complete program syntax. A program or block owns a linked list of declarations.
+# A program (71) or block (2) links its first list node on the right.
+# A block links the closing brace token on the left for diagnostics.
+# A list node (64) holds an item on the left and the next list node on the right.
+# A branch pair (67) holds if branches, or a for increment and body.
+# The for tail (68) holds its condition and increment/body pair.
+# The function body pair (69) holds parameters and the block.
+# The class body pair (70) holds the optional superclass and method list.
+# A null child ID means an optional part was absent.
+# Type and scope checks belong to the compiler that consumes this syntax.
+# Errors 9..13 mean name, semicolon, opening parenthesis, opening brace and closing brace.
+# Errors 14..18 are parameter limit, parameter closing parenthesis, function body,
+# superclass name and superclass method name.
+3lox_program'a"bc ?<Zb64.0 Y:lox_advance	ab d:lox_node	bc71	0	0 ?!d.0 e:lox_list	abcd39	0 ?O!e\B8b56.0 d
+
+6-lox_list'a"bc g=d WD\B8b40e( ?E\B8b40	39.:lox_failure	b13 h:lox_declaration	abc+f1 ?!h.0 i:lox_node	bc64h0 ?!i.0 Y:lox_link	cgi gi ) 1
+
+4-lox_declaration'a"bc ?>d512.:lox_failure	b8 e\B8b40 ?Ee36.:lox_variable	abc ?Ee27.:lox_function	abcd1 ?Ee23.:lox_class	abcd :lox_statement	abcd
+
+4-lox_statement'a"bc ?>d512.:lox_failure	b8 e\B8b40 ?Ee2.:lox_block	abcd ?Ee28.:lox_if	abcd ?Ee37.:lox_while	abcd ?Ee26.:lox_for	abcd ?OEe31Ee32( f:lox_node	bce0	0 ?!f.0 Y:lox_advance	ab ?ODe32D\B8b40	8( g:lox_expression	abc ?!g.0 Y:lox_link	cfg ) g:lox_expect	ab8	10 ?!g.0 .f ) :lox_expr_stmt	abc
+
+3-lox_expr_stmt'a"bc d:lox_node	bc8	0	0 ?!d.0 e:lox_expression	abc ?!e.0 f:lox_expect	ab8	10 ?!f.0 Y:lox_link	cde d
+
+3-lox_variable'a"bc d:lox_node	bc36	0	0 ?!d.0 Y:lox_advance	ab e:lox_name	abc ?!e.0 Y:lox_first	cde ?E\B8b40	13( Y:lox_advance	ab f:lox_expression	abc ?!f.0 Y:lox_link	cdf ) f:lox_expect	ab8	10 ?!f.0 d
+
+4-lox_block'a"bc e:lox_node	bc2	0	0 ?!e.0 f:lox_expect	ab2	12 ?!f.0 f:lox_list	abce3d ?!f.0 f:lox_node	bc3	0	0 ?!f.0 Y:lox_first	cef Y:lox_advance	ab e
+
+4-lox_if'a"bc e:lox_node	bc28	0	0 ?!e.0 Y:lox_advance	ab f:lox_condition	abc ?!f.0 Y:lox_first	cef g:lox_statement	abc+d1 ?!g.0 h:lox_node	bc67g0 ?!h.0 Y:lox_link	ceh ?E\B8b40	24( Y:lox_advance	ab i:lox_statement	abc+d1 ?!i.0 Y:lox_link	chi ) e
+
+4-lox_while'a"bc e:lox_node	bc37	0	0 ?!e.0 Y:lox_advance	ab f:lox_condition	abc ?!f.0 g:lox_statement	abc+d1 ?!g.0 Y:lox_first	cef Y:lox_link	ceg e
+
+4-lox_for'a"bc e:lox_node	bc26	0	0 ?!e.0 Y:lox_advance	ab f:lox_expect	ab0	11 ?!f.0 f0 g\B8b40 ?Eg8 Y:lox_advance	ab ?Dg8( ?Eg36	1	1 f:lox_variable	abc f:lox_expr_stmt	abc ?!f.0 ) Y:lox_first	cef h0 ?D\B8b40	8( h:lox_expression	abc ?!h.0 ) g:lox_expect	ab8	10 ?!g.0 i0 ?D\B8b40	1( i:lox_expression	abc ?!i.0 ) g:lox_expect	ab1	3 ?!g.0 j:lox_statement	abc+d1 ?!j.0 k:lox_node	bc67ij ?!k.0 l:lox_node	bc68hk ?!l.0 Y:lox_link	cel e
+
+5-lox_function'a"bc f:lox_node	bc27	0	0 ?!f.0 ?e Y:lox_advance	ab g:lox_name	abc ?!g.0 Y:lox_first	cfg h:lox_node	bc69	0	0 ?!h.0 Y:lox_link	cfh i:lox_expect	ab0	11 ?!i.0 i=h j0 ?D\B8b40	1 W1( ?Ej255.:lox_failure	b14 k:lox_name	abc ?!k.0 l:lox_node	bc64k0 ?!l.0 ?Eih Y:lox_first	chl ?Dih Y:lox_link	cil il +j1 m:lox_match	ab4 ?!m' ) i:lox_expect	ab1	15 ?!i.0 ?D\B8b40	2.:lox_failure	b16 i:lox_block	abc+d1 ?!i.0 Y:lox_link	chi f
+
+4-lox_class'a"bc e:lox_node	bc23	0	0 ?!e.0 Y:lox_advance	ab f:lox_name	abc ?!f.0 Y:lox_first	cef g:lox_match	ab17 ?g( ?D\B8b40	19.:lox_failure	b17 g:lox_name	abc ?!g.0 ) h:lox_node	bc70g0 ?!h.0 Y:lox_link	ceh i:lox_expect	ab2	12 ?!i.0 WD\B8b40	3( ?E\B8b40	39.:lox_failure	b13 i:lox_function	abcd0 ?!i.0 j:lox_node	bc64i0 ?!j.0 Y:lox_link	chj hj ) Y:lox_advance	ab e
+
+3-lox_condition'a"bc d:lox_expect	ab0	11 ?!d.0 d:lox_expression	abc ?!d.0 e:lox_expect	ab1	3 ?!e.0 d
+3-lox_name'a"bc ?D\B8b40	19.:lox_failure	b9 d:lox_node	bc19	0	0 ?!d.0 Y:lox_advance	ab d
+3-lox_match'a"b ?D\B8b40c.0 Y:lox_advance	ab 1
+4-lox_expect'a"b e:lox_match	abc ?e.1 :lox_failure	bd
+3-lox_first"a \Q8a+32*-b1	48c 0

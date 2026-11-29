@@ -1,0 +1,14 @@
+>+1glsx
+0 aM32 b:read_frame	a ?!b.1 :counter_frame	\B8a0\B8a8\B8a16\B8a24
+1-read_frame"a b0 W<bZa( c0 Kab	1 c:rd	e ?O!c>c-Zab.0 +bc ) 1
+
+# The zeroed page contains a mutex at offset 0, four u64s and eight worker contexts.
+4-counter_frame ?OO!a>a8>b10000000.1 e:m0	4096 ?!e.1 f\!e64 @4( \Q8f+32Sg3c ) g:counter_start	ea0bd ?g.1 h:wr	Vf32	64 i:m1	e4096 ODh32!i
+
+# Keep each thread's control block live until it has been joined.
+5-counter_start ?Ebc.0 f+a+64Sc5 g\!f32 \Q8g0a \Q8g8+32S&c3	3 \Q8g16d \Q8g24e hM64 i:ta	hf65536 ?i.1 i:counter_start	ab+c1de j:tb	h ?j.1 kM8 j:tc	hk OOij\B8k0
+
+# Locked CAS acquires the mutex. On x64 the aligned store releases it after the data store.
+1-tt b\!a32 c\B8b0 d\B8b8 e\B8b16 f\B8b24 g\!c64 @e( ?:ac	c0	1( ?:mutex_enter	c.1 ) \Q8gd+\B8gdf \Q8g0	0 ) 0
+# Spin on a read before retrying CAS. Sleep after a bounded number of probes.
+1-mutex_enter b\!a8 c0 W1( ?!\B8b0( ?!:ac	a0	1.0 ) +c1 ?Ec128( c0 ?:t1	1.1 ) ) 1

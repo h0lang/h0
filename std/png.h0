@@ -4,11 +4,13 @@
 2-q3 ?Eb0.\iOOOEa1Ea2Ea4OEa8Ea16	1	0 ?Eb2.\iOEa8Ea16	3	0 ?Eb3.\iOOOEa1Ea2Ea4Ea8	1	0 ?Eb4.\iOEa8Ea16	2	0 ?Eb6.\iOEa8Ea16	4	0 0
 2-q6'a /+7**bBa24:q3	Ba24Ba25	8
 5-q5'a"bcd fM40 g:q4	abf ?!g.0 h:z1	Vb0gc i:ql	ae ?O!iDhi.0 j/+7*:q3	Ba24Ba25Ba24	8 ?Ba28.:qa	afcdej k:q6	aTe32 l:q7	ck&e4294967295j0 ?!l.0 m:qg	cdafe \ime0
-3-q4'a"bc d33 e0 f0 gBa25 W1	15 ?<-Zad12.0 h:q9	ad ?O>h2147483647>h--Zad12.0 i\B4a+d4 j+d8 k+jh ?D:q8	Va+d4k:q9	ak.0 d+k4 ?Ei\s"IDAT"	6 ?OEe2AEg3!\B8c16.0 e1 l0 W<lh	2 Xb+flBa+jl +l1 +fh ` ?Ei\s"IEND"	2 ?OOOhDdZa!e!f.0 .f ?e e2 ?Ei\s"IHDR".0 ?Ei\s"PLTE"	6 ?OOOOOOe\B8c16\B8c32Eg0Eg4!h>%h3	0.0 ?>h768.0 ?AEg3>/h3S1Ba24.0 \Q8c8j \Q8c16h ` ?Ei\s"tRNS"	5 ?OOOe\B8c32Eg4Eg6.0 ?OOAEg0Dh2AEg2Dh6AEg3O!h>h/\B8c16	3.0 \Q8c24j \Q8c32h ` ?!&i32.0 0
-5-q7"a f0 g+b1 W<fc	5 h+e*fg iBah ?>i4.0 ?i	2 j0 W<jb	9 k++h1j l0 m0 n0 ?Gjd lBa-kd ?f mBa-kg ?AfGjd nBa--kgd Xak+Bak:qf	ilmn +j1 +f1 1
-4-qf ?Ea1.b ?Ea2.c ?Ea3.T+bc1 e\i>cd-cd-dc f\i>bd-bd-db g+bc h*d2 i\i>gh-gh-hg ?ALefLei.b \iLficd
+3-q4'a"bc d33 e0 f0 gBa25 rM4096 Y:ck	r W1	15 ?<-Zad12.0 h:q9	ad ?O>h2147483647>h--Zad12.0 i\B4a+d4 j+d8 k+jh ?D:cu	Va+d4kr0:q9	ak.0 d+k4 ?Ei\s"IDAT"	5 ?OEe2AEg3!\B8c16.0 e1 Kbf	1 Kmh	1 ]nVajk +fh ` ?Ei\s"IEND"	2 ?OOOhDdZa!e!f.0 .f ?e e2 ?Ei\s"IHDR".0 ?Ei\s"PLTE"	6 ?OOOOOOe\B8c16\B8c32Eg0Eg4!h>%h3	0.0 ?>h768.0 ?AEg3>/h3S1Ba24.0 \Q8c8j \Q8c16h ` ?Ei\s"tRNS"	5 ?OOOe\B8c32Eg4Eg6.0 ?OOAEg0Dh2AEg2Dh6AEg3O!h>h/\B8c16	3.0 \Q8c24j \Q8c32h ` ?!&i32.0 0
+5-q7"a f0 g+b1 W<fc( h+e*fg iBah ?>i4.0 ?i( j+h1 Y:qrow	ajbd\if-jg수i ) +f1 ) 1
+# Select the filter once per row. The first row has no previous-row samples.
+6-qrow"a ?AEe수Ef4 f1 ?Ef1( g=d W<gc( h+bg Xah+BahBa-hd +g1 ) .0 ) ?Ee수( ?Ef3( g=d W<gc( h+bg Xah+BahTBa-hd1 +g1 ) ) .0 ) ?Ef2( g0 WG-cg8( h\B8a+bg i\B8a+eg \Q8a+bg^+&h9187201950435737471&i9187201950435737471&^hi9259542123273814144 +g8 ) W<gc( Xa+bg+Ba+bgBa+eg +g1 ) .0 ) g0 h\i<dc	d	c W<gh( i+bg jBa+eg Xai+Bai\iEf3Tj1j +g1 ) ?Ef3( W<gc( i+bg Xai+BaiT+Ba-idBa+eg1 +g1 ) .0 ) W<gc( i+bg j+eg Xai+Bai:qpaeth	Ba-idBajBa-jd +g1 ) 0
+3-qpaeth d\i>bc-bc-cb e\i>ac-ac-ca f+ab g*c2 h\i>fg-fg-gf ?ALdeLdh.a \iLehbc
 5-qg'acd"b fTe32 g&e4294967295 h:q6	cf i+h1 j0 W<jg	5 k+1*ji lVak+kh m0 W<mf	4 n:qh	lcdm ?En수.0 \Q4b*+*jfm4n +m1 +j1 1
-4-qh'abc eBb24 fBb25 g*:q3	efd h:qs	age i255 j0 k0 ?Ef3	5 l*h3 ?>+l3\B8c16.수 m+\B8c8l ?<h\B8c32 iBb+\B8c24h .:qi	BbmBb+m1Bb+m2i l\B8c24 m\B8c32 ?O!fEf4	4 ?Ef4 i:qt	:qs	a+g1ee ?AA!fmEh:qj	bl i0 n:qt	he .:qi	nnni j:qs	a+g1e k:qs	a+g2e ?Ef6 i:qt	:qs	a+g3ee ?AAAmEh:qj	blEj:qj	b+l2Ek:qj	b+l4 i0 :qi	:qt	he:qt	je:qt	kei
+4-qh'abc eBb24 fBb25 ?AEe8Ef6( g\B4aSd2 .|&g4278255360|S&g255	16	T&g16711680	16 ) g*:q3	efd h:qs	age i255 j0 k0 ?Ef3	5 l*h3 ?>+l3\B8c16.수 m+\B8c8l ?<h\B8c32 iBb+\B8c24h .:qi	BbmBb+m1Bb+m2i l\B8c24 m\B8c32 ?O!fEf4	4 ?Ef4 i:qt	:qs	a+g1ee ?AA!fmEh:qj	bl i0 n:qt	he .:qi	nnni j:qs	a+g1e k:qs	a+g2e ?Ef6 i:qt	:qs	a+g3ee ?AAAmEh:qj	blEj:qj	b+l2Ek:qj	b+l4 i0 :qi	:qt	he:qt	je:qt	kei
 3-qs'a ?Ec8.Bab ?Ec16.:qj	a*b2 d*bc &TBaTd3-8+c&d7-S1c1
 2-qt ?Eb16.Ta8 ?Eb8.a /*a255-S1b1
 4-qi |||Sd24Sa16Sb8c

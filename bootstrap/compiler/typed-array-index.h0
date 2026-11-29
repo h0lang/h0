@@ -1,0 +1,26 @@
+# Embed the validated element bytes and return their pointer as a literal view.
+6-talview'a"bc g:9b8 h:4cb\iEf2	111	233\iEf2	4	5 ?h.0 i:talparse	abc+d1e:talwidth	e1 ?!i.0 j-:9b8+g\iEf2	4	5 ?AEf2&j1( h:4cb0	1 ?h.0 +j1 ) ?Df2( h:38c+g1j4 ?h.0 h:4cb363848	3 ?h.0 h:4cb-0+j7	4 ?h.0 .i ) ?>-:9b8g1048574.0 :99cg:9b8	0 h:4cb329107	4 ?h.0 k-+g4:9b8 l&+k2048	4294963200 h:4cb|1303l4 ?h.0 h:4cb|328979Sk20	4 ?h.0 i
+
+# Use the element count for the guard before scaling. Scale only an in-range index.
+7-talindex'a"bc ?O>d11A!Tg63>+g3Za.1 h\iTg63:taltype	b&g63Ba+g2 i:talwidth	h ?!i.1 j0 ?Tg63( j:7cb:34b&g63\iEf2	10	0	0f ?j.1 ) ?!Tg63( j:talview	abc+g2hf ?!j.1 ) k+32*8d l\iEf2	10	0 m\iEf2	5	1 n\iEf2	6	2 o:7cbkl1f ?o.1 o:22abc+d1-e1f ?o.1 o:7cb+k8l1f ?o.1 ?Tg63( o:7cb:48b&g63n0f ?o.1 ) ?!Tg63( o:23cb-j1f ?o.1 o:7cb+k16l1f ?o.1 o:7cb+k16n0f ?o.1 ) o:7cb+k8l0f ?o.1 o:32cbln1f ?o.1 p\ti ?p( o:4cb\iEf2|333075Sp20|14729544Sp24	4 ?o.1 ) o:7cbkm0f ?o.1 o:175cbif0 ?o.1 ?!OOEh69Eh72Eh74.0 :talsign	cbif
+
+# Match explicit scalar conversions supported by the native indexed load.
+2-taloperand'a ?G+b5Za.0 ?:xrpre	a\b"\\OB\\GD"b.+b4 ?:xrpre	a\b"\\W\\XB\\GF"b.+b6 ?:xrpre	a\b"\\NB\\GI"b.+b4 ?A:xrpre	a\b"\\WB\\G"bOOEBa+b5	89EBa+b5	75EBa+b5	81.+b4 ?G+b8Za.0 ?A:xrpre	a\b"\\N\\ZwB\\G"bOOEBa+b8	69EBa+b8	72EBa+b8	74.+b7 0
+
+# Recover the sign after the existing unaligned unsigned load.
+4-talsign"ab e-64*c8 f:4ab\iEd2|333075Se20|14729544Se24	4 ?f.1 :4ab\iEd2|1074091283Se20|16302408Se24	4
+
+
+# Compile the element count of an immutable typed source. A zero status leaves bytes to the ordinary parser.
+7-talsourcecount'a"bc h:talpeek	abg ?h( :15bTh7 i:7cb:48b-&h127	1\iEf2	10	0	0f .+i1 ) ?AA<+g2ZaE\B2ag18268:talwidth	Ba+g2( h:talcount	abc+g2f .+h1 ) :talslicecount	abcdefg
+
+# Z of an array slice needs the checked element count only. Bounds are evaluated in source order.
+7-talslicecount'a"bc ?OGgZa<e2.0 hBag i0 ?Eh86i1 ?AAEh92<+g1ZaEBa+g1	118i2 ?!i.0 j:96b :15b+gi k:17' ?GkZa( :15bj .0 ) l:talsourcecount	abcd-e1fk ?!l( :15bj .0 ) ?O>l1>d10.2 m+32*8d n\iEf2	10	0 o\iEf2	5	1 p\iEf2	6	2 q:7cbmn1f ?q.2 q:22abc+d3-e1f ?q.2 q:7cb+m8n1f ?q.2 ?Ei1( q:22abc+d3-e1f ?q.2 ) ?Ei2( q:7cbmn0f ?q.2 ) q:7cb+m8o0f ?q.2 q:7cbmp0f ?q.2 q:32cbon0f ?q.2 q:32cbnp0f ?q.2 q:4cb\iEf2\s"\x33\x05\x55\x40"\s"\x48\x29\xc8"\iEf2	4	3 +q1
+
+# The accumulator holds a checked element index. Scale only after the bounds test.
+4-talscale"ab e\tc ?!e.0 :4ab\iEd2|333075Se20|14729544Se24	4
+
+4-talstore'a"bc e:17' f:talpeek	abe ?!f.0 g-&f127	1 h:taltype	bg ?!&:9b8832S1g.2 i:talwidth	h ?!OOOEh85Eh89Eh75Eh81.2 :15bTf7 j\iEd2	10	0 k\iEd2	5	2 l\iEd2	6	1 m\iEd2	6	2 n:7cb:34bgj0d ?n.2 n:7cb32j1d ?n.2 n:22abc2	128d ?n.2 n:7cb:48bgm0d ?n.2 n:32cbjm1d ?n.2 n:talscale	cbid ?n.2 n:7cb40j1d ?n.2 n:talstorevalue	abcdh ?n.2 n:7cb40l0d ?n.2 n:7cb32k0d ?n.2 n:175cbid1 +n1
+
+# An unsigned literal must fit. Explicit truncation uses the existing scalar expression emitter.
+5-talstorevalue'a"bc ?Ee85.:22abc2	128d f:17' g\iEe89	56\iEe75	54	50 ?AA<+f1ZaEBaf92EBa+f1g( :15b+f2 .:22abc2	128d ) ?OGfZaO<Baf48>Baf57.1 g:71ab ?g.1 h:9b16 i:talwidth	e ?>h-S1*i8	1.1 :23cbhd

@@ -1,0 +1,17 @@
+# Pairing consumes from the end of an opener and the start of a closer.
+# Openers between a matched pair cannot be reused outside that pair.
+2-md_inline'a"b :md_inline_mode	ab0
+3-md_inline_mode'a"b ?\B8b8.0 ?:md_simple_inline	a.:md_send_simple	ab d:md_delim_count	a ?!d.:md_inline_write	ab\b""c ?Gd/-수Za48.수 e+Za*+d1	48 ?Le256( fM256 .:md_inline_scratch	abcf ) ?Le1024( fM1024 .:md_inline_scratch	abcf ) f:m0	e ?!f.수 g\!fe h:md_inline_scratch	abcg Y:m1	fe h
+4-md_inline_scratch'a"bd KdZa	2 Y:md_plan	aef\B8b0 .:md_inline_write	abec 수
+1-md_delim_count'a b0 c0 W<bZa( dBab ?OEd42Ed95( b:md_run	abd +c1 ` ) +b1 ) c
+4-md_plan'a"bc e0 f0 g48 n:md_plan_end	a W<en( hBae ?AEh92<+e1Za( iBa+e1 ?:md_punct	i( +e2 ` ) ) ?Eh96( i:md_run	ae96 j:md_code_end	aei e\ijji ` ) ?Eh60( i:md_angle_end	\vae ?i( +ei ` ) ) ?OEh33Eh91( iM64 j:md_link_parse	\vaeid ?j( +ej ` ) ) ?!OEh42Eh95( +e1 ` ) i:md_run	aeh j-ie k:md_flanks	aeih ?k( \Q8cge \Q8c+g8j \Q8c+g16j \Q8c+g24	0 \Q8c+g32|kSh2 ?&k2 f:md_match	bcgf ?A&k1\B8c+g16( \Q8c+g40f fg ) +g48 ) ei ) 0
+1-md_plan_end'a bZa Wb( cBa-b1 ?OEc42Ec95.b -b1 ) 0
+4-md_flanks'a e:md_before	ab f:md_at_scalar	ac g:md_whitespace	e h:md_whitespace	f i:md_unicode_or_ascii_punct	e j:md_unicode_or_ascii_punct	f kA!hOO!jgi lA!gOO!ihj ?Ed95( mAkO!li nAlO!kj .|mSn1 ) |kSl1
+4-md_match"ab WAd\B8b+c16( e:md_opener	bdc ?!e ' f\B8b+e16 g\B8b+c16 h+1A>f1>g1 i-+\B8be+\B8b+e24fh j+\B8bc\B8b+c24 Xaih Xaj+h2 \Q8b+e16-fh \Q8b+c16-gh \Q8b+c24+\B8b+c24h d\i>fhe\B8b+e40 ) d
+3-md_opener'a d\B8a+c32 e\B8a+c8 Wb( f\B8a+b32 ?ETf2Td2( g\B8a+b8 hAAO&f2&d1!%+ge3O%g3%e3 ?!h.b ) b\B8a+b40 ) 0
+2-md_emphasis_send"a ?Eb1.:md_send	\b"<em>"a ?Eb2.:md_send	\b"<strong>"a ?Eb3.:md_send	\b"</em>"a :md_send	\b"</strong>"a
+3-md_code_end'a d-cb ec W<eZa( ?DBae96( +e1 ` ) f:md_run	ae96 ?E-fed.f ef ) 0
+
+# Text with no inline syntax needs only its outer spaces trimmed.
+1-md_simple_inline'a @Za( cBab ?Lc127( d\i<c64	5764612221728458240	6845104128 ?&Tdc1.0 ) ) 1
+2-md_send_simple'a"b c:md_lead	a d:md_tail	a ?Gcd.0 :md_send	Vacdb

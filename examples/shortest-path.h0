@@ -1,0 +1,10 @@
+>+1g
+0 aM24 W1( b:rd	a ?!b.0 ?Db24.1 b:graph_frame	\B8a0\B8a8\B8a16 ?b.1 ) 0
+3-graph_frame ?OO!a>a4294967295Gca.1 d+8*a40 ?>b/-수d20.1 e+d*b20 f:m0	e ?!f.1 g\!fe h:graph_input	gabc Y:m1	fe h
+4-graph_input"a e*c12 f*c8 g*b8 h+g8 i0 Kae	2 i:rd	j ?Die.1 Kae	1 Kkh	1 Kmf	1 Kog	1 Kqg	3 i:graph_build	jlnrb ?i.1 i:graph_solve	lnprsbd i
+# Group outgoing edges by their origin. The cursor array is then reused for heap membership.
+5-graph_build'a"bcd @/Za12( g*f12 h\B4ag i\B4a+g4 ?OGheGie.1 j+8Sh3 \Q8bj+\B8bj1 ) @e( gSf3 \Q8b+g8+\B8bg\B8b+g8 ) ]dVb0Zd @/Za12( g*f12 hS\B4ag3 i\B8dh \Q8cSi3\B8a+g4 \Q8dh+i1 ) @e( \Q8dSf3	0 ) 0
+# The queue contains at most one entry per vertex. Entry positions are one-based in the membership array.
+7-graph_solve'ab"cde @f( \Q8cSh3	수 ) \Q8cSg3	0 Y:graph_up	ed0g0 i1 Wi( j\B8e8 k\B8e0 -i1 \Q8dSj3	0 ?i Y:graph_down	edi l\B8aSj3 m\B8a+Sj3	8 W<lm( n\B8bSl3 o&n4294967295 p+kTn32 qSo3 ?<p\B8cq( \Q8cqp r\B8dq ?r	1	2 Y:graph_up	ed-r1op Y:graph_up	ediop +i1 ) +l1 ) ) D:wr	cZc
+5-graph_up"ab Wc( fT-c1	2 gSf4 h\B8ag ?Lhe' i\B8a+g8 jSc4 \Q8ajh \Q8a+j8i \Q8bSi3+c1 cf ) fSc4 \Q8afe \Q8a+f8d \Q8bSd3+c1 0
+3-graph_down"ab d\B8aSc4 e\B8a+Sc4	8 f0 W1( g+Sf2	1 ?Ggc' hg i\B8aSg4 j\i<+g4c+g4c +g1 W<gj( k\B8aSg4 ?<ki( hg ik ) +g1 ) ?Ldi' k\B8a+Sh4	8 lSf4 \Q8ali \Q8a+l8k \Q8bSk3+f1 fh ) gSf4 \Q8agd \Q8a+g8e \Q8bSe3+f1 0

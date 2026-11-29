@@ -1,0 +1,26 @@
+# Keep num/(x*sqrt(x)) in XMM registers without changing the rounding of any operation.
+# Return 0 on no match (restore the cursor), 1 after emission, or 2 on emission failure.
+3-xfsqrtdiv'a"bc d:96b e:72' ?Ge64( :15bd .0 ) f:17' ?OG+f3ZaD&\B4af16777215	2770524( :15bd .0 ) :15b+f3 g:72' ?Gg64( :15bd .0 ) h:17' ?OG+h3ZaD&\B4ah16777215	6178396( :15bd .0 ) :15b+h3 i:72' j|S1eS1g ?OODig&j:9b8824D&j:9b24j( :15bd .0 ) k:4cb242	1 ?k.2 k:190cb4111	0	0	4+32:34bg ?k.2 l\b"\xf2\x0f\x51\xc8\xf2\x0f\x59\xc1" k:4cb\B8l0	8 ?k.2 k:4cb242	1 ?k.2 k:190cb4111	0	1	4+32:34be ?k.2 k:4cb\B8\b"\xf2\x0f\x5e\xc8\x66\x48\x0f\x7e"0	8 ?k.2 k:4cb200	1 ?k.2 1
+
+# Recognize a scalar local multiplied by itself.
+2-xfsquare'a"b c:17' ?OG+c3ZaD&\B4ac16777215	2770524.64 :15b+c3 d:72' ?Gd63.64 e:72' fS1d ?OODed&f:9b8824!&f:9b24.64 d
+
+# Keep the two ordered additions of three squares in XMM registers.
+3-xfsqsum'a"bc d:96b e:17' ?OG+e3ZaD&\B4ae16777215	2836060.0 :15b+e3 f:<ab ?Gf63( :15bd .0 ) g:<ab ?Gg63( :15bd .0 ) h:<ab ?Gh63( :15bd .0 ) i:4cb242	1 ?i.2 i:190cb4111	0	0	4+32:34bf ?i.2 i:4cb3227062258	4 ?i.2 @2( k:4cb242	1 ?k.2 k:190cb4111	0	1	4+32:34b\ijh	g ?k.2 k:4cb\B8\b"\xf2\x0f\x59\xc9\xf2\x0f\x58\xc1"0	8 ?k.2 ) i:4cb\B4\b"\x66\x48\x0f\x7e"0	4 ?i.2 i:4cb192	1 ?i.2 1
+
+# Keep x +/- y*z in SSE2 registers, rounding multiplication before accumulation.
+4-xfmulacc'a"bc e:96b f:72' ?Gf64( :15be .0 ) g:17' ?OG+g3ZaD&\B4ag16777215	2770524( :15be .0 ) :15b+g3 h:72' i:72' ?OGh64Gi64( :15be .0 ) j||S1fS1hS1i ?O&j:9b8824D&j:9b24j( :15be .0 ) k:4cb242	1 ?k.2 k:190cb4111	0	0	4+32:34bf ?k.2 k:4cb242	1 ?k.2 k:190cb4111	0	1	4+32:34bh ?k.2 k:4cb242	1 ?k.2 k:190cb22799	0	1	4+32:34bi ?k.2 k:4cb|3238006770S\id92	88	16	4 ?k.2 k:4cb\B4\b"\x66\x48\x0f\x7e"0	4 ?k.2 k:4cb192	1 ?k.2 1
+# Match a full scalar in-place update in a fixed RSP frame.
+2-xfupdate_lane'a ?>+b40Za.0 ?OOOD\B4a+b0	2215645170D\B4a+b9	2349862898D\B4a+b18	2354647026D\B4a+b31	2215710706.0 ?OOODBa+b4	36DBa+b13	36DBa+b22	36DBa+b35	36.0 ?OODBa+b27	242DBa+b28	15DBa+b30	193.0 cBa+b29 ?!OEc88Ec92.0 ?D\B4a+b5\B4a+b36.0 c
+
+# Keep lane inputs independent and leave every original branch destination intact.
+3-xfupdate_pair'ab d:xfupdate_lane	ac ?!d.0 e:xfupdate_lane	a+c40 ?Dde.0 f\B4a+c5 g\B4a+c14 h\B4a+c23 ?OOOD+f8\B4a+c45D+g8\B4a+c54Dh\B4a+c63Efg.0 ?OOOEfhE+f8hEf+g8&|f|gh7.0 @79( ?Bb++ci1.0 ) |dS!!:xfupdate_lane	a+c80	8
+
+# Use two rounded multiplies and two rounded adds or subtracts in SSE2 lanes.
+3-xfupdate_emit"a dM40 Y:92adb+b40	0 Xd0	102 Xd9	102 Xd20	16 Xd21	148 Y:92da0	27b \Q4a+b27	3524530022 \Q4a+b31	3394834278 \Q4a+b35|3238006630S&c255	16 Xd31	102 Y:92da31	40+b39 ?Tc8( \Q2a+b48	7915 .0 ) \Q4a+b48	3222605670 \Q4a+b52	3373600614 \Q2a+b56	5867 0
+
+# Verify instruction boundaries in the complete counted body before rewriting.
+3-xfupdate_run"a d-cb ?OO<d80>d8192>cZa.0 eM+d1 fM+d1 gM+d1 Y:92aebc0 Xed195 h:xseplens	ef2 ?!h.0 h:xslic	efg ?!h.0 h0 i0 W<h-d47( j:xfupdate_pair	egh ?j( Y:xfupdate_emit	a+bhj +i1 +h80 ` ) ?:xfspill_match	egh( Y:xfspill_clear	a+bh +i1 +h48 ` ) jBfh ?!j.i +hj ) i
+# Remove a temporary scalar spill which is overwritten before the next observable use.
+3-xfspill_match'ab ?>+c48Za.0 ?OOOOOOD\B4a+c0	2215710706D\B4a+c9	2215645170D\B4a+c18	3360755698D\B4a+c22	3243839474D\B4a+c26	2349862898D\B4a+c35	3361607666D\B4a+c39	2349928434.0 ?OOODBa+c4	36DBa+c13	36DBa+c30	36DBa+c43	36.0 d\B4a+c5 e\B4a+c31 ?OOODd\B4a+c14Dd\B4a+c44Ede&|de7.0 @47( ?Bb++cf1.0 ) 1
+2-xfspill_clear"a c\b"\x66\x0f\x1f\x84\x00\x00\x00\x00\x00" Y:92ca0	9b Y:92ca0	9+b9 0

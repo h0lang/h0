@@ -1,0 +1,72 @@
+# A manifest owns two growable buffers. Each 24-byte state is {address, capacity, used}.
+# `git_paths_sort` orders the 24-byte {name offset, name length, file size} records by raw bytes.
+2git_paths_sort'a"b c/Zb24 dTc1 Wd( -d1 Y:git_paths_sift	abdc ) W>c1( -c1 Y:git_paths_swap	b0c Y:git_paths_sift	ab0c ) 0
+4-git_paths_sift'a"b e+1Sc1 W<ed( f+e1 ?<fd( g:git_paths_cmp	abef ?Eg1 ef ) g:git_paths_cmp	abce ?Dg1.0 Y:git_paths_swap	bce ce e+1Sc1 ) 0
+4-git_paths_cmp'ab e*c24 f*d24 g\B8be h\B8bf :git_index_compare	Vag+g\B8b+e8Vah+h\B8b+f8
+3-git_paths_swap"a d*b24 e*c24 f\B8ad g\B8a+d8 h\B8a+d16 \Q8ad\B8ae \Q8a+d8\B8a+e8 \Q8a+d16\B8a+e16 \Q8aef \Q8a+e8g \Q8a+e16h 0
+# Append a path to the manifest. The first record slot is zero.
+3-git_paths_add'a"b ?<Zb48.1 d\B8b16 e\B8b40 f+dZa g+e24 ?O<fd<ge.1 h0 i0 Kb24	2 h:git_paths_grow	jf i:git_paths_grow	kg ?O!h!i.1 j\!hf Kjd	1 Y:b2	al k\!ig \Q8ked \Q8k+e8Za \Q8k+e16c \Q8b16f \Q8b40g 0
+2-git_paths_grow"a c\B8a0 d\B8a8 ?Lbd.c e\i<d4096	4096d W<eb( ?Te63.0 eSe1 ) f:m0	e ?!f.0 g\B8a16 ?g( h\!cg i\!fg Y:b2	hi ) ?c Y:m1	cd \Q8a0f \Q8a8e f
+1git_paths_drop"a @2( c*b24 d\B8a+c8 ?d Y:m1	\B8acd ) "a0 0
+
+# Manifest state is 64 zeroed bytes. Call git_paths_drop after successful use.
+# While walking, offset 56 stores the glob workspace size with case folding in bit 0.
+2git_repository_paths'a"b ?O!Za<Zb64.1 cM4096 d:git_repo_dir	ac ?Ed수.1 eM4096 f:git_repo_path	Vc0d\b"index"e ?Ef수.1 g:git_repo_read	Ve0f ?Eg수.1 h:m0	65584 ?!h( Y:git_repo_free	g .1 ) \Q8b48h i:git_repo_case	Vc0d \Q8b56|65544i i1 ?!g i:git_walk	a\b""\b""\b""	0	0b ?g i:git_repo_index	abg Y:git_repo_free	g Y:m1	h65584 \Q8b48	0 \Q8b56	0 ?i( Y:git_paths_drop	b .1 ) j\B8b40 ?j( k\!\B8b0\B8b16 l\!\B8b24j Y:git_paths_sort	kl ) 0
+3-git_repo_index'a"b d\!c24 e\B8d0 ?<e12.1 f\!+c24e g:git_index_u32	f8 ?>gTe5.1 h*g16 i*e4 j:m0	i ?!j.1 k:m0	+h1 ?!k( Y:m1	ji .1 ) l\!ji m\!kh n:git_repo_index_loaded	aflmb Y:m1	k+h1 Y:m1	ji n
+3-git_repo_path'ab"c d++Za1Zb ?>dZc.수 Y:b2	ac XcZa47 Kc+Za1	1 Y:b2	bf d
+1-git_repo_read'a b:file_journal_kind	a ?Db1.0 c:결	a0 ?Ec수.수 d:옮	c0	2 ?OEd수>d-수	24( Y:디	c .수 ) e:옮	c0	0 ?e( Y:디	c .수 ) f:m0	+d24 ?!f( Y:디	c .수 ) g\!f+d24 \Q8g0d h0 Kg24	1 h:f0	cj Y:디	c ?Dhd( Y:m1	f+d24 .수 ) f
+1-git_repo_free ?O!aEa수.0 b\!a8 :m1	a+\B8b0	24
+7-git_walk'abcd"g hM4096 i:git_repo_path	abh ?Ei수.1 j0 ?!f( kM4096 l:git_repo_path	Vh0i\b".gitignore"k ?El수.1 j:git_repo_read	Vk0l ?Ej수.1 ?j( m\!j24 \Q8m8e \Q8m16Zb ) ) k\ijje l:m0	4160 ?!l( Y:git_repo_free	j .1 ) m\!l4160 n:f4	Vh0im o1 ?!n( o:git_walk_entries	abcd|kfgl Y:f6	m ) Y:m1	l4160 Y:git_repo_free	j o
+7-git_walk_entries'abcd"f h\!g4160 iM1033 jM4096 Y:b2	bj W1( k:fy	hi ?Ek수.1 ?!k.0 lBi0 ?!OEl1El2 ` ?AEk4E\B4i1	1953064750 ` m+Zbk ?>+m1Zj.1 KjZb	1 Y:b2	Vi1+k1o nEl2 o&e1 ?!o( p:git_repo_ignored	Vj0mf&e~1n ?Ep수.1 oEp1 ) ?n( Xjm47 ?Ao!:git_index_children	Vj0+m1cd ` p:git_walk	aVj0+m1cd&e~1of ?p.1 ` ) p:git_repo_add_file	Vj0mcd\B8i1025of ?p.1 ) 1
+4-git_repo_ignored'a"b e\!+\B8b48	40&\B8b56~1 Wc( f\!c24 g\B8f16 h\!+c24\B8f0 i:git_ignore_match	h\vage|dS&\B8b56	1	1 ?i.i c\B8f8 ) 0
+
+# A linked worktree names its metadata directory in a gitdir file.
+2-git_repo_dir'a"b cM4096 d:git_repo_path	a\b".git"c ?Ed수.수 e:git_repo_read	Vc0d ?Ee수.수 ?!e.:b2	Vc0db f\!e24 g\!+e24\B8f0 h:git_repo_dir_value	agb Y:git_repo_free	e h
+3-git_repo_dir_value'ab"c ?!:pb	b\b"gitdir: ".수 :git_repo_resolve	aVb8Zbc
+3-git_repo_resolve'ab"c dZb ?AdEBb-d1	10 -d1 ?AdEBb-d1	13 -d1 ?!d.수 ?OOEBb0	47EBb0	92A>d1EBb1	58.:b2	Vb0dc :git_repo_path	aVb0dc
+
+# A linked worktree reads the repository config from its common directory.
+1-git_repo_case'a bM4096 c:git_repo_common	ab ?Ec수.0 :git_repo_case_in	Vb0c
+2-git_repo_common'a"b cM4096 d:git_repo_path	a\b"commondir"c ?Ed수.수 e:git_repo_read	Vc0d ?Ee수.수 ?!e.:b2	ab f\!e24 g\!+e24\B8f0 h:git_repo_resolve	agb Y:git_repo_free	e h
+1-git_repo_case_in'a bM4096 c:git_repo_path	a\b"config"b ?Ec수.0 d:git_repo_read	Vb0c ?O!dEd수.0 e\!d24 f\!+d24\B8e0 g:git_config_ignore_case	f Y:git_repo_free	d g
+
+# Read core.ignoreCase in order. A later assignment replaces an earlier one.
+# Line results 0 and 1 set the value, 2 leaves it alone, and 3 and 4 change the section.
+1-git_config_ignore_case'a b0 ?AAAGZa3EBa0	239EBa1	187EBa2	191 b3 c0 d0 W<bZa( eb WA<eZaDBae10 +e1 f:git_config_case_line	Vabec ?Gf3 c-f3 ?<f2 df b+e1 ) d
+1-git_config_space OOOEa32Ea9Ea13Ea10
+2-git_config_case_line'a c0 dc WA<dZa:git_config_space	Bad +d1 ?EdZa.2 eBad ?O!eOEe35Ee59.2 ?Ee91( f+d1 WA<fZaDBaf93 +f1 ?EfZa.2 .+3:git_equal_fold	Va+d1f\b"core" ) ?!b.2 ed WA<eZa!OO:git_config_space	BaeEBae61OEBae35EBae59 +e1 ?!:git_equal_fold	Vade\b"ignorecase".2 WA<eZa:git_config_space	Bae +e1 ?OEeZaOEBae35EBae59.1 ?DBae61.2 +e1 WA<eZa:git_config_space	Bae +e1 ?GeZa.0 fEBae34 +ef ge W<gZa( hBag ?\ifEh34O:git_config_space	hOEh35Eh59 ' +g1 ) ?AfEgZa.2 ?O:git_equal_fold	Vaeg\b"true"O:git_equal_fold	Vaeg\b"yes"O:git_equal_fold	Vaeg\b"on":git_equal_fold	Vaeg\b"1".1 ?O:git_equal_fold	Vaeg\b"false"O:git_equal_fold	Vaeg\b"no"O:git_equal_fold	Vaeg\b"off":git_equal_fold	Vaeg\b"0".0 ?Eeg.0 2
+
+5-git_repo_index_loaded'ab"cde f:git_index	bcd20 ?Ef수 f:git_index	bcd32 ?Df수.:git_walk_root	acVd0*f16e g20 f:git_index_read	bcd532 ?Ef수( g32 f:git_index_read	bcd544 ) ?Ef수.:git_repo_sparse_index	abcde hTf32 ?!h.:git_repo_sparse_index	abcde i:git_index_u32	b-h4 :git_repo_split	acVd0*&f4294967295	16Vbh+hige
+
+# The overlay names its base by hash and carries deletion and replacement maps.
+6-git_repo_split'abcd"f ?<Zde.1 g0 @e( g|gBdh ) ?!g.:git_repo_split_apply	abc\vde0ef hM76 Y:b2	\b"sharedindex."h i0 Kh12	1 i:b6	Vd0ek0 ?Di*e2.1 jM4096 k:git_repo_dir	aj ?Ek수.1 lM4096 m:git_repo_path	Vj0kVh0+12il ?Em수.1 n:git_repo_read	Vl0m ?O!nEn수.1 o:git_repo_split_check	abcdenf Y:git_repo_free	n o
+7-git_repo_split_check'abcd"g h\!f24 i\B8h0 ?<ie.1 j\!+f24i ?:git_index_compare	Vd0e\vj-ie.1 :git_repo_split_apply	abc\vdefeg
+7-git_repo_split_apply'abcd"g hM48 i:git_repo_split_base	defh j1 ?Di수 j:git_repo_split_additions	bchi ?!j j:git_repo_walk_merged	ahg Y:git_paths_drop	h j
+# Read the base's physical rows. Bitmap positions include unmerged stages.
+4-git_repo_split_base'a"d ?!b.:git_repo_split_empty	a e\!b24 f\B8e0 ?<f12.수 g\!+b24f h:git_index_u32	g8 ?>hTf5.수 i*f4 j*h16 kST+h63	6	3 l+++ijkk m:m0	l ?!m.수 n\!mi o\!+mij p\!++mijk q\!+++mijkk r:git_index_read	gno+c256 s수 t0 ?Erh t:git_repo_split_maps	apqh ?t s:git_repo_split_keep	nopqd Y:m1	ml s
+1-git_repo_split_empty'a bM1 cM1 d0 Kb0	1 Kc0	1 d:git_repo_split_maps	aeg0 \id0	수
+4-git_repo_split_maps'a"bc ?!Za( "b0 "c0 .1 ) e:git_index_ewah	abd ?Ee수.0 f:git_index_ewah	\vaecd ?Ef수.0 E+efZa
+5-git_repo_split_keep'abcd"e f0 @TZc3( h\B8c*g8 i\B8d*g8 ?&hi.수 +fPi ) @TZb4( h\B8c*Tg6	8 ?&hS1g ` i\B8b*g16 j\B8b+*g16	8 k:git_paths_add	Vai+ije0 ?k.수 ) f
+4-git_repo_split_additions'ab"c eTZb4 ?>de.1 @e( g\B8b*f16 h\B8b+*f16	8 ?D!h<fd.1 ?h( i:git_paths_add	Vag+ghc0 ?i.1 ) ) 0
+3-git_repo_walk_merged'a"bc d\B8b40 ?!d.:git_walk	a\b""\b""\b""	0	0c e\!\B8b0\B8b16 f\!\B8b24d Y:git_paths_sort	ef g:git_paths_rows16	f :git_walk_root	aeVf0gc
+
+# The walk records which index paths it saw by exact spelling. A second pass
+# checks any remaining tracked path using the operating system's lookup.
+4-git_walk_root'abc"d eTZc4 ?!e.:git_walk	a\b""bc	0	0d f:m0	e ?!f.1 g\!\B8d48	40 \Q8g0f h0 ?&\B8d56	1 h:git_repo_fold_init	bcg ?h( Y:m1	fe .1 ) i:git_walk	a\b""bc	0	0d ?!i i:git_repo_backfill	abcd j\B8g8 ?j Y:m1	j\B8g32 Y:m1	fe i
+6-git_repo_add_file'abc"f ?!Zc( ?e.0 .:git_paths_add	afd ) g:git_index_find	abc ?Dg수( h\!\B8f48	40 i\!\B8h0TZc4 Xig1 .:git_paths_add	afd ) ?e.0 ?:git_repo_folded	af.0 :git_paths_add	afd
+3-git_index_find'abc ?AEZc16D\B8c8Za.수 d:git_index_lower	abc ?GdTZc4.수 e*d16 f\B8ce g\B8c+e8 ?:git_index_compare	aVbf+fg.수 d
+3-git_repo_fold_init'ab"c dTZb4 e:git_index_pool_extent	b f*d24 g+ef h:m0	g ?!h.1 i\!he j\!+hef Y:git_repo_fold_copy	Va0ei @d( l*k16 m*k24 \Q8jm\B8bl \Q8j+m8\B8b+l8 ) Y:git_paths_sort	ij k:git_paths_rows16	j \Q8c8h \Q8c16e \Q8c24k \Q8c32g 0
+2-git_repo_fold_copy'a"b @Za( dBac Xbc\iAGd65Ld90+d32d ) 0
+2-git_repo_folded'ab c\!\B8b48	40 d\B8c8 ?!d.0 e\B8c16 f\!de g\!+de\B8c24 ?AEZg16D\B8g8Za.0 hMZa Y:git_repo_fold_copy	ah D:git_index_find	hfg수
+1-git_paths_rows16"a b/Za24 @b( d*c24 e*c16 \Q8ae\B8ad \Q8a+e8\B8a+d8 ) *b16
+4-git_repo_backfill'abc"d e\!\B8d48	40 f\!\B8e0TZc4 @Zf( ?Bfg ` h*g16 i\B8ch j\B8c+h8 ?g( k-h16 l\B8ck m\B8c+k8 ?!:git_index_compare	Vbi+ijVbl+lm ` ) k:git_repo_backfill_one	aVbi+ijd ?k.1 ) 0
+3-git_repo_backfill_one'ab"c dM4096 e:git_repo_path	abd ?Ee수.1 f+Za1 @Zb( ?EBbg47( ?D:file_path_kind	Vd0+fg	2.0 ) ) ?D:file_path_kind	Vd0e	1.0 g:결	Vd0e	0 ?Eg수.0 h:옮	g0	2 Y:디	g ?Eh수.0 :git_paths_add	bch
+
+# Sparse rows carry a tree ID immediately before their slash-terminated name.
+5-git_repo_sparse_index'ab"cde f:git_index_read	bcd788 g20 ?DTf32	1( f:git_index_read	bcd800 g32 ) ?DTf32	1.1 :git_repo_sparse_walk	acVd0*&f4294967295	16ge
+5-git_repo_sparse_walk'abc"e fM4096 g:git_repo_dir	af ?Eg수.1 hM4096 i:git_repo_common	Vf0gh ?Ei수.1 jM4096 k:git_repo_path	Vh0i\b"objects"j ?Ek수.1 lM48 m:git_repo_sparse_expand	Vj0kbcdl ?!m m:git_repo_walk_merged	ale Y:git_paths_drop	l m
+5-git_repo_sparse_expand'abc"e @TZc4( g*f16 h\B8cg i\B8c+g8 j0 ?EBb-+hi1	47 j:git_sparse_tree	aVbh+hiVb-hdhe ?DBb-+hi1	47 j:git_paths_add	Vbh+hie0 ?j.1 ) 0
+4-git_sparse_tree'abc"d e:git_object_get	ac ?O!eEe수.1 f\!e32 g1 ?E\B8f24	2( h\!+e\B8f8\B8f16 g:git_sparse_entries	abhZcd ) Y:git_object_drop	e g
+5-git_sparse_entries'abc"e f0 gM4096 Y:b2	bg W<fZc( h0 if WA<iZcDBci32( jBci ?OO<j48>j55>h8191.1 h+*h8-j48 +i1 ) ?OEifGiZc.1 +i1 ji WA<jZcBcj +j1 ?O>++j1dZc!:git_tree_name	Vcij.1 k-ji l+Zbk ?>+l1Zg.1 KgZb	1 Y:b2	Vcijn m0 ?Eh16384( Xgl47 m:git_sparse_tree	aVg0+l1Vc+j1++j1de ) ?Dh16384( ?!OOOOEh33188Eh33261Eh40960Eh57344Eh33204.1 m:git_paths_add	Vg0le0 ) ?m.1 f++j1d ) 0
+1-git_tree_name'a ?!:git_index_component	a.0 @Za( ?EBab47.0 ) 1
+1-git_index_pool_extent'a b0 @TZa4( d*c16 e+\B8ad\B8a+d8 ?>eb be ) b

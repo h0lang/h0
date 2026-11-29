@@ -1,0 +1,21 @@
+# A fact is the XOR of a bitset of opaque terms and a u64 constant.
+# Terms 0 to 2 are the loop state, index and current word. Other terms are pure expressions.
+2-xxws'a WA<bZaOOEBab9EBab10EBab32 +b1 b
+4-xxliteral'a"b e:xrnum	abcd ?!e.0 \Q8b+d8\B8bd \Q8bd0 -e1
+
+# Parse only initialized scalar registers, decimal u64 and non-trapping operators.
+6-xxparse'a"b ?>f16.0 WA<cZaEBac9 +c1 ?GcZa.0 gBac h-g97 ?A>h0<he( \Q8bd\B8bSh4 \Q8b+d8\B8b+Sh4	8 .+c1 ) ?AGg48Lg57.:xxliteral	abcd iOOEg80Eg78Eg126 jOOOOOOOOOOOEg94Eg43Eg45Eg42Eg38Eg124Eg69Eg68Eg60Eg62Eg76Eg71 ?!Oij.0 k+512Sf5 l+k16 m:xxparse	ab+c1ke+f1 ?!m.0 ?j( m:xxparse	abmle+f1 ?!m.0 ) n\B8bk o\B8b+k8 p\B8bl q\B8b+l8 ?Eg94( ?O&npAoq \Q8b488	1 \Q8bd^np \Q8b+d8^oq .m ) r\B8b480 ?Gr32.0 s+2048*r40 \Q8bsg \Q8b+s8n \Q8b+s16o ?j( \Q8b+s24p \Q8b+s32q ) \Q8b480+r1 \Q8bdS1r \Q8b+d8	0 m
+
+# Render a decimal operand, inserting a delimiter only between adjacent numeric tokens.
+3-xxdigit"a ?>+b21Za.0 ?AbAGBa-b1	48LBa-b1	57( Xab9 +b1 ) dM20 e0 W1( Xde+48%c10 +e1 c/c10 ?!c ' ) We( -e1 XabBde +b1 ) b
+# Emit the reduced expression. A bounded output and depth keep expanded terms manageable.
+6-xxrender'a"b ?>f16.0 g+PdDe0 h0 ?!g.:xxdigit	bc0 ?>+cgZb.0 W>g1( Xbc94 +c1 -g1 ) Wd( ?GcZb.0 WA<h32!&Tdh1 +h1 ?Gh32.0 d^dS1h ?<h3( Xbc+98h +c1 ) ?Gh3( i+2048*h40 jBai Xbcj +c1 c:xxrender	abc\B8a+i8\B8a+i16+f1 ?!c.0 ?!OOEj80Ej78Ej126( c:xxrender	abc\B8a+i24\B8a+i32+f1 ?!c.0 ) ) ) ?e.:xxdigit	bce c
+
+# Keep the checked current-word load and the original counted or while loop.
+# Decode the shared loop boundary before analyzing initialized scalar assignments.
+2-xxstart'a cb d0 ?:xrpre	a\b"@/Za8("c c+c6 ?Ebc( ?!:xrpre	a\b"c0"c.0 c:xxws	a+c2 ?!:xrpre	a\b"W<c/Za8("c.0 c+c8 d1 ) c:xxws	ac ?!:xrpre	a\b"d\\B8aSc3"c.0 +S+c8	1d
+3-xxend'a b:xxws	ab ?c( ?!:xrpre	a\b"+c1"b.0 b:xxws	a+b3 ) ?OGbZaDBab41.0 b:xxws	a+b1 ?OGbZaDBab98.0 E:xxws	a+b1Za
+3-xxbody'a"bc d:xxws	a0 e:xxstart	ad ?!e.0 fTe1 e&e1 g:xxws	af \Q8b16	1 \Q8b32	2 \Q8b48	4 \Q8b480	3 h4 W<gZa( i-Bag97 ?Ei1 ' ?O>h25Dih.0 j:xxparse	ab+g1Sh4h0 ?!j.0 g:xxws	aj +h1 ) ?OO<h5GgZaDBag98.0 i:xxparse	ab+g1	0h0 ?O!i!\B8b488.0 ?!:xxend	aie.0 ?>+f3Zc.0 Y:92ac0f0 Xcf10 Xc+f1	98 k:xxrender	bc+f2\B8b0\B8b8	0 ?OO!kG+k9ZcG+k15g.0 ?e( l\b"\n+c1\n)\nb" Y:92lc0Zlk .+kZl ) l\b"\n)\nb" Y:92lc0Zlk +kZl
+
+# Keep the ordinary emitter's validation, offset accounting and fallback.
+7-xxemit'a"bc ?ODd258Ge2.:xef	abcdefg hM3328 iM768 j:xxbody	ahi ?!j j:xkprepare	ahi ?!j( ?Bh504.:xewords	abcdefg .:xef	abcdefg ) k:xrvalidate	abcde ?k.:xef	abcdefg lM9600 Y:92bl0	9600	0 m:xewords	Vi0jbcdefg ?!m.0 Y:92lb0	9600	0 :xef	abcdefg

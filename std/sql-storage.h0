@@ -1,0 +1,28 @@
+# Database offsets hold the table list, slab base, and free byte cursor.
+# Table headers hold the next table, name length/address, column count,
+# and row base/capacity/used bytes. Column triples follow the 64-byte header.
+# Cells are type, value/address, and byte length, all little-endian u64.
+
+2-sql_alloc"a ?>b9223372036854775760.0 c&+b7~7 d\B8a8 e\B8a16 f0 ?d( g\!d16 f-\B8g8e ) ?>cf( d:sql_slab	ac ?!d.0 e16 ) \Q8a16+ec +de
+2-sql_slab"a c+b16 ?<c65536 c65536 d:m0	c ?!d.0 e\!d16 \Q8e0\B8a8 \Q8e8c \Q8a8d \Q8a16	16 d
+3-sql_rewind"a d\B8a8 WDdb( e\!d16 f\B8e0 g\B8e8 Y:m1	dg df ) \Q8a8b \Q8a16c 0
+1-sql_close"a b\B8a0 Wb( c\!b64 d\B8c32 e\B8c40 ?e Y:m1	de b\B8c0 ) @5( d+24Sc4 e\B8a+d8 ?e Y:m1	\B8ade ) :sql_rewind	a0	0
+
+2-sql_table'ab c\B8a0 Wc( d\!c64 e\!\B8d16\B8d8 ?:sql_ident_equal	eb.c c\B8d0 ) 0
+2-sql_column'a c\!b64 d*\B8c24	24 e\!+b64d @/d24( g*f24 h\!\B8eg\B8e+g8 ?:sql_ident_equal	ha.f ) 수
+2-sql_end'a ?E\B8ab59 +b24 E\B8ab0
+
+3-sql_create'ab"c ?!:sql_word	ab24\b"table".2 ?OD\B8b48	1D\B8b72	40.2 d\B8b56 e\B8b64 f:sql_table	cVad+de ?f.2 g:m0	Zb ?!g.수 h\!gZb i:sql_schema	abh j2 ?Di수 j:sql_make_table	aVh0icde Y:m1	gZb j
+3-sql_schema'ab"c d96 e0 W1( ?D\B8bd1.수 f\B8b+d8 g\B8b+d16 ?:sql_schema_has	aVc0eVaf+fg.수 +d24 h0 ?E\B8bd1( h:sql_decl_type	abd +d24 ) \Q8cef \Q8c+e8g \Q8c+e16h +e24 i\B8bd ?Ei41( ?!:sql_end	b+d24.수 .e ) ?Di44.수 +d24 ) 수
+3-sql_schema_has'abc @/Zb24( e*d24 f\B8be g\B8b+e8 ?:sql_ident_equal	Vaf+fgc.1 ) 0
+3-sql_decl_type'ab ?:sql_word	abc\b"real".2 ?:sql_word	abc\b"float".2 ?:sql_word	abc\b"double".2 ?:sql_word	abc\b"text".3 ?:sql_word	abc\b"char".3 ?:sql_word	abc\b"varchar".3 ?:sql_word	abc\b"clob".3 ?:sql_word	abc\b"blob".0 1
+5-sql_make_table'ab"c f++64ZbZa g:sql_alloc	cf ?!g.수 h\!gf i+64Zb j+gi \Q8h0\B8c0 \Q8h8e \Q8h16+jd \Q8h24/Zb24 \Q8h32	0 \Q8h40	0 \Q8h48	0 Khi	1 Y:b2	al @/Zb24( l*k24 m+l64 \Q8hm+j\B8bl \Q8h+m8\B8b+l8 \Q8h+m16\B8b+l16 ) \Q8c0g 0
+
+# Grow a table's contiguous row area, retaining its occupied bytes.
+2-sql_row_space"a c\B8a40 ?Lbc.0 d\i<c256	256c W<db( ?>d4611686018427387903.1 dSd1 ) e:m0	d ?!e.1 f\B8a32 ?c( g\!f\B8a48 h\!ed Y:b2	gh Y:m1	fc ) \Q8a32e \Q8a40d 0
+
+# Convert an integer exactly or by ties-to-even to its nearest binary64.
+1-sql_int_real ?!a.0 b&a9223372036854775808 c\ib-0aa d-63\lc e+d1023 ?Ld52.|b|Se52&Sc-52d4503599627370495 f-d52 gTcf hS1-f1 i&c-Sh1	1 +gO>ihAEih&g1 |b+Se52-g4503599627370496
+
+# The connection reuses its input, token, query, result and sort allocations.
+3-sql_workspace"a d\B8a+b8 e\B8ab ?Lcd.e f\i<d512	512d W<fc( ?>f4611686018427387903.0 fSf1 ) g:m0	f ?!g.0 ?d Y:m1	ed \Q8abg \Q8a+b8f g

@@ -1,0 +1,12 @@
+# Decode a UTF-8 scalar with its width in the upper bits.
+2-md_rune'a cBab ?<c128.|2097152c ?O<c194>c244.2162685 d\i<c224	2\i<c240	3	4 ?>+bdZa.2162685 e&c-S1-7d1 f1 W<fd( gBa+bf ?D&g192	128.2162685 e|Se6&g63 +f1 ) ?OOOAEd3<e2048AEd4<e65536>e1114111L-e55296	2047.2162685 |Sd21e
+
+2-md_before'a ?!b.32 -b1 WAbE&Bab192	128 -b1 &:md_rune	ab2097151
+2-md_at_scalar'a ?GbZa.32 &:md_rune	ab2097151
+1-md_whitespace OOOOOOOOOOEa32Ea9Ea10Ea12Ea13Ea160Ea5760L-a8192	10Ea8239Ea8287Ea12288
+1-md_unicode_or_ascii_punct ?<a128.:md_punct	a :md_punct_unicode	a
+# Fold full mappings, including expansions. Mapping slots are 21-bit scalars.
+1-md_fold ?<a128.:md_lower	a :md_fold_unicode	a
+3-md_unicode_folds'bc d0 eTZb3 W<de( fT+de1 g\B8bSf3 h&g2097151 i&Tg21	2097151 ?<ah( ef ` ) ?>ai( d+f1 ` ) ?A&Tg42	1&-ah1.a .&+aTg43	2097151 ) d0 eTZc4 W<de( fT+de1 g\B8cSf4 ?Ega.\B8c+Sf4	8 ?<ag( ef ` ) d+f1 ) a
+2-md_unicode_punct'b c0 dTZb3 W<cd( eT+cd1 f\B8bSe3 g&f2097151 hTf21 ?<ag( de ` ) ?>ah( c+e1 ` ) .1 ) 0
+3-md_put_rune"a ?<c128( Xabc .1 ) ?<c2048( Xab|192Tc6 Xa+b1|128&c63 .2 ) ?<c65536( Xab|224Tc12 Xa+b1|128&Tc6	63 Xa+b2|128&c63 .3 ) Xab|240Tc18 Xa+b1|128&Tc12	63 Xa+b2|128&Tc6	63 Xa+b3|128&c63 4

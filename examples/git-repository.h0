@@ -1,0 +1,11 @@
+>+134aghmqw
+# Append std/git-index.h0, std/git-glob.h0, std/git-paths.h0, std/git-object.h0,
+# std/git-pack.h0, std/git-ref.h0, std/git-history.h0, std/git-diff.h0 and std/git-patch.h0, then build with seed mode 0 or 1.
+# Run git-repository REPOSITORY object REVISION, log REVISION or diff/patch LEFT RIGHT.
+0 aM4096 b:a4	1a ?Gb-수	1.2 cM8 d:a4	2c ?Gd-수	1.2 d:git_cli_operation	Vc0d ?!d.2 eM4096 f:a4	3e ?Gf-수	1.2 gM4096 h:a4	4g ?<d3( ?Dh-수	1.2 .:git_cli_run	Va0bVe0f\b""d ) ?Gh-수	1.2 i:a4	5c ?Di-수	1.2 :git_cli_run	Va0bVe0fVg0hd
+1-git_cli_operation'a ?:git_glob_equal	a\b"object".1 ?:git_glob_equal	a\b"log".2 ?:git_glob_equal	a\b"diff".3 ?:git_glob_equal	a\b"patch".4 0
+4-git_cli_run'abc eM4096 f:git_revision_directory	ae ?Ef수.2 gM4096 h:git_repo_common	Ve0fg ?Eh수.2 iM4096 j:git_repo_path	Vg0h\b"objects"i ?Ej수.2 k:store_open	Vi0j ?!k.2 l\!k+j16 m:git_cli_execute	Ve0fVg0hlbcd Y:store_drop	l m
+6-git_cli_execute'abcde gM40 h:git_rev_object	abcdg ?O!hEh수.2 ?Ef2( i:git_rev_peel	cg\B8g32h1 ?Ei수.2 Y:git_object_drop	i .:git_log	cVg0\B8g32 ) ?Gf3.:git_cli_diff	abceghf i:git_cli_object	gh Y:git_object_drop	h i
+7-git_cli_diff'abcd"e h:git_rev_peel	ce\B8e32f2 ?Eh수.2 iM40 j:git_rev_object	abcdi ?O!jEj수( Y:git_object_drop	h .2 ) k:git_rev_peel	ci\B8i32j2 ?Ek수( Y:git_object_drop	h .2 ) lM48 m1 ?E\B8e32\B8i32 m:git_tree_diff	ch\B8e32kl Y:git_object_drop	h Y:git_object_drop	k ?!m( ?Eg3 m:git_diff_raw	l\B8e32 ?Eg4 m:git_patch	cl\B8e32 ) Y:git_paths_drop	l *m2
+2-git_cli_object'a c\!b32 dM64 e:b6	Va0\B8a32d0 ?Ee수.2 f:wr	Vd0e ?Dfe.2 g:git_cli_kind	\B8c24 ?g.2 h\B8c16 i:ou	h ?Ei수.2 ?D:wr	\b"\n"	1.2 j\!+b\B8c8h D:wr	jh
+1-git_cli_kind ?Ea1.D:wr	\b" commit "	8 ?Ea2.D:wr	\b" tree "	6 ?Ea3.D:wr	\b" blob "	6 ?Ea4.D:wr	\b" tag "	5 1

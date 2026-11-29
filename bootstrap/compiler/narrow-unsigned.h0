@@ -1,0 +1,14 @@
+# Identify unsigned truncation prefixes.
+2-xnwidth'a ?OG+b2ZaDBab92.0 cBa+b1 ?Ec56.1 ?Ec54.2 ?Ec50.4 0
+# A little- or big-endian load produces the unsigned value of its storage width.
+2-xnloadwidth'a b:xww	ab ?OG+b3ZaD\B2ab16988.0 cBa+b2 ?OEc50Ec72.2 ?OEc52Ec87.4 0
+# Cast in a typed context. Leave the result zero-extended in the scalar register.
+6-xncast'a"bc g:17' h:xnwidth	ag ?O!hLe1.1 :15b+g2 i:22abcd-e1f ?i.1 ?Ef2( j-64*h8 i:4cb|333075Sj20	4 ?i.1 .:4cb|349459Sj20	4 ) :4cb\iEh1	12629519\iEh2	12629775	49289\iEh4	2	3
+# Widen an explicit narrow cast back to u64. Zero means the cast pattern is absent.
+6-xnwiden'a"bc g:96b h:17' i:xnwidth	ah :15bg ?!i.0 j:xncast	abcdef +j1
+# Finish a comparison after its left value has been evaluated.
+8-xnright'a"bc ?Gd5.1 i:17' j:xnwidth	ai k:7cb+32*8d\iEf2	10	0	1f ?k.1 ?j( ?Djh.1 k:xncast	abc+d1ef ) ?!j( l:xnloadwidth	ai ?AlDlh.1 ?!l( ?OGiZa!AGBai48LBai57.1 :15bi k:71ab ?k.1 ?>:9b16-S1*h8	1.1 :15bi ) k:22abc+d1ef ) ?k.1 ?Ef2( k:7cb+32*8d5	0f ?k.1 .:68cbg0	3f5 ) k:191cb137	1	0	1 ?k.1 k:7cb+32*8d0	0f ?k.1 :68cbg0	3f0
+# Recognize a decimal literal before a cast without consuming ordinary comparisons.
+7-xnliteralcmp'a"bc h:96b i:9b16 j:17' ?OGjZa!AGBaj48LBaj57( :15bh .0 ) k:71ab ?k( :15bh :11b16i .0 ) l:9b16 m:17' n:xnwidth	am ?!n( :15bh :11b16i .0 ) ?>l-S1*n8	1.1 o:23cblf ?o.1 o:xnright	abcdefgn +o1
+# Both operand orders use the same unsigned comparison.
+7-xnleft'a"bc h:17' i:xnwidth	ah j:xncast	abcdef ?j.1 :xnright	abcdefgi

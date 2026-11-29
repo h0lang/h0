@@ -3,3 +3,33 @@
 1f6"a ?<Za4160.수 b\B8a0 ?O<b1>b2.수 c:디	\B8a56 \Q8a0	0 c
 3-fx'a"b Xb0c dZa Kb1 Kfd]ga d
 2fy"ab ?<Zb1033.수 c:f5	ab ?O!cEc수.c dBb0 \Q8b1025	0 ?A!Ed1d.c ?>c255.수 eM256 @c	1 XefBb+f1 Xec0 fM144 \Q8f0\B8a56 g:_h0_host_file_meta	Ve0+c1f10 ?g.수 h&\B4f24	61440 Xb0\iEh32768	1\iEh16384	2\iEh40960	3	4 ?EBb0	1	1 \Q8b1025\B8f48 c
+# Journal support shares the platform file-metadata bridge.
+1file_journal_kind'a b:file_path_kind	a ?Lb1.b 수
+1file_path_kind'a ?O!Za>Za4095.수 bM+Za1 KbZa	1 ]ca cM144 d:_h0_host_file_meta	bc0 ?Ed-0	2.0 ?d.수 e&\B4c24	61440 \iEe32768	1\iEe16384	2\iEe40960	3	4
+1file_writer_lock'a b:편	a1 ?Eb수.수 cM144 \Q8c0b \Q8c8	6 d:_h0_host_file_meta	\b""c12 ?d( Y:디	b .수 ) b
+1file_sync bM144 \Q8b0a c:_h0_host_file_meta	\b""b4 ?c.수 0
+2file_truncate cM144 \Q8c0a \Q8c8b d:_h0_host_file_meta	\b""c13 ?d.수 0
+# Linux file type bits for an open descriptor, or Max when fstat fails.
+1file_handle_type bM144 \Q8b0a c:_h0_host_file_meta	\b""b14 ?c.수 &\B4b24	61440
+# Linux absolute working directory. Returns its byte length excluding NUL, or Max.
+1file_working_directory"a b:_h0_host_file_meta	\b""a15 ?O!b>bZa.수 -b1
+# Linux timestamp kinds 1 accessed, 2 modified, 3 created. On success,
+# output holds signed seconds bits and nanoseconds as two LE64 fields.
+# Return 0 for an unavailable timestamp without writing the destination.
+3file_timestamp_linux'a"b ?OOOO!Za>Za4095<Zb16!c>c3.0 @Za( ?!Bad.0 ) dM+Za1 KdZa	1 ]ea eM256 f:_h0_host_file_meta	de16 ?!f.:file_statx_value	ebc ?Ec3.0 f:_h0_host_file_meta	de17 ?f.0 g+72S-c1	4 \Q8b0\B8eg \Q8b8\B8e+g8 1
+3-file_statx_value'a"b d\iEc1	32	\iEc2	64	2048 ?!&\B4a0d.0 e\iEc1	64	\iEc2	112	80 \Q8b0\B8ae \Q8b8\B4a+e8 1
+# Follow the final symlink and return kind, size, device, and inode.
+# A negative Linux errno leaves the destination unchanged.
+2file_target_info_linux'a"b ?O!Za<Zb32.N22 ?>Za4095.N36 @Za( ?!Bac.N22 ) cM+Za1 KcZa	1 ]da dM144 e:_h0_host_file_meta	cd17 ?e.e f&\B4d24	61440 \Q8b0\iEf32768	1	\iEf16384	2	4 \Q8b8\B8d48 \Q8b16\B8d0 \Q8b24\B8d8 0
+# An open file's device and inode. Return the negative errno on failure.
+2file_handle_identity_linux"b ?<Zb16.N22 cM144 \Q8c0a d:_h0_host_file_meta	\b""c14 ?d.d \Q8b0\B8c0 \Q8b8\B8c8 0
+
+# Read fstat's file type and regular-file byte length in one call.
+2file_handle_extent_linux"b ?<Zb16.N22 cM144 \Q8c0a d:_h0_host_file_meta	\b""c14 ?d.d \Q8b0&\B4c24	61440 \Q8b8\B8c48 0
+
+# Resolve a Linux path through its O_PATH descriptor. Max leaves the output unchanged.
+2file_canonical_path_linux'a"b ?OO!Za>Za4095!Zb.수 @Za( ?!Bac.수 ) cM+Za1 KcZa	1 ]da d:_h0_host_file_meta	cb19 ?>d2147483647.수 eM4096 f:file_canonical_fd_linux	de Y:디	d ?OOO!f>f4095>fZbDBe0	47.수 Kbf	1 ]gVe0f f
+2-file_canonical_fd_linux"b cM32 d31 W1( -d1 Xcd+48%a10 a/a10 ?!a ' ) e-d14 f\b"/proc/self/fd/" @14 Xc+egBfg :_h0_host_file_meta	\vceb18
+
+# Test a descriptor with TCGETS so character devices do not count as terminals.
+1file_is_terminal_linux bM64 \Q8b0a c:_h0_host_file_meta	\b""b20 !c

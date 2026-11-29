@@ -1,8 +1,8 @@
 3pq"ab ?<Zb24.수 d:lv	ab24c ?d.수 \Q8b16	0 0
-4pa"ab e:pl	ab ?Ee수.수 f\B8b16 ?Ef수.수 gM24 \Q8g0c \Q8g8f \Q8g16d h:l1	a\B8b0g ?Eh수.수 \Q8b0h i+h16 We	8 jT-e1	1 k+i*j24 ?!:px	cf\B8ak\B8a+k8' l+i*e24 \Q8al\B8ak \Q8a+l8\B8a+k8 \Q8a+l16\B8a+k16 ej j+i*e24 \Q8ajc \Q8a+j8f \Q8a+j16d \Q8b16+f1 0
-3pr"abc ?<Zc16.수 d:pl	ab ?Ed수.수 ?!d.0 e+\B8b0	16 f\B8ae g\B8a+e16 h-d1 i+e*h24 j\B8ai k\B8a+i8 l\B8a+i16 m:l2	a\B8b0*h24 ?m.수 \Q8c0f \Q8c8g ?!h	2 \Q8b16	0 .1 Y:pd	aehjkl 1
+4pa"ab ?O<Zb24D\B8b8	24.수 e\B8b16 ?Ee수.수 f:lReserve	ab1 ?Ef수.수 g+\B8b0	16 hT\*-fg12297829382473034411	4 Wh( iT-h1	1 j+g*i24 k\B8aj l\B8a+j8 ?!\iEck<el<ck' m+g*h24 \Q8amk \Q8a+m8l \Q8a+m16\B8a+j16 hi ) i+g*h24 \Q8aic \Q8a+i8e \Q8a+i16d \Q8a-g16+-fg24 \Q8b16+e1 0
+3pr"abc ?<Zc16.수 d:pl	ab ?Ed수.수 ?!d.0 e+\B8b0	16 f\B8ae g\B8a+e16 h-d1 i+e*h24 j\B8ai k\B8a+i8 l\B8a+i16 \Q8a-e16*h24 \Q8c0f \Q8c8g ?!h	2 \Q8b16	0 .1 Y:pd	aehjkl 1
 3pv'ab"c ?<Zc16.수 d:pl	ab ?Ed수.수 ?!d.0 e+\B8b0	16 \Q8c0\B8ae \Q8c8\B8a+e16 1
-2pl'ab ?O<Zb24D\B8b8	24.수 :ln	ab
+# Multiply-high by ceil(2^65/3), then shift four bits for division by 24.
+2pl'ab ?O<Zb24D\B8b8	24.수 c:l3	a\B8b0 ?Ec수.수 dT\*c12297829382473034411	4 ?Dc*d24.수 d
 2pf"ab ?<Zb24.수 c:ld	ab ?c.수 \Q8b16	0 0
-4-px O<acAEac<bd
-6-pd"a g0 W1	11 h+Sg1	1 ?Ghc' i+b*h24 j+h1 ?<jc	2 k+b*j24 ?:px	\B8ak\B8a+k8\B8ai\B8a+i8	2 ik hj ?!:px	\B8ai\B8a+i8de' l+b*g24 \Q8al\B8ai \Q8a+l8\B8a+i8 \Q8a+l16\B8a+i16 gh h+b*g24 \Q8ahd \Q8a+h8e \Q8a+h16f 0
+6-pd"a g0 W1( h+Sg1	1 ?Ghc' i+b*h24 j\B8ai k\B8a+i8 l+h1 ?<lc( m+b*l24 n\B8am o\B8a+m8 ?\iEnj<ok<nj( im hl jn ko ) ) ?!\iEjd<ke<jd' l+b*g24 \Q8alj \Q8a+l8k \Q8a+l16\B8a+i16 gh ) h+b*g24 \Q8ahd \Q8a+h8e \Q8a+h16f 0

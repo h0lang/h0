@@ -1,0 +1,48 @@
+# Git ignore pattern match over bytes. '*' and '?' stay within a path component.
+# Caller supplies 8*pattern length + 2*(path length+1) scratch bytes.
+# Invalid patterns do not match. Insufficient workspace returns Max.
+3git_glob'ab"c :git_glob_mode	abc0
+# Mode bits fold ASCII case (1), allow unclosed classes (2), allow wildcards
+# across separators (4), disable backslash escaping (8), and allow classes
+# to match separators (16).
+4-git_glob_mode'ab"c e0 W<eZa( fBae ?O:git_glob_special	fEf93 ' ?GeZb.0 gBbe ?ADfg!A&d1E:git_ascii_lower	f:git_ascii_lower	g.0 +e1 ) ?EeZa.EeZb fZa W>fe( gBa-f1 ?O:git_glob_special	gEg93 ' -f1 ) ?A<fZaEBaf47 +f1 g-Zaf ?>gZb.0 ?!:pb	\vb-Zbg\vaf( ?!&d1.0 ?!:git_equal_fold	\vb-Zbg\vaf.0 ) :git_glob_slow	abcd
+1-git_glob_special OOOEa42Ea63Ea91Ea92
+4-git_glob_slow'ab"c ?>Za65535.수 e*Za8 f+Zb1 ?>+eSf1Zc.수 Kce	3 i:git_glob_tokens_mode	ag&Td1	5 ?Ei수.0 .:git_glob_match	abVg0*i8hd 0
+2-git_glob_tokens'a"b :git_glob_tokens_mode	ab0
+3-git_glob_tokens_mode'a"b d0 e0 W<dZa( fBad gSf8 h+d1 ?AEf92!&c4( ?GhZa.수 g|6SBah	8 +h1 ) ?Ef63 g1 ?Ef42( WA<hZaEBah42 +h1 g2 ?AA>-hd1O!dEBa-d1	47OOGhZaEBah47AAA<+h1Za!&c4EBah92EBa+h1	47( g3 ?A<hZaEBah47( g4 +h1 ) ) ) ?AEf91!&c2( i:git_glob_class_end_mode	ah&c4 ?Ei수( ?!&c1.수 |c2 ) ?Di수( g|5S|Sh16-i1	8 hi ) ) \Q8b*e8g dh +e1 ) e
+2-git_glob_class_end'a :git_glob_class_end_mode	ab0
+3-git_glob_class_end_mode'a ?GbZa.수 dBab ?OEd33Ed94 +b1 ?GbZa.수 ?EBab93 +b1 W<bZa( eBab ?Ee93 .+b1 ?AEe92!c( +b2 ` ) ?AAEe91<+b1ZaEBa+b1	58( f:git_glob_class_cut	a+b2 ?f( bf ` ) ) +b1 ) 수
+5-git_glob_match'abc"d "d0 XdZb1 f+Zb1 g0 hf iTZc3 Wi( -i1 j\B8c*i8 k&j255 lZb Xd+hlAABd+glGk2Lk4 m0 nTj8 ?A&e1!k n:git_ascii_lower	n Wl( -l1 oBbl pBd+g+l1 qBd+h+l1 rBd+gl s0 ?!k( ?&e1 o:git_ascii_lower	o sApEon ) ?Ek1 sApODo47&e4 ?Ek2 sOrAODo47&e4q ?Ek3 sOrq ?Ek4( ?Eo47 mq sOrm ) ?Ek5( ?AODo47&e16p s:git_glob_class	VaTj24&n65535o&e9 ) ?Ek6( ?&e1 o:git_ascii_lower	o sApEon ) Xd+hls ) \=ghhg ) Bdg
+3-git_glob_class'a ?!Za.0 ?&c1 b:git_ascii_lower	b dOEBa0	33EBa0	94 ed f0 W<eZa( gBae +e1 ?AEg92!&c8( ?GeZa.0 gBae +e1 ) ?AAEg91<eZaEBae58( h:git_glob_class_cut	a+e1 ?h( i:git_glob_category	Va+e1-h2b&c1 ?Ei수.0 f|fi eh ` ) ) hg i0 ?AA<+e1ZaEBae45DBa+e1	93( +e1 hBae +e1 ?AEh92!&c8( ?GeZa.0 hBae +e1 ) i1 ) ?OAGbgLbhAAAi&c1AGb97Lb122AG-b32gL-b32h f1 ) ^fd
+
+# Classify one ignore line (without LF). Low bits mark negative, directory-only
+# and path-relative. The first byte after them is the pattern offset, then length.
+1git_ignore_rule'a bZa ?AbEBa-b1	13 -b1 WAbEBa-b1	32( c-b1 dc WAdEBa-d1	92 -d1 ?&-cd1 ' -b1 ) :git_ignore_rule_parse	ab
+2-git_ignore_rule_parse'a ?O!bEBa0	35.0 cEBa0	33 dc ?A>bdEBa-b1	47( |c2 -b1 ) ?Lbd.0 ?EBad47( |c4 +d1 ) ?Ebd.0 @-bd( fBa+de ?Ef47( |c4 ' ) ) ||S-bd16Sd8c
+# From a single .gitignore, return 0 no matched rule, 1 ignored, 2 re-included.
+# b is relative to the ignore file. Mode bits mark directories (1), fold ASCII
+# case (2), and select ripgrep's whitespace and class rules (4).
+4git_ignore_match'ab"c e0 @Zb( gBbf ?Eg47 e+f1 ) f0 ?AAAGZa3EBa0	239EBa1	187EBa2	191 f3 g0 W<fZa( hf WA<hZaDBah10 +h1 i:git_ignore_rule_mode	Vafh&d4 ?i( j&Ti8	255 k++fjTi16 ?O!&i2&d1( l:git_glob_mode	Va+fjkVb\i&i4	0eZbc||&Td1	1	2S&d4	2 ?El수.수 ?l g+1&i1 ) ) f+h1 ) g
+# The ripgrep rule builder trims Unicode whitespace unless the line ends in
+# an escaped space. Git's ordinary rule parser keeps its own trimming rules.
+2-git_ignore_rule_mode'a ?!b.:git_ignore_rule	a c:git_ignore_trim	a :git_ignore_rule_parse	ac
+1-git_ignore_trim'a bZa ?AbEBa-b1	13 -b1 ?AGb2E\B2a-b2	8284.b Wb( cBa-b1 d\i<c128OEc32AGc9Lc13:git_ignore_unicode_space	Va0b ?!d.b -bd ) b
+1-git_ignore_unicode_space'a bZa ?<b2.0 c\B2a-b2 ?OEc34242Ec41154.2 ?<b3.0 c\B2a-b3 dBa-b1 ?OOOAEc39649Ed128AEc32995Ed128AEc33250Ed159AEc32994OOOAGd128Ld138Ed168Ed169Ed175.3 0
+
+# Match a candidate relative to the rule directory, or treat it as already
+# relative if the directory is not a component prefix.
+5git_ignore_match_at'abc"d f:git_ignore_relative	ac :git_ignore_match	b\vcfde
+2-git_ignore_relative'ab c:git_ignore_dot_prefix	b d:git_ignore_dot_prefix	a eZa WA>-ed1EBa-e1	47 -e1 f-ed ?O!fAEf1EBad46.c ?<-Zbcf.c ?!:pb	Vbc+cfVade.c g+cf ?AEf1EBad47.g ?EgZb.\i:git_ignore_has_slash	bcZbc ?DBbg47.c +g1
+1-git_ignore_dot_prefix'a b0 WAG-Zab2E\B2ab	12078 +b2 b
+2-git_ignore_has_slash'a W<bZa( ?EBab47.1 +b1 ) 0
+
+# Test the candidate first, then its parents as directories. An absolute path
+# outside the rule directory returns Max, as does insufficient scratch space.
+5git_ignore_match_ancestors'abc"d ?!Zb.0 f:git_ignore_relative	ac ?A<fZcEBcf47.수 gZc W1( h:git_ignore_match	bVcfgde ?h.h ?Egf.0 W>gf( -g1 ?EBcg47 ' ) |e1 ) 0
+
+# Return the position after a POSIX class terminator, or 0 if absent.
+2-git_glob_class_cut'a cb WA<bZaDBab93 +b1 ?OGbZaLbc.0 \iEBa-b1	58+b1	0
+3-git_glob_category'a dAGb48Lb57 eAGb65Lb90 fAGb97Lb122 gOef hAGb33Lb126 ?:git_glob_equal	a\b"alnum".Odg ?:git_glob_equal	a\b"alpha".g ?:git_glob_equal	a\b"blank".OEb9Eb32 ?:git_glob_equal	a\b"cntrl".O<b32Eb127 ?:git_glob_equal	a\b"digit".d ?:git_glob_equal	a\b"graph".h ?:git_glob_equal	a\b"lower".f ?:git_glob_equal	a\b"print".AGb32Lb126 ?:git_glob_equal	a\b"punct".AAh!d!g ?:git_glob_equal	a\b"space".OEb32AGb9Lb13 ?:git_glob_equal	a\b"upper".OeAcf ?:git_glob_equal	a\b"xdigit".OOdAGb65Lb70AGb97Lb102 수
+2-git_glob_equal'ab ?DZaZb.0 @Za( ?DBacBbc.0 ) 1
+1-git_ascii_lower \iAGa65La90+a32a
+2-git_equal_fold'ab ?DZaZb.0 @Za( dBac eBbc ?ADdeD:git_ascii_lower	d:git_ascii_lower	e.0 ) 1

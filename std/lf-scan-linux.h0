@@ -1,0 +1,5 @@
+# Native Linux x64 prefilter. Return the LF count or Max if the view must be searched.
+4+_h0_host_ls0'b
+# Modes count LF, count unless the target byte occurs, or count unless b&96==64.
+# A nonzero last argument rejects any non-ASCII byte in addition to the mode.
+4byte_lf_scan_linux'b ?>a2.수 :_h0_host_ls0	abcd

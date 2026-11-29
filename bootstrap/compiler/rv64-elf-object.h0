@@ -1,0 +1,15 @@
+# ELF64 section header: name, type, flags, file range, and alignment.
+8-rvo_sh"a \Q4abc \Q4a+b4d \Q8a+b8e \Q8a+b24f \Q8a+b32g \Q8a+b48h 0
+# Locate the name in the first public header. The section parser checks the header itself.
+1-rvo_public'a b0 W<bZa( cBab ?Ec35( W<bZa( ?EBab10' +b1 ) ` ) ?!:rws_space	c' +b1 ) ?G+b1Za.0 +b1 cBab ?!OOAGc65Lc90AGc97Lc122Ec95.0 db W<dZa( eBad ?!OOOAGe48Le57AGe65Le90AGe97Le122Ee95' +d1 ) |bS-db32
+# A named object entry has the same argument and return contract as a raw entry.
+2-rvo_select'a"b c:rvo_public	a ?O!c!:9b32.1 ?DTc32T:9b9632	32.1 d:9b9616 ?Td33.1 \Q8b8920	0 \Q8b8928&d255 0
+# Wrap position-independent raw entry code in an RV64 ELF relocatable object.
+# The scalar or borrowed-view entry uses the platform ABI, with the h0_ prefix.
+2-rvo_emit'ab cZa d+64&+c7~7 e+5Zb f&++de7~7 g+f48 h\b"\0.text\0.strtab\0.symtab\0.shstrtab\0" i&++gZh7~7 jM+i320 Y:92aj0c64 Y:92\b"h0_"j0	3+d1 Y:92bj0Zb+d4 Y:92hj0Zhg Y:rvo_hdr	ji5 Y:rvo_sym	j+f24	1	1c Y:rvo_sh	j+i64	1	1	6	64c2 Y:rvo_sh	j+i128	7	3	0de1 l+i192 Y:rvo_sh	jl15	2	0f48	8 \Q4j+l40	2 \Q4j+l44	1 \Q8j+l56	24 Y:rvo_sh	j+i256	23	3	0gZh1 :121j
+2-rvo_finish'a ?b.:rvo_emit	a\b"main" :121a
+# ELF64 RV64 soft-float header and global function symbol.
+3-rvo_hdr"a \Q4a0	1179403647 \Q4a4	65794 \Q2a16	1 \Q2a18	243 \Q4a20	1 \Q8a40b \Q4a48	1 \Q2a52	64 \Q2a58	64 \Q2a60c \Q2a62	4 0
+5-rvo_sym"a \Q4abc Xa+b4	18 \Q2a+b6d \Q8a+b16e 0
+# A reachability retry keeps the selected object ABI.
+2-rvo_reparse'a"b c:80ab ?ABb107Ec1.:rvo_select	ab c

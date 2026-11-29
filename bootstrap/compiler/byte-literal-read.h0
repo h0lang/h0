@@ -1,0 +1,5 @@
+# Uniform byte literals need only a length and a value. Still evaluate the
+# index and check it at full width, even for an empty literal.
+6-uniformbyte'a"bc g:17' ?OOG+g2ZaD\B2ag25180DBa+g2	34.0 h:9b8 i:9b16 j:112abc+g3	1 ?j.2 k:9b16 l0 ?k lBch m1 @k( ?DBc+hnl( m0 ' ) ) Y:uniformclear	chk :11b8h ?!m( :15bg :11b16i .0 ) m+32*8d n\iEf2	10	0 o\iEf2	6	2 p:23cbkf ?p.2 p:7cbmn1f ?p.2 p:22abc+d1-e1f ?p.2 p:7cbmo0f ?p.2 p:32cbno1f ?p.2 p:23cblf +p1
+
+3-uniformclear"a @c Xa+bd0 0

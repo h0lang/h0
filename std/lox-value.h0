@@ -1,0 +1,14 @@
+# Scalar operators consume two adjacent values and replace the left value.
+# Error codes 1..4 are numeric operands, addition operands, allocation and unary operand.
+3lox_apply"ab ?<Za32.3 d\B8a0 e\B8a8 f\B8a16 g\B8a24 ?OEc12Ec14( h:lox_value_equal	defg .:lox_value_put	a1^hEc12 ) ?AAEc7Ed3Ef3( h:lox_concat	beg ?!h.2 ?Eh수.3 .:lox_value_put	a3h ) ?!AEd2Ef2.\iEc7	2	1 :lox_number_apply	aceg
+
+4-lox_number_apply"a ?Eb7.:lox_value_put	a2\F+cd ?Eb6.:lox_value_put	a2\F-cd ?Eb10.:lox_value_put	a2\F*cd ?Eb9.:lox_value_put	a2\F/cd ?Eb15.:lox_value_put	a1\F>cd ?Eb16.:lox_value_put	a1!\F<cd ?Eb17.:lox_value_put	a1\F<cd ?Eb18.:lox_value_put	a1!\F>cd 1
+
+2lox_unary"a ?<Za16.3 c\B8a0 d\B8a8 ?Eb51.:lox_value_put	a1!:lox_truth	cd ?Dc2.4 :lox_value_put	a2^d9223372036854775808
+2-lox_truth ?!a.0 \iEa1!!b1
+3-lox_value_put"a \Q8a0b \Q8a8c 0
+
+4-lox_value_equal ?Dac.0 ?Ea2.\F=bd ?Ebd.1 ?Da3.0 e\!b48 f\!d48 ?OD\B8e16	1D\B8f16	1.0 g-\B8e8	48 ?Dg-\B8f8	48.0 h\!+b48g i\!+d48g :pb	hi
+
+2lox_string'a"b c:lox_heap_new	b1	0Za ?!c.0 d\!+c48Za ]da c
+3-lox_concat"a d\!b48 e\!c48 ?OD\B8d16	1D\B8e16	1.0 f-\B8d8	48 g-\B8e8	48 h:lox_heap_new	a1	0+fg ?!h.수 i\!+h48f j\!+h+48fg ?f( k\!+b48f ]ik ) ?g( k\!+c48g ]jk ) h

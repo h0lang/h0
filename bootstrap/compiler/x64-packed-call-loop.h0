@@ -1,0 +1,8 @@
+# Recognize the fixed-frame packed call loop, including both control-flow edges.
+1-xplproof'a ?DZa108.0 ?OOOOOD\B2a0	49201D&\B4a2	16777215	8751432D&\B4a9	16777215	8751944D&\B4a16	16777215	9276232D&\B4a23	16777215	13121864D\B2a26	33551.0 ?OOOOOD&\B4a32	16777215	4557640D&\B4a36	16777215	4557128D&\B4a40	16777215	8751944D&\B4a47	16777215	9800520D&\B4a54	16777215	5605704D&\B4a58	16777215	4557128.0 ?OOOOOOOD&\B4a62	16777215	8751944D&\B4a69	16777215	4557128D&\B4a73	16777215	8228168DBa77	232D&\B4a82	16777215	8751432D&\B4a89	16777215	10849096D&\B4a96	16777215	8781640DBa103	233.0 ?OOD\B4a28	76D\B4a104	4294967197D\B4a5\B4a12.0 ?D\B4a5\B4a99.0 ?D\B4a65\B4a85.0 bBa39 ?OOOGb96D+b8Ba61D+b16Ba57D+b24Ba72.0 ?DBa76b.0 cM28 \Q4c0\B4a5 \Q4c4\B4a19 \Q4c8Ba35 \Q4c12\B4a43 \Q4c16\B4a50 \Q4c20\B4a65 \Q4c24\B4a92 @7( e\B4cSd2 ?OO&e7>e2147483647AGeb<e+b32.0 @d( ?Ee\B4cSf2.0 ) ) 1
+
+# Copy the selector and view before the loop. The return in RAX becomes the next state.
+# Save SysV R12 in the scoped index slot and restore it before leaving the loop.
+# Keep the call at its original relocation offset and the exit at its original address.
+3-xpacked_loop"a ?>+b99Za.0 ?O<b9Dc+b99.0 dM108 Y:92ad-b9c0 ?!:xplproof	d.0 eM108 @108 Xef144 Y:92de16	23	0 Xe2	133 \Q4e7	2428602696 \Q4e10	2428536136 \Q2e13	23924 Y:92de2	9	15 Xe15	76 Xe17	165 \Q4e22	2428799305 Y:92de32	69	25 \Q2e62	1515 Y:92de69	82	69 \Q4e82	2429353801 \Q2e85	61045 Y:92de82	89	87 Y:92de9	16	94 Xe94	76 Xe96	165 Y:92de16	23	101 Xe103	133 Y:92ea0	108-b9 1
+6-xpacked_close"a g:25abcd1 ?AA!gLd1f( Y:xfupdate_run	aec ?Ed1 Y:xpacked_loop	aec ) g

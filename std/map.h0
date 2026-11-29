@@ -1,9 +1,22 @@
-1k0"a b:kk	a ?!b.수 c+8Sb4 @b	1 Xa+cd0 \Q8a0	1 0
-3k1"a d:kc	a ?!d.수 e:kh	b f:kl	abde ?Ef수.수 g+8Sd4 h+8Sf4 ?Ba+gf	2 \Q8a+h8c .0 i\B8a0 ?>i-d/d4.수 \Q8ahb \Q8a+h8c Xa+gf+128Te57 \Q8a0+i1 1
+1k0"a b:kk	a ?!b.수 c+8Sb4 ?Eb4	1	1 \Q4ac0 @Tb3 \Q8a+cSd3	0 \Q8a0	1 0
+3k1"a d:kc	a ?!d.수 :kPutCap	abcd
 3k2'a"c d:kc	a ?O!d<Zc8.수 e:kl	abd:kh	b ?Ee수.수 ?!Ba++8Sd4e.0 \Q8c0\B8a+16Se4 1
-2k3"a c:kc	a ?!c.수 d:kl	abc:kh	b ?Ed수.수 e+8Sc4 ?!Ba+ed.0 f-c1 g&+d1f WBa+eg	5 h+8Sg4 i\B8ah j&:kh	if ?<&-djf&-gjf	5 k+8Sd4 \Q8aki \Q8a+k8\B8a+h8 Xa+edBa+eg dg g&+g1f Xa+ed0 \Q8a0-\B8a0	1 1
+2k3"a c:kc	a ?!c.수 :kDelCap	abc
 1k4'a ?!:kc	a.수 -\B8a0	1
 1-kk'a ?<Za76.0 b/-Za8	17 ?OD+8*b17Za&b-b1.0 b
 1-kc'a b:kk	a ?!b.0 c\B8a0 ?O!c>c+1-b/b4.0 b
 1-kh b*^aTa30	13787848793156543929 b*^bTb27	10723151780598845931 ^bTb31
 4-kl'a e-c1 f&de g+8Sc4 h+128Td57 @c	4 jBa+gf ?!j.f ?AOEj1EjhE\B8a+8Sf4b.f f&+f1e 수
+
+# These operations use capacity validated by their caller. Public calls still validate the table.
+4-kPutCap"a e:kh	b f:kl	abde ?Ef수.수 g+8Sf4 ?Ba++8Sd4f	2 \Q8a+g8c .0 :kInsertSlot	abcdfe
+3-kDelCap"a d:kl	abc:kh	b ?Ed수.수 e+8Sc4 ?!Ba+ed.0 f-c1 g&+d1f WBa+eg	5 h+8Sg4 i\B8ah j&:kh	if ?<&-djf&-gjf	5 k+8Sd4 \Q8aki \Q8a+k8\B8a+h8 Xa+edBa+eg dg g&+g1f Xa+ed0 \Q8a0-\B8a0	1 1
+
+# Add a wrapping delta to an existing value or insert the delta as a new value.
+# Keep the current marker and slot in the probe loop so a hit can update in place.
+3kAdd"a d:kc	a ?!d.수 :kAddHashedCap	abcd:kh	b
+4-kAddCap"a :kAddHashedCap	abcd:kh	b
+# Prehashed updates reuse the same probes and mutation rules. The supplied
+# hash must come from kh, and the capacity must have been validated.
+5-kAddHashedCap"a f-d1 g&ef h+8Sd4 i+128Te57 @d( kBa+hg ?!k.:kInsertSlot	abcdge ?OEk1Eki( ?E\B8a+8Sg4b( l+16Sg4 \Q8al+\B8alc .0 ) ) g&+g1f ) 수
+6-kInsertSlot"a g\B8a0 ?>g-dTd2.수 h+8Se4 \Q8ahb \Q8a+h8c Xa++8Sd4e+128Tf57 \Q8a0+g1 1

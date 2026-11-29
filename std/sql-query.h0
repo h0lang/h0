@@ -1,0 +1,25 @@
+# Materialize only rows that pass both predicates. Result rows retain the
+# projection and separate ordering cells for a stable final sort.
+3-sql_execute_plan'a"bc dM32 \Q8d0\B8c72 \Q8d8\B8c80 \Q8d24*+\B8a72\B8a80	24 e:sql_collect	ad \Q8c72\B8d0 \Q8c80\B8d8 ?e.수 :sql_output	adbc
+
+2-sql_collect'a"b ?\B8a104.:sql_collect_join	ab c\!\B8a0	64 d\B8c48 e*\B8c24	24 f\B8c32 g\B8a8 h1 i1 j0 ?g( k\!g64 h\B8k48 i*\B8k24	24 j\B8k32 ) k0 W<kd( l0 W<lh( m:sql_candidate_row	a+fk+jlb ?m.1 +li ) +ke ) 0
+4-sql_candidate_row'a"d e\B8a56 ?e( fM24 Y:sql_eval	ebcf g:sql_truth	f ?Dg1.0 ) :sql_filtered_row	abcd
+4-sql_filtered_row'a"d e\B8a64 ?e( fM24 Y:sql_eval	ebcf g:sql_truth	f ?Dg1.0 ) :sql_add_row	abcd
+
+4-sql_add_row'a"d e\B8d16 f\B8d24 g+ef ?<ge.1 h:sql_result_space	dg ?h.1 i+\B8d0e j\!\B8a88S\B8a72	3 k\!\B8a96S\B8a80	4 l0 m0 W<lZj( n\!+im24 Y:sql_eval	\B8jlbcn +l8 +m24 ) l0 W<lZk( n\!+im24 Y:sql_eval	\B8klbcn +l16 +m24 ) \Q8d16g 0
+2-sql_result_space"a c\B8a8 ?Lbc.0 d\i<c512	512c W<db( ?>d4611686018427387903.1 dSd1 ) e:m0	d ?!e.1 f\B8a0 ?c( g\!f\B8a16 h\!ed Y:b2	gh Y:m1	fc ) \Q8a0e \Q8a8d 0
+
+4-sql_output'ab"cd e\B8b0 f\B8b24 g/\B8b16f ?>g4294967295.수 h\B8a72 i\B8a80 ?O!g!i.:sql_output_rows	cefgh jSg3 k:sql_workspace	d88j ?!k.수 l\!kj Y:sql_sort_rows	alefg :sql_output_ordered	lchg
+5-sql_output_rows"a f:sql_header	aed ?f.수 g0 W<gd( h:sql_show_row	a+b*gce ?h.수 +g1 ) 0
+4-sql_output_ordered'a"b e:sql_header	bcd ?e.수 @d( g:sql_show_row	b\B8aSf3c ?g.수 ) 0
+3-sql_header"a dM9 Xd0	1 \Q4d1b \Q4d5c :sql_send	da
+3-sql_show_row"a d0 @c( f\!+bd24 g:sql_emit_cell	fa ?g.1 +d24 ) 0
+2-sql_emit_cell'a"b cM9 d\B8a0 Xc0d ?!d.:sql_send	Vc0	1b ?Dd3( \Q8c1\B8a8 .:sql_send	cb ) e\B8a16 ?>e4294967295.1 \Q4c1e f:sql_send	Vc0	5b ?f.1 g\!\B8a8e :sql_send	gb
+
+# Binary insertion places an equal key after preceding rows, preserving ties.
+5-sql_sort_rows'a"b f\!\B8a96S\B8a80	4 g*\B8a72	24 h0 W<he( i+c*hd j0 kh W<jk( lT+jk1 m\B8bSl3 n:sql_row_less	fimg ?n kl ?!n j+l1 ) ,bSj3Sh3S+j1	3 \Q8bSj3i +h1 ) 0
+4-sql_row_less'a e0 f0 W<eZa( g\!++bdf24 h\!++cdf24 i:sql_compare	gh ?Di1.^Ei2!\B8a+e8 +e16 +f24 ) 0
+
+# An ON equality between two source columns can read the key cells directly.
+2-sql_join_keys"a c\!b32 ?D\B8c0	61.0 d\!\B8c8	32 e\!\B8c16	32 f\B8d0 g\B8e0 ?AEf16Eg17( \Q8a104	1 \Q8a112\B8d8 \Q8a120\B8e8 ) ?AEf17Eg16( \Q8a104	1 \Q8a112\B8e8 \Q8a120\B8d8 ) 0
+2-sql_collect_join'a"b c\!\B8a0	64 d\!\B8a8	64 e\B8c48 f\B8d48 g*\B8c24	24 h*\B8d24	24 i\B8c32 j\B8d32 k\B8a112 l\B8a120 m0 W<me( n+im o\!+nk24 p\B8o0 ?!p( +mg ` ) q\B8o8 r0 W<rf( s+jr t\!+sl24 u\B8t0 v0 ?AEp1Eu1 vEq\B8t8 ?Au!AEp1Eu1 v:sql_relation	ot61 ?Ev1( w:sql_filtered_row	ansb ?w.1 ) +rh ) +mg ) 0

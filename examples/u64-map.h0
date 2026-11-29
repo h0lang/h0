@@ -1,5 +1,6 @@
 >+1gm
-0 aM65552 \Q8a0	0 \Q8a8	0 bM8 c:ir	ab ?Dc8.:kmerr d\B8b0 ?OO<d4&d-d1>d1085102592571150094.:kmerr e+8*d17 f:m0	e ?!f.:kmerr g\!fe h:k0	g ?!h	1 h:kmrun	ag i:m1	fe ?O!ih.:kmerr 0
+0 aM8 b:rd	a ?Db8.:kmerr c\B8a0 ?OO<c4&c-c1>c1085102592571150094.:kmerr d+8*c17 e:m0	d ?!e.:kmerr f\!ed g:k0	f ?!g	g:kmrun	fc h:m1	ed ?O!hg.:kmerr 0
 0-kmerr Y:ew	\b"u64-map: invalid record, capacity, or I/O error\n" 1
-2-kmrun"ab cM65544 \Q8c0	0 dM17 eM9 fM8 W1	13 g:ir	ad ?!g' ?Dg17.1 hBd0 ?>h4.1 \Q8f0	0 i:kmop	bfhd \Q8e1\iEh2\B8f0\iEh4i0 ji ?Eh4	1 j0 Xe0j k:iw	ce ?Dk9.1 :if	c
-4-kmop'd"ab ?!c.:k0	a e\B8d1 ?Ec1.:k1	ae\B8d9 ?Ec2.:k2	aeb ?Ec3.:k3	ae :k4	a
+# Each input block holds whole 17-byte requests. Emit 9-byte replies from a separate buffer.
+# The table has already been initialized with the same validated capacity for all records.
+2-kmrun"a cM65535 dM34695 e+8Sb4 W1( f:rd	c ?Ef수.1 ?!f' ?%f17.1 g0 h0 W<gf( iBcg ?>i4.1 j0 k0 ?Ei2( l\B8c+g1 m:kl	alb:kh	l ?Dm수( ?Ba+em( j1 k\B8a+16Sm4 ) ) ) ?Di2( ?!i j:k0	a ?Ei1 j:kPutCap	a\B8c+g1\B8c+g9b ?Ei3 j:kDelCap	a\B8c+g1b ?Ei4 k-\B8a0	1 ) Xdhj \Q8d+h1k +g17 +h9 ) g:wr	Vd0h ?Dgh.1 ) 0

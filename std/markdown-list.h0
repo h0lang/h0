@@ -1,0 +1,23 @@
+# Marker state stores delimiter, ordinal plus one, content byte and indentation.
+2-md_list_mark'a"b c:md_indent	a ?O>c3GcZa.0 dBac e+c1 f0 ?!OOEd45Ed43Ed42( gc WAA<gZa<-gc9L-Bag48	9( f+*f10-Bag48 +g1 ) ?OEgcEgZa.0 dBag ?!OEd46Ed41.0 e+g1 +f1 ) ?A<eZa!:md_space	Bae.0 g:md_lead	\vae h:md_list_gap	\vaee i+eg j+eh ?EiZa j+e1 k0 ?Gh5( i+e1 j+e1 ?EBae9 k-3&e3 ) \Q8b0d \Q8b8f \Q8b16i \Q8b24j \Q8b32k d
+2-md_list_gap'a cb @Za( eBad ?!:md_space	e ' c\iEe9+c-4&c3+c1 ) -cb
+# Return byte count plus tab overhang when the line reaches the requested column.
+2-md_to_col'a c0 d0 WA<cZa<db( eBac ?!:md_space	e ' d\iEe9+d-4&d3+d1 +c1 ) ?<db.수 |Sc8-db
+1-md_list_interrupt'a bM48 c:md_list_mark	ab AAc<\B8b16ZaO!\B8b8E\B8b8	2
+# Scan item lines before rendering so blank separators can mark a loose list.
+2-md_item_scan'a"b c:md_end	a0 d\B8b24 e0 f0 g:md_quote_lazy	Va\B8b16c h<\B8b16c oM32 Y:md_item_context	Va\B8b16cdo +c1 W<cZa( i:md_end	ac j:md_lead	Vaci ?E+cji( ?!\B8o16 e1 c+i1 ` ) ?Ae!h ' k:md_to_col	Vacid ?Dk수( l:md_item_context	Va+cTk8ido ?Ae!l f1 e0 h1 g:md_quote_lazy	Va+cTk8i c+i1 ` ) ?Oe!g ' lM48 m:md_list_mark	Vacil ?m ' ?!:md_lazy_line	Vaci ' c+i1 ) \Q8b40|fSe1 c
+# Keep the first eight item descriptors from the tightness scan for rendering.
+2-md_list'a"b cM48 d:md_end	a0 e:md_list_mark	Va0dc f\B8c8 g0 h0 i0 n0 oM512 W<gZa( j:md_end	ag k:md_indent	Vagj ?ALk3:md_break	Va+gkj ' k:md_list_mark	Vagjc ?Dke ' ?Ag&i2 h1 l:md_item_scan	\vagc ?!l.수 i\B8c40 ?&i1 h1 ?<n512( Y:md_copy	con \Q8o+n48l +n64 ) +gl ) Y:md_list_open	bf j0 p0 W<jg( l0 ?<pn( Y:md_copy	Vop+p48c0 l\B8o+p48 +p64 ) ?!l( k:md_end	aj Y:md_list_mark	Vajkc l:md_item_scan	Vajgc ) ?!l.수 m:md_list_item	Vaj+jlbc!h ?m.수 +jl ) ?f Y:md_send	\b"</ol>\n"b ?!f Y:md_send	\b"</ul>\n"b g
+2-md_list_open"a ?!b.:md_send	\b"<ul>\n"a ?Eb2.:md_send	\b"<ol>\n"a Y:md_send	\b"<ol start=\""a cM16 d:fn	c-b1 Y:md_send	Vc0da :md_send	\b"\">\n"a
+4-md_list_item'ac"b ?>Za4611686018427387903.1 ?Ad!\B8c32( e:md_item_plain	ab\B8c16 ?e.0 ) ?LZa128( eM512 .:md_item_render	abcde ) ?LZa1024( eM4096 .:md_item_render	abcde ) eSZa2 f:m0	e ?!f.1 g\!fe h:md_item_render	abcdg Y:m1	fe h
+# A tight item with one plain line needs no copied block buffer.
+3-md_item_plain'a"b ?!Za.0 d-Za1 ?Gcd.0 eBac ?OOOOOOEe32Ee9Ee35Ee43Ee45Ee126L-e48	9.0 fVacd ?!:md_simple_inline	f.0 Y:md_send	\b"<li>"b Y:md_send_simple	fb Y:md_send	\b"</li>\n"b 1
+5-md_item_render'ac"be h+1:md_end	a0 j\B8c24 l\B8c32 i:md_copy_columns	Va\B8c16he0+jll W<hZa( k:md_end	ah l:md_to_col	Vahkj m0 ?Dl수( n&l255 m:md_copy_columns	Va+hTl8+k1ei+jnn ) ?El수 m:md_copy	Vah+k1ei +im h+k1 ) Y:md_send	\b"<li>"b k:md_blocks	Ve0ibd Y:md_send	\b"</li>\n"b k
+
+# A partially consumed tab leaves spaces, and subsequent leading tabs still
+# use the source column rather than restarting at column zero.
+5-md_copy_columns'a"b f0 @e( Xb+cf32 +f1 ) g0 W<gZa( hBag ?!:md_space	h ' i\iEh9-4&d3	1 +di @i( Xb+cf32 +f1 ) +g1 ) h:md_copy	\vagb+cf +fh
+
+# Child list and fenced code state prevent blank lines in those blocks from
+# making the containing list loose.
+3-md_item_context'a"c d:md_indent	a e\B8c16 ?e( ?A<dZaLd3( f\B8c8 g:md_run	adf ?AG-gdeE+g:md_lead	\vagZa \Q8c16	0 ) .1 ) e\B8c0 fM48 g:md_list_mark	af ?Ag!:md_break	\vad( hAgE\B8c24g \Q8c0+b\B8f24 \Q8c24g .Ah!!e ) ?e( h:md_to_col	a-eb ?Dh수.1 ) \Q8c0	0 \Q8c24	0 ?>d3.0 h:md_fence_width	\vad ?h( \Q8c8Bad \Q8c16h ) 0

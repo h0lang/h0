@@ -1,0 +1,14 @@
+# Database header: expiry head, next sweep, current wall time, argument tape.
+# Hash buckets follow at 64. Entries hold next, size, hash, key/value lengths,
+# deadline, hash backlink, and two expiry links before the key/value bytes.
+1-redis_hash'a b14695981039346656037 c0 WG-Zac8( b*^b\B8ac1099511628211 +c8 ) W<cZa( b*^bBac1099511628211 +c1 ) ^bTb32
+
+2-redis_find'a c:redis_hash	a d++b64S&c255	3 e\!d8 f\B8e0 Wf( g\!f72 h\B8g24 ?AE\B8g16cEhZa( i\!+f72h j:pb	ia ?j( k\B8g40 l\!b24 ?AkLk\B8l16( Y:redis_remove	bf .0 ) .f ) ) f\B8g0 ) 0
+
+3-redis_deadline d\!b72 e\B8d40 ?Eec.0 f\!a24 ?e( g\B8d56 h\B8d64 ?g( i\!g72 \Q8i64h ) ?!g \Q8f0h ?h( i\!h72 \Q8i56g ) ) \Q8d40c ?c( g\B8f0 \Q8d56	0 \Q8d64g ?g( h\!g72 \Q8h56b ) \Q8f0b ) 0
+
+2-redis_remove c\!b72 Y:redis_deadline	ab0 d\B8c0 e\B8c48 f\!e8 \Q8f0d ?d( g\!d72 \Q8g48e ) :m1	b\B8c8
+
+5-redis_store'ab ?d( f\!d72 g\B8f24 h-\B8f8+72g ?LZbh( i\!+d+72gZb Y:b2	bi \Q8f32Zb .:redis_deadline	cde ) ) f:redis_hash	a g++72Za\i<Zb32	32Zb h:m0	g ?!h.1 i\!hg \Q8i8g \Q8i16f \Q8i24Za \Q8i32Zb j\!+h72Za Y:b2	aj k\!+h+72ZaZb Y:b2	bk ?d Y:redis_remove	cd l++c64S&f255	3 m\!l8 n\B8m0 \Q8i0n \Q8i48l \Q8m0h ?n( o\!n72 \Q8o48h ) :redis_deadline	che
+
+2-redis_tick c\!a24 \Q8c16b d\B8c0 ?O!d<b\B8c8.0 \Q8c8+b25 Wd( e\!d72 f\B8e64 ?L\B8e40b Y:redis_remove	ad df ) 0

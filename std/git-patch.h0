@@ -1,0 +1,39 @@
+# Emit Git binary literal records using standard zlib stored blocks.
+2-git_patch_literal'a"b c/Za65535 d+cO!Za%Za65535 e++Za*d5	6 ?<eZa.1 f:m0	e ?!f.1 g\!fe Y:git_patch_stored	ag h:iw	b\b"literal " i1 ?Dh수( h:git_patch_decimal	bZa ?!h( h:iw	b\b"\n" ?Dh수 i:git_patch_base85	gb ) ) Y:m1	fe i
+2-git_patch_stored'a"b Xb0	120 Xb1	1 c0 d2 W1( e-Zac f\i<e65535e65535 gEef Xbdg \Q2b+d1f \Q2b+d3~f Kb+d5	1 Y:b2	Vac+cfi +cf +d+f5 ?g ' ) e:au	a1 XbdTe24 Xb+d1Te16 Xb+d2Te8 Xb+d3e 0
+2-git_patch_base85'a"b c0 dM67 W<cZa( e\i<-Zac52-Zac52 f+ce gT+e3	2 Xd0\iLe26+e64+e70 @g( i:git_patch_base85_value	a+cSh2 Y:git_patch_base85_word	di+1*h5 ) h+1*g5 Xdh10 i:iw	bVd0+h1 ?Ei수.1 cf ) e:iw	b\b"\n" Ee수
+2-git_patch_base85_value'a ?G-Zab4( c\B4ab .|||S&c255	24S&Tc8	255	16S&Tc16	255	8Tc24 ) c0 @-Zab( eBa+bd |cSe-24Sd3 ) c
+3-git_patch_base85_word"a d\b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~" @5( f/b85 Xa+c-4eBd-b*f85 bf ) 0
+2-git_patch_decimal"a cM21 d식cb e:iw	aVc0d Ee수
+1-git_patch_binary'a @\i<Za8000Za8000( ?!Bab.1 ) 0
+
+
+3git_diff_patch'ab d:store_open	a ?!d.1 e\!d+Za16 f:git_patch	ebc Y:store_drop	e f
+3-git_patch'ab d\B8b40 ?!d.0 e\!\B8b0\B8b16 f\!\B8b24d gM65545 @/d24( i*h24 j\B8fi k\B8f+i8 l:git_patch_entry	aVej+jk\B8f+i16cg ?l.1 ) h:if	g Dh0
+5-git_patch_entry'ab"e f&c4294967295 gTc32 ?AAfgD&f61440&g61440( h:git_patch_pair	abfde ?h.1 .:git_patch_pair	abSg32de ) :git_patch_pair	abcde
+5-git_patch_pair'ab"e f&c4294967295 gTc32 h-ZbSd1 iOO!f!g:git_index_compare	Vbh+hdVb+hdZb j:git_patch_header	becdi ?j.1 ?!i.0 k:git_patch_blob	aVbh+hdf ?O!kEk수.1 l:git_patch_blob	aVb+hdZbg ?O!lEl수( Y:git_object_drop	k .1 ) m\!k32 n\!l32 o\!+k\B8m8\B8m16 p\!+l\B8n8\B8n16 q:git_patch_content	opVb0-h1ec Y:git_object_drop	k Y:git_object_drop	l q
+3-git_patch_blob'ab ?!c.:git_patch_empty ?Ec57344.:git_patch_gitlink	b d:store_read	ab ?O!dEd수.d e\!d32 ?E\B8e24	3.d Y:git_object_drop	d 수
+0-git_patch_empty a:m0	32 ?!a.0 b\!a32 \Q8b0	32 \Q8b8	32 \Q8b24	3 a
+1-git_patch_gitlink'a b+19SZa1 c:m0	+b32 ?!c.0 d\!+c32b Y:b2	\b"Subproject commit "d Kd18	1 Y:b6	af0 Xd-b1	10 e\!c32 \Q8e0+b32 \Q8e8	32 \Q8e16b \Q8e24	3 c
+
+# Quote paths using Git's byte-oriented C-style syntax.
+3-git_patch_name'a"b dM+*Za4	6 e0 @Za( gBaf ?OOOLg32Gg127Eg34Eg92 e1 ) f0 ?e( Xd0	34 f1 ) Xdfc Xd+f1	47 +f2 @Za( hBag ?O<h32Gh127( Xdf92 Xd+f1+48Th6 Xd+f2+48&Th3	7 Xd+f3+48&h7 +f4 ` ) ?OEh34Eh92( Xdf92 +f1 ) Xdfh +f1 ) ?e( Xdf34 +f1 ) :git_patch_send	Vd0fb
+2-git_patch_send'a"b c:iw	ba Ec수
+3-git_patch_mode'a"b dM7 Y:git_octal_mode	dc Xd6	10 e:git_patch_send	ab ?e.1 :git_patch_send	db
+3-git_patch_modes"a ?!b.:git_patch_mode	\b"new file mode "ac ?!c.:git_patch_mode	\b"deleted file mode "ab ?Ebc.0 d:git_patch_mode	\b"old mode "ab ?d.1 :git_patch_mode	\b"new mode "ac
+5-git_patch_header'a"b f--ZaSd1	1 g:git_patch_send	\b"diff --git "b ?g.1 g:git_patch_name	Va0fb97 ?g.1 g:git_patch_send	\b" "b ?g.1 g:git_patch_name	Va0fb98 ?g.1 g:git_patch_send	\b"\n"b ?g.1 g:git_patch_modes	b&c4294967295Tc32 ?g.1 ?!e.0 :git_patch_index	abcd
+4-git_patch_index'a"b eM64 fM64 gSd1 h-Zag i&c4294967295 jTc32 "e48 "f48 ?i Y:b6	Vah+hde0 ?j Y:b6	Va+hdZaf0 k:git_patch_send	\b"index "b ?k.1 k:git_patch_send	Ve0gb ?k.1 k:git_patch_send	\b".."b ?k.1 k:git_patch_send	Vf0gb ?k.1 ?Eij.:git_patch_mode	\b" "bi :git_patch_send	\b"\n"b
+
+5-git_patch_content'abc"d ?O:git_patch_binary	a:git_patch_binary	b( f:git_patch_send	\b"GIT binary patch\n"d ?f.1 f:git_patch_literal	bd ?f.1 .:git_patch_literal	ad ) ?!OZaZb.0 f:git_patch_file_headers	cde ?f.1 :git_patch_hunk	abd
+3-git_patch_file_headers'a"b d:git_patch_send	\b"--- "b ?d.1 ?&c4294967295 d:git_patch_name	ab97 ?!&c4294967295 d:git_patch_send	\b"/dev/null"b ?d.1 d:git_patch_send	\b"\n+++ "b ?d.1 ?Tc32 d:git_patch_name	ab98 ?!Tc32 d:git_patch_send	\b"/dev/null"b ?d.1 :git_patch_send	\b"\n"b
+
+
+# Keep three lines of shared context at either end of a changed text span.
+3-git_patch_hunk'ab"c dM16 Y:git_patch_common	abd e\B8d0 f\B8d8 ge @3( g:git_patch_prev	ag ) h-Zaf i-Zbf jh @3( j:git_patch_next	aj ) k+i-jh l:git_patch_line_count	Va0g m:git_patch_line_count	Vagj n:git_patch_line_count	Vbgk o:git_patch_hunk_header	clmn ?o.1 o:git_patch_lines	Vagec32 ?o.1 o:git_patch_lines	Vaehc45 ?o.1 o:git_patch_lines	Vbeic43 ?o.1 :git_patch_lines	Vahjc32
+3-git_patch_common'ab"c d0 e0 WAA<dZa<dZbEBadBbd( ?EBad10 e+d1 +d1 ) fZa gZb h0 WAA>fe>geEBa-f1Bb-g1( ?EBa-f1	10 h-Zaf -f1 -g1 ) ?AOEfeEBa-f1	10OEgeEBb-g1	10 h-Zaf \Q8c0e \Q8c8h 0
+2-git_patch_prev'a ?!b.0 -b1 WAbDBa-b1	10 -b1 b
+2-git_patch_next'a WA<bZaDBab10 +b1 +b<bZa
+1-git_patch_line_count'a ?!Za.0 b0 @Za( +bEBac10 ) +bDBa-Za1	10
+4-git_patch_hunk_header"a e:git_patch_send	\b"@@ -"a ?e.1 e:git_patch_range	abc ?e.1 e:git_patch_send	\b" +"a ?e.1 e:git_patch_range	abd ?e.1 :git_patch_send	\b" @@\n"a
+3-git_patch_range"a d:git_patch_decimal	a+b!!c ?d.1 ?Ec1.0 d:git_patch_send	\b","a ?d.1 :git_patch_decimal	ac
+3-git_patch_lines'a"b dM1 Xd0c e0 W<eZa( f:git_patch_next	ae g:git_patch_send	db ?g.1 g:git_patch_send	Vaefb ?g.1 ?DBa-f1	10( g:git_patch_send	\b"\n\\ No newline at end of file\n"b ?g.1 ) ef ) 0

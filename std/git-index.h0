@@ -1,0 +1,28 @@
+# Git index v2/v3/v4. d is the repository's hash length (20 or 32).
+# b receives NUL-terminated names and c receives LE64 offset/length pairs.
+# Return the unique path count, or Max on invalid layout or insufficient space.
+# The ordinary reader returns unique paths. Split overlays use physical rows.
+4git_index'a"bc :git_index_read	abcd
+
+# d's low byte is hash width. Higher bits select physical rows (1) or a split
+# overlay (2) or sparse rows (3). Return count and the required extension marker.
+4-git_index_read'a"bc ?O!OE&d255	20E&d255	32<Za+&d255	12.수 ?D\B4a0	1129466180.수 e:git_index_u32	a4 ?O<e2>e4.수 f:git_index_u32	a8 g-Za&d255 h+42&d255 ?>f/-g12+h1.수 i12 j0 k0 l0 mM4096 @f( ?O>ig<-gih.수 o:git_index_u16	a-+ih2 p+ih ?&o16384( ?OEe2<-gp2.수 r:git_index_u16	ap ?&r40959.수 +p2 ) qj ?Ee4( r:git_index_prefix	Vapgj ?Er수.수 q&r65535 +pTr16 ) rp WA<rgBar +r1 ?Erg.수 s-rp t-jq u+ts ?>u4095.수 ?D&o4095\i<u4095u4095.수 Kmt	1 Y:b2	Vaprw v\i!uETd8	2:git_index_path	Vm0u ?AAETd8	3uEBm-u1	47 v:git_index_sparse_ok	aVm0-u1ih ?!v.수 ?l( w-*l16	16 x\B8cw y\B8c+w8 z:git_index_compare	Vbx+xyVm0u ?Ez2.수 vOTd8Dz0 ) ?v( ?AETd8	3EBm-u1	47( w&d255 ?>w-Zbk.수 Kbk	1 Y:b2	Va+i40++i40wy +kw ) ?>+u1-Zbk.수 ?>+l1TZc4.수 Kbk	1 Y:b2	Vm0ux Xb+ku0 w*l16 \Q8cwk \Q8c+w8u k++ku1 +l1 ) ju i\iEe4+r1+i&+-ri8~7 ) ?>ig.수 j:git_index_extensions	aigTd8 ?Ej수.수 |Sj32l
+4-git_index_extensions'a e0 W<bc( ?<-cb8.수 f:git_index_u32	a+b4 ?>f--cb8.수 g\B4ab ?Eg1802398060( ?OOeDd2>+b8	4294967295.수 e+b8 ) ?Eg1919509619( ?OOeDd3f.수 e1 ) ?AADg1802398060Dg1919509619O<Bab65>Bab90.수 b++b8f ) e
+4-git_index_sparse_ok'ab e:git_index_u32	a+c24 ?De16384.0 f:git_index_u16	a-+cd2 ?!&f16384.0 g:git_index_u16	a+cd ?!&g16384.0 :git_index_path	b
+
+2-git_index_prefix'a c0 d0 W<cZa( eBac d+Sd7&e127 +c1 ?>db.수 ?!&e128.|Sc16d +d1 ?>db.수 ) 수
+1-git_index_path'a ?!Za.0 b0 @Za( dBac ?Ed47( e:git_index_component	Vabc ?!e.0 b+c1 ) ) :git_index_component	\vab
+1-git_index_component'a ?!Za.0 ?AEZa1EBa0	46.0 ?AEZa2E\B2a0	11822.0 ?AEZa4E\B4a0	1953064750.0 1
+# Unsigned byte order, including prefix names. 0 equal, 1 smaller, 2 larger.
+2-git_index_compare'ab @\i<ZaZbZaZb( dBac eBbc ?Dde.+1>de ) ?EZaZb.0 +1>ZaZb
+# a is the key, b is the name pool and c holds exactly the populated rows.
+3git_index_lower'abc d0 eTZc4 W<de( fT+de1 g\B8c*f16 h\B8c+*f16	8 i:git_index_compare	Vbg+gha ?Ei1	1	1 d+f1 ef ) d
+3git_index_has'abc d:git_index_lower	abc ?GdTZc4.0 e\B8c*d16 f\B8c+*d16	8 !:git_index_compare	aVbe+ef
+# a includes the directory's trailing slash. Empty a tests for any entry.
+3git_index_children'abc d:git_index_lower	abc ?GdTZc4.0 e\B8c*d16 f\B8c+*d16	8 :pb	Vbe+efa
+2-git_index_u16'a |SBab8Ba+b1
+2-git_index_u32'a |||SBab24SBa+b1	16SBa+b2	8Ba+b3
+
+# Expand Git's EWAH bitmap to little-endian words. Return consumed bytes.
+3-git_index_ewah'a"b ?<Za20.수 d:git_index_u32	a0 e:git_index_u32	a4 f+12*e8 ?OO>dc!e>fZa.수 gT+d63	6 ?>*g8Zb.수 "b0 h0 i0 j0 W<he( jh k:git_index_u64	a+8*h8 +h1 l&Tk1	4294967295 mTk33 ?O>+lm-gi>m-eh.수 ?&k1( @l( \Q8b*i8	수 +i1 ) ) ?!&k1 +il @m( o:git_index_u64	a+8*h8 \Q8b*i8o +i1 +h1 ) ) ?ODigDj:git_index_u32	a-f4.수 k&d63 ?AkT\B8b*-g1	8k.수 f
+2-git_index_u64'a c:git_index_u32	ab d:git_index_u32	a+b4 |Sc32d

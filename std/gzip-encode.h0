@@ -1,0 +1,46 @@
+# The output state begins with the bit cursor, followed by its byte buffer.
+0gzip_encode aM98303 bM65560 cM4096 dM8 eM131080 Y:ck	c ?D:wr	\b"\x1f\x8b\x08\0\0\0\0\0\0\xff"	10.1 f0 g0 W1( h0 Ka32768	1 h:rd	j ?Eh수.1 i<h65535 j0 ?h j:gz_block	Va0+32768hbei-g32768 ?!h Y:gz_fixed	\b""b1 ?j.1 f:cu	Va32768+32768hcf g&+gh4294967295 k\B8b0 lT+k*i7	3 ?D:wr	Vb8+l8l.1 ?i ' Xb8Bb+l8 \Q8b0&k7 ,a65535	98303	0 ) \Q4d0f \Q4d4g D:wr	d8
+# Parse a block with bounded hash chains and choose the smallest wire format.
+5-gz_block'a"bc fM262140 gM1144 hM120 i:gz_tokenize	afghce :gz_best	\va32768Vf0Si2ghbd
+6-gz_best'abcd"e g:gz_fixed_bits	cd h\B8e0 i-+32+&+h10~7SZa3h j\i<gigi ?GZa48( k:gz_dynamic	befcdj ?k.0 ) ?<ig.:gz_raw	aef :gz_fixed	bef
+3-gz_raw'a"b Y:gz_put	bc3 dT+\B8b0	7	3 \Q2b+d8Za \Q2b+d10~Za e0 Kb+d12	1 e:b2	ag \Q8b0S++d4Za3 0
+3-gz_put"a d\B8a0 e+dc f&d7 g+8Td3 \Q4ag|Sbf&Bag-S1f1 \Q8a0e 0
+# Token layout: nine symbol bits, five length extra bits, five distance symbol
+# bits, and thirteen distance extra bits. A literal has only the symbol bits.
+# The dictionary persists across blocks. Entries are one-based stream positions
+# modulo 2^16, with zero reserved. Links stay within the window. The final
+# word keeps a long match's distance available at the next block boundary.
+6-gz_tokenize'a"bcde g32768 h0 i\B8e131072 W<gZa( j0 ?AiG-Zag258( k-gi ?E\B8ag\B8ak( l:gz_match	akg258 ?El258 j|16908288i ) ) ?A!jG-Zag4( k&\B4ag16777215 l&T*k506832829	17	32767 m+gf n\B2eSl1 \Q2e+65536S&m32767	1n \Q2eSl1+m1 o&-+m1n65535 ?AAnoLo32768( ?D&\B4a-go16777215k( ?Eo32768 n0 ?<o32768( n\B2e+65536S&-n1	32767	1 p&-+m1n65535 ?OLpo>p32768 n0 ) ) ?n j:gz_chain	aegk+m1n ) ) kTj16 ?<k3( lBag \Q4bSh2l mSl2 \Q4cm+\B4cm1 +g1 +h1 ?G-Zag258 i0 ` ) l:gz_token	k&j65535 \Q4bSh2l mS&l511	2 \Q4cm+\B4cm1 nS&Tl14	31	2 \Q4dn+\B4dn1 +h1 ?Gk128 i&j65535 ?Lk32( o-Za+g2 p\i<okok ?ALk5>p2 p2 q1 W<qp( Y:gz_insert	ae+gqf +q1 ) ) +gk ) \Q8e131072i \Q4c1024	1 h
+4-gz_insert'a"b e&T*|\B2acSBa+c2	16	506832829	17	32767 f+cd g\B2bSe1 \Q2b+65536S&f32767	1g \Q2bSe1+f1 g
+# A useful short match limits the search to four more, farther candidates.
+6-gz_chain'a"b g\i<-Zac258-Zac258 h2 i0 j0 k0 l48 WAf<jl( m&-ef65535 ?OLmk>m32768 ' km n-cm ?AE&\B4an16777215dO<h3EBa+nhBa+ch( o:gz_match	ancg ?>oh( ho im ?Gh\i<g128g128 ' ?AGh4<+j5l l+j5 ) ) ?Em32768 ' f\B2b+65536S&-f1	32767	1 +j1 ) |Sh16i
+4-gz_match'a e3 WG-de8( ?D\B8a+be\B8a+ce ' +e8 ) W<ed( ?DBa+beBa+ce ' +e1 ) e
+2-gz_token c0 d0 ?Ea258 c285 ?La10 c+a254 ?A>a10<a258( e-a3 f-61\le c++257Sf2Tef d&e-S1f1 ) g-b1 hg i0 ?Gg4( j-62\lg h+Sj1Tgj i&g-S1j1 ) |||cSd9Sh14Si19
+# Fixed Huffman blocks use the RFC code ranges with low-bit-first packing.
+3-gz_fixed'a"b Y:gz_put	b|c2	3 @TZa2( e\B4aSd2 f&e511 g:gz_fixed_code	f Y:gz_symbol	bg ?>f256( Y:gz_extras	bef ) ) Y:gz_put	b0	7 0
+1-gz_fixed_code ?<a144.|8S:gz_reverse	+a48	8	8 ?<a256.|9S:gz_reverse	+a256	9	8 ?<a280.|7S:gz_reverse	-a256	7	8 |8S:gz_reverse	-a88	8	8
+2-gz_reverse c0 @b( c|Sc1&a1 aTa1 ) c
+2-gz_symbol"a :gz_put	aTb8&b255
+3-gz_extras"a d\iEc285	0\iLc264	0-T-c257	2	1 Y:gz_put	a&Tb9	31d e&Tb14	31 Y:gz_put	a:gz_reverse	e5	5 f\i<e4	0-Te1	1 :gz_put	aTb19f
+
+# Build dynamic Huffman tables from token frequencies and encode the tree lengths.
+6-gz_dynamic'ade"b gM286 hM30 Y:gz_lengths	dg15 Y:gz_lengths	eh15 i:gz_trim	g257 j:gz_trim	h1 kM316 Y:gz_join	Vg0iVh0jk lM632 mM76 n:gz_rle	Vk0+ijlm oM19 Y:gz_lengths	mo7 p\b"\x10\x11\x12\0\x08\x07\x09\x06\x0a\x05\x0b\x04\x0c\x03\x0d\x02\x0e\x01\x0f" q19 WA>q4!BoBp-q1( -q1 ) r:gz_header_bits	moq s:gz_body_bits	degh ?G+rsf.0 tM76 Y:gz_codes	ot Y:gz_put	b|c4	3 Y:gz_put	b-i257	5 Y:gz_put	b-j1	5 Y:gz_put	b-q4	4 @q( vBoBpu Y:gz_put	bv3 ) @n( vSu1 wBlv x\B4tSw2 Y:gz_symbol	bx ?>w15( y:gz_rle_bits	w Y:gz_put	bBl+v1y ) ) uM1144 vM120 Y:gz_codes	gu Y:gz_codes	hv Y:gz_dynamic_data	abuv 1
+2-gz_trim'a cZa WA>cb!Ba-c1( -c1 ) c
+3-gz_join'ab"c KcZa	2 Y:b2	ad Y:b2	be 0
+3-gz_rle'a"bc d0 e0 W<dZa( fBad g+d1 h+d138 WA<g\i<hZahZaEBagf( +g1 ) i-gd jd ?A!fGi11( Y:gz_rle_put	bce18-i11 +e1 dg ` ) ?A!fGi3( Y:gz_rle_put	bce17-i3 +e1 dg ` ) Y:gz_rle_put	bcef0 +e1 +j1 ?f WA<jgG-gj3( k\i<-gj6-gj6 Y:gz_rle_put	bce16-k3 +jk +e1 ) W<jg( Y:gz_rle_put	bcef0 +j1 +e1 ) dg ) e
+5-gz_rle_put"ab fSc1 Xafd Xa+f1e gSd2 \Q4bg+\B4bg1 0
+3-gz_lengths'a"b d0 W1( e:gz_huffman	abcd ?e.0 +d1 ) 1
+# Keys sort by weight, then node number. Rare overlong trees are rebuilt with
+# damped weights until every code fits the limit imposed by the file format.
+4-gz_huffman'a"b eM2304 fM1152 g0 hTZa2 "b0 @h( j\B4aSi2 ?j( k\iTjdTjd1 Y:gz_heap_push	eg|Sk10i +g1 ) ) ?!g( Xb0	1 .1 ) ?Eg1( Xb&\B8e0	1023	1 .1 ) ih W>g1( j:gz_heap_pop	eg -g1 k:gz_heap_pop	eg -g1 l+i1 \Q2fS&j1023	1l \Q2fS&k1023	1l Y:gz_heap_push	eg|i+&j~1023&k~1023 +g1 +i1 ) @h( k\B2fSj1 ?k( l0 Wk( +l1 k\B2fS-k1	1 ) ?>lc.0 Xbjl ) ) 1
+3-gz_heap_push"a db Wd( eT-d1	1 f\B8aSe3 ?Lfc ' \Q8aSd3f de ) \Q8aSd3c 0
+2-gz_heap_pop"a c\B8a0 -b1 d\B8aSb3 e0 f1 W<fb( g+f1 ?A<gb<\B8aSg3\B8aSf3 fg h\B8aSf3 ?Ghd ' \Q8aSe3h ef f+1Sf1 ) \Q8aSe3d c
+2-gz_codes'a"b cM32 dM32 @Za( fSBae1 ?f \Q2cf+\B2cf1 ) e0 f1 W<f16( eS+e\B2cS-f1	1	1 \Q2dSf1e +f1 ) @Za( hBag ?h( iSh1 j\B2di \Q2di+j1 k:gz_reverse	jh \Q4bSg2|hSk8 ) ) 0
+4-gz_dynamic_data'acd"b e\B8b0 @TZa2( g\B4aSf2 h&g511 i\B4cSh2 j&i255 kTi8 ?>h256( l:gz_lbits	h |kS&Tg9	31j +jl m&Tg14	31 n\B4dSm2 |kSTn8j +j&n255 |kSTg19j o:gz_dbits	m +jo ) l&e7 m+8Te3 \Q8bm|Skl&Bbm-S1l1 +ej ) \Q8b0e :gz_symbol	b\B4c1024
+1-gz_lbits \iOEa285La264	0-T-a257	2	1
+1-gz_dbits \i<a4	0-Ta1	1
+
+2-gz_fixed_bits'ab c3 @286( e\B4aSd2 ?e( f+-8AGd256<d280AGd144<d256 ?>d256 +f:gz_lbits	d +c*ef ) ) @30( e\B4bSd2 ?e +c*e+5:gz_dbits	d ) c
+4-gz_body_bits'abcd e0 @286( g\B4aSf2 ?g( hBcf ?>f256 +h:gz_lbits	f +e*gh ) ) @30( g\B4bSf2 ?g +e*g+Bdf:gz_dbits	f ) e
+3-gz_header_bits'ab d+17*c3 @19( f\B4aSe2 ?f +d*f+Bbe:gz_rle_bits	e ) d
+1-gz_rle_bits \iEa18	7\iEa17	3\iEa16	2	0

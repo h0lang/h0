@@ -1,0 +1,29 @@
+# Expression values share the wire cell layout: type, value/address, length.
+4-sql_eval"d e\!a32 f\B8e0 ?OEf260Ef261.:sql_eval_logic	abcd g\B8e8 ?Lf3( \Q8d0f \Q8d8g \Q8d16\B8e16 .0 ) ?OEf16Ef17( h\!+\iEf16bcg24 \Q8d0\B8h0 \Q8d8\B8h8 \Q8d16\B8h16 .0 ) Y:sql_eval	gbcd ?OEf274Ef275.:sql_unary	df ?Ef262( h:sql_truth	d .:sql_bool	d\iEh2	2!h ) ?OEf267Ef268( h:sql_in_value	d\B8e16bc .:sql_bool	d\iEh2	2^hEf268 ) hM24 Y:sql_eval	\B8e16bch ?OEf265Ef266( i:sql_relation	dh257 Y:sql_eval	\B8e24bch j:sql_relation	dh256 k:sql_logic	ij1 .:sql_bool	d\iEk2	2^kEf266 ) ?:sql_arithmetic_op	f.:sql_arithmetic	dhf i:sql_relation	dhf :sql_bool	di
+
+2-sql_bool"a \Q8a0Db2 \Q8a8&b1 0
+3-sql_logic ?c( ?O!a!b.0 ?OEa2Eb2.2 .1 ) ?OEa1Eb1.1 ?OEa2Eb2.2 0
+1-sql_arithmetic_op OOOOEa43Ea45Ea42Ea47Ea37
+
+4-sql_in_value'a e0 Wb( f\!b32 gM24 Y:sql_eval	\B8f8cdg h:sql_relation	ag61 ?Eh1.1 ?Eh2 e2 b\B8f16 ) e
+
+1-sql_truth'a b\B8a0 ?!b.2 ?Eb1.!!\B8a8 ?Eb2.!!&\B8a8	9223372036854775807 cM24 Y:sql_coerce	ac :sql_truth	c
+2-sql_coerce'a"b ?D\B8a0	3( Y:b2	ab .0 ) c\!\B8a8\B8a16 d0 WA<dZcOEBcd32L-Bcd9	4 +d1 e0 ?A<dZcOEBcd43EBcd45( e+1EBcd45 +d1 ) ?OGdZc!OL-Bcd48	9AAEBcd46<+d1ZcL-Bc+d1	48	9( \Q8b0	1 \Q8b8	0 .0 ) f:sql_number	cd ?Ef수( g:sql_digits	cd h0 ?A<gZcEBcg46( h1 g:sql_digits	c+g1 ) f|Sg1h ) gTf1 h:sql_numeric	Vcdge+2&f1b ?h( \Q8b0	1 \Q8b8	0 ) 0
+
+3-sql_relation'ab d\B8a0 e\B8b0 ?OEc263Ec264( ?O!d!e.^EdeEc264 f:sql_compare	ab .^Ef1Ec264 ) ?O!d!e.2 f:sql_compare	ab ?Ec61.Ef1 ?Ec258.Df1 ?Ec60.!f ?Ec62.Ef2 ?Ec256.Lf1 Gf1
+
+# Comparator results are less, equal, or greater (0, 1, 2).
+2-sql_compare'ab c\B8a0 d\B8b0 ?O!c!d.:sql_unsigned_cmp	cd ?OEc3Ed3( ?Dcd.:sql_unsigned_cmp	cd e\!\B8a8\B8a16 f\!\B8b8\B8b16 .:sql_bytes_cmp	ef ) e\B8a8 f\B8b8 ?AEc1Ed1.:sql_signed_cmp	ef ?AEc2Ed2.:sql_real_cmp	ef ?Ec1.:sql_mixed_cmp	ef -2:sql_mixed_cmp	fe
+2-sql_unsigned_cmp +!<ab>ab
+2-sql_signed_cmp :sql_unsigned_cmp	^a9223372036854775808^b9223372036854775808
+2-sql_real_cmp +!\F<ab\F>ab
+2-sql_mixed_cmp c\Fia d:sql_real_cmp	cb ?Dd1.d ?Eb4890909195324358656.0 :sql_signed_cmp	a\FIb
+2-sql_bytes_cmp'ab c\i<ZaZbZaZb @c( eBad fBbd ?Def.:sql_unsigned_cmp	ef ) :sql_unsigned_cmp	ZaZb
+
+2-sql_unary"a ?Eb274.0 Y:sql_force_numeric	a c\B8a0 ?!c.0 d\B8a8 ?AEc1Dd9223372036854775808( \Q8a8-0d .0 ) \Q8a0	2 \Q8a8^\iEc1\Fidd9223372036854775808 0
+1-sql_force_numeric"a ?D\B8a0	3.0 bM24 Y:sql_coerce	ab Y:b2	ba 0
+3-sql_arithmetic'b"a Y:sql_force_numeric	a d\B8a0 e\B8b0 f\B8a8 g\B8b8 ?Ee3( hM24 Y:sql_coerce	bh e\B8h0 g\B8h8 ) ?O!d!e.:sql_bool	a2 ?AEd1Ee1( h:sql_int_arithmetic	afgc ?!h.0 ) f\iEd1\Fiff g\iEe1\Figg ?AEc47\F=g0.:sql_bool	a2 h0 ?Ec43 h\F+fg ?Ec45 h\F-fg ?Ec42 h\F*fg ?Ec47 h\F/fg ?Ec37( i\FIg ?!i.:sql_bool	a2 h\Fi\r\FIfi ) ?>&h9223372036854775807	9218868437227405312.:sql_bool	a2 \Q8a0	2 \Q8a8h 0
+
+4-sql_int_arithmetic"a e0 f0 ?Ed43( e+bc fT&^be^ce63 ) ?Ed45( e-bc fT&^bc^be63 ) ?Ed42( e*bc ?b fOD\debcAEb수Ec9223372036854775808 ) ?OEd47Ed37( ?!c.:sql_bool	a2 ?AEd47AEb9223372036854775808Ec수.1 e\iEd47\dbc\rbc ) ?f.1 \Q8a0	1 \Q8a8e 0
+
+4-sql_eval_logic"d e\!a32 f\B8e0 Y:sql_eval	\B8e8bcd g:sql_truth	d ?AEf260!g.:sql_bool	d0 ?AEf261Eg1.:sql_bool	d1 Y:sql_eval	\B8e16bcd h:sql_truth	d i:sql_logic	ghEf260 :sql_bool	di

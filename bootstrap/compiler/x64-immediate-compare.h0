@@ -9,7 +9,8 @@
 # Keep the computed left operand in RAX and read the right operand directly from its scalar slot.
 4-xcrf'a"bc e:119d ?!e.0 f:96b g:342ab ?>g63( :15bf .0 ) h:34bg ?:xrm	hb	2 :15bf .0 i수 ?:9b112 i:xpa	bh jDi수 k:190cb59	1	0\ij10\i:9b8896	5	4\iji+h32 ?k.2 k:4cb|211888180858895Se8	6 +k1
 # A mask used only as a branch condition can test its scalar frame slot directly.
-5-xftest'a"bc f:96b g:17' ?GgZa.0 hBag i0 j0 kAGh48Lh57 ?k( l:21ab127 ?l( :15bf .0 ) i:9b16 j:342ab ) ?!k( j:342ab ?>j63( :15bf .0 ) l:21ab127 ?l( :15bf .0 ) i:9b16 ) ?O>j63>i2147483647( :15bf .0 ) m:34bj ?:xrm	mb	2 :15bf .0 n수 ?:9b112 n:xpa	bm pDn수 l:190cb247	1	0\ip10\i:9b8896	5	4\ipn+m32 ?l.1 l:4cbi4 ?l.1 +132e
+# A wide immediate contained in one byte can test that byte of the same frame slot.
+5-xftest'a"bc f:96b g:17' ?GgZa.0 hBag i0 j0 kAGh48Lh57 ?k( l:21ab127 ?l( :15bf .0 ) i:9b16 j:342ab ) ?!k( j:342ab ?>j63( :15bf .0 ) l:21ab127 ?l( :15bf .0 ) i:9b16 ) ?>j63( :15bf .0 ) l0 mi ?>i2147483647( W>m255( mTm8 +l1 ) ?DiSm*l8( :15bf .0 ) ) n:34bj ?:xrm	nb	2 :15bf .0 o수 ?:9b112 o:xpa	bn pDo수 q\ip10\i:9b8896	5	4 r\ipo+n32 s0 ?l( s:190cb246	0	0q+rl ?s.1 s:4cbm1 ) ?!l( s:190cb247	1	0qr ?s.1 s:4cbi4 ) ?s.1 +132e
 # Fold the byte-length reload into the guard when the descriptor lives in the fixed frame.
 4-vbyteguard"ab ?OEd2:9b112( h:7abc2	0d ?h.1 .:32ab0	2	1d ) h:190ab59	1	0\i:9b8896	5	4+c32 ?h.1 :4ab185533042	4
 # Accept only straight-line scalar value instructions that leave RDX and the offset slot unchanged.
@@ -49,5 +50,6 @@
 # ADD to a fixed RSP slot uses neither RAX nor a register index.
 3-xmemadd'a ?OO>+bcZa!OEc6Ec9D\B2ab33608.0 dBa+b2 ?ODd\iEc6	68	132DBa+b3	36.0 1
 # Fold a load, constant shift and same-slot store when the accumulator is dead afterwards.
-5-xshmem'ab"cd l&T\B4b*e4	16	255 ?OO!OEl5El8BceD\B2ae35656.0 q:xssp	ael ?O!q&Ba+e2	56.0 j+el ?>+j4Za.0 ?OOOBcj&\B4b*j4	1073741824D&T\B4b*j4	16	255	4D\B2aj49480.0 hBa+j2 ?!OOEh224Eh232Eh248.0 i+j4 ?>+ilZa.0 ?OOOOBci&\B4b*i4	1073741824D&T\B4b*i4	16	255lDBa+i1	137!:xsrr	aiell.0 ?!:xsli	abc+il1	20.0 Xce25 Xcj1 Xci1 \Q2d*e4|&h56SBa+j3	8 1
-4-xshplan'ab"cd i0 s0 W<iZa( l&T\B4b*i4	16	255 ?!l.s ?!Bci( u:xshmem	abcdi +su ) +il ) s
+# The emitter reads the shift operation and count directly from the original instruction.
+4-xshmem'ab"c l&T\B4b*d4	16	255 ?OO!OEl5El8BcdD\B2ad35656.0 q:xssp	adl ?O!q&Ba+d2	56.0 j+dl ?>+j4Za.0 ?OOOBcj&\B4b*j4	1073741824D&T\B4b*j4	16	255	4D\B2aj49480.0 hBa+j2 ?!OOEh224Eh232Eh248.0 i+j4 ?>+ilZa.0 ?OOOOBci&\B4b*i4	1073741824D&T\B4b*i4	16	255lDBa+i1	137!:xsrr	aidll.0 ?!:xsli	abc+il1	20.0 Xcd25 Xcj1 Xci1 1
+3-xshplan'ab"c i0 s0 W<iZa( l&T\B4b*i4	16	255 ?!l.s ?!Bci( u:xshmem	abci +su ) +il ) s

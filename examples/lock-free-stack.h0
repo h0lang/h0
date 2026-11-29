@@ -1,0 +1,13 @@
+>+1glsx
+0 aM24 b:rd	a ?Db24.1 :stack_frame	\B8a0\B8a8\B8a16
+3-stack_frame ?OO!a>a8E!b!c.1 ?O>c3600000Gb17592186044416.1 d:m0	8320 ?!d.1 e\!d8320 \Q8e0	1 \Q8e64b @256( g+128Sf5 \Q8eg\iEf255	0+f2 \Q8e+g24*+f1	11400714819323198485 ) ?c( f:t0 ?Gf-수c.1 \Q8e72+fc ) fM8 g:stack_start	daf ?g.1 g\B8f0 h:stack_verify	dg ?h.1 hD:wr	f8 i:m1	d8320 Oh!i
+# Node addresses are stable until every worker has joined. The head packs a 48-bit generation and a 16-bit index.
+3-stack_start"c ?!b.0 dM64 e:ta	da0 ?e( Y:ax	+a80	1 .1 ) e:stack_start	a-b1c f:tb	d ?Oef.1 gM8 f:tc	dg h\B8g0 ?OfEh수.1 \Q8c0+\B8c0h 0
+1-tt b\!a128 c\B8b64 d\B8b72 e0 W1( f:stack_load	+a80 ?f.수 g4096 ?d( h:t0 ?Eh수.수 ?Ghd.e ) ?!d( ?Gec.e ?<-ceg g-ce ) h:stack_batch	ag ?h( Y:ax	+a80	1 .수 ) +eg ) e
+2-stack_batch @b( d:stack_visit	a ?d.1 ) 0
+1-stack_visit b:stack_pop	a ?O!b>b256.1 c++a96Sb5 d:ac	+c8	0	1 ?d.1 e\!c32 ?D\B8e24*b11400714819323198485.1 \Q8e16+\B8e16	1 Y:ax	+c8	0 :stack_push	ab
+1-stack_pop b:stack_load	a W1( c&b65535 ?O!c>c256.수 ?Gb18446744073709486080.수 d++a96Sc5 e:stack_load	d ?>e256.수 f|&+b65536~65535e g:ac	abf ?Egb.c bg ) 수
+2-stack_push c++a96Sb5 d:stack_load	a W1( ?Gd18446744073709486080.1 Y:ax	c&d65535 e:ac	ad|&+d65536~65535b ?Eed.0 de ) 1
+2-stack_verify c\!a8320 dM256 e\B8c0 ?DTe16Sb1.1 e&e65535 f0 @256( ?O!e>e256.1 h-e1 ?Bdh.1 Xdh1 i+96Se5 ?O\B8c+i8D\B8c+i24*e11400714819323198485.1 +f\B8c+i16 e\B8ci ) OeDfb
+# x64 loads an aligned word atomically. Shared words are in the page-aligned arena; updates use locked instructions.
+1-stack_load b\!a8 \B8b0

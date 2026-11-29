@@ -1,0 +1,45 @@
+# Instructions are (opcode, operand, source node ID). The first two words
+# are instruction count and first unsupported node ID. A loop overflow stores
+# the closing line in the count word and the maximum u64 in the status word.
+4lox_compile_values'ab"c ?<Zc16.0 \Q8c0	0 \Q8c8	0 e:lox_code_node	abcd ?!e.0 e:lox_emit	c76	0	0 !!e
+
+4-lox_code_node'ab"c Wd( e*-d1	48 f\B8ae g\B8a+e32 h\B8a+e40 ?OEf71Ef0( dh ` ) ?Ef2( i:lox_code_node	abch ?!i.0 .:lox_emit_scope	bcd ) ?Ef64( i:lox_code_node	abcg ?!i.0 dh ` ) ?L-f6	1.:lox_code_binary	abcdfgh ?OL-f20	1OOEf25Ef29Ef35( i:lox_emit	cf0d .!!i ) ?Ef19.:lox_emit_name	bcd0d ?Ef36.:lox_code_variable	abcdgh ?Ef27.:lox_code_function	abcdgh ?Ef23.:lox_code_class	abcdgh ?Ef5.:lox_code_property	abcdgh0 ?OEf33Ef34.:lox_code_receiver	abcdfh ?Ef65.:lox_code_call	abcdgh ?Ef32( i0 ?!h i:lox_code_return	cd0 ?h( i:lox_code_node	abch ?!i.0 i:lox_code_return	cd1 ) .i ) ?Ef13( i:lox_kind	ag ?Ei5( j*-g1	48 .:lox_code_property	abcd\B8a+j32\B8a+j40h ) ?Di19( \Q8c8d .0 ) i:lox_code_node	abch ?!i.0 .:lox_emit_name	bcg2g ) ?OEf8Ef31( i:lox_code_node	abch ?!i.0 i:lox_emit	c\iEf8	74f0d .!!i ) ?OEf46Ef51( i:lox_code_node	abch ?!i.0 i:lox_emit	cf0d .!!i ) ?OEf22Ef30.:lox_code_short	abcdfgh ?OEf28Ef37.:lox_code_control	abcdfgh ?Ef26.:lox_code_for	abcdgh ?OL-f9	1L-f12	6.:lox_code_binary	abcdfgh \Q8c8d .0 ) 1
+
+7-lox_code_binary'ab"c h:lox_code_node	abcf ?!h.0 h:lox_code_node	abcg ?!h.0 h:lox_emit	ce0d !!h
+6-lox_code_variable'ab"c g0 ?f	1	1 g:lox_code_node	abcf g:lox_emit	c29	0d ?!g.0 :lox_emit_name	bce1e
+
+7-lox_code_short'ab"c h:lox_code_node	abcf ?!h.0 i:lox_emit	c\iEe22	72	73	0d ?!i.0 h:lox_emit	c74	0d ?!h.0 h:lox_code_node	abcg ?!h.0 Y:lox_patch	ci 1
+
+7-lox_code_control'ab"c h\B8c0 i:lox_code_node	abcf ?!i.0 j:lox_emit	c72	0d ?!j.0 i:lox_emit	c74	0d ?!i.0 ?Ee37( i:lox_code_node	abcg ?!i.0 i:lox_loop_span	achg ?!i.0 i:lox_emit	c75hd ?!i.0 Y:lox_patch	cj i:lox_emit	c74	0d .!!i ) k*-g1	48 i:lox_code_node	abc\B8a+k32 ?!i.0 l:lox_emit	c75	0d ?!l.0 Y:lox_patch	cj i:lox_emit	c74	0d ?!i.0 i:lox_code_node	abc\B8a+k40 ?!i.0 Y:lox_patch	cl 1
+
+6-lox_code_for'ab"c g:lox_code_node	abce ?!g.0 h\B8c0 i*-f1	48 j\B8a+i32 k*-\B8a+i40	1	48 l0 ?j( g:lox_code_node	abcj ?!g.0 l:lox_emit	c72	0d ?!l.0 g:lox_emit	c74	0d ?!g.0 ) g:lox_code_node	abc\B8a+k40 ?!g.0 j\B8a+k32 ?j( g:lox_code_node	abcj ?!g.0 g:lox_emit	c74	0d ?!g.0 ) g:lox_emit	c75hd ?!g.0 ?l( Y:lox_patch	cl g:lox_emit	c74	0d ?!g.0 ) :lox_emit_scope	bcd
+
+# Name opcodes 77..79 use a source name. Opcodes 80..82 use a local slot.
+# Opcode 83 releases the packed starting slot and count for a scope.
+5-lox_emit_name'a"b f\B8a+16S-c1	3 ?Gf257( g:lox_emit	b\iEd0	88	89-f257e .!!g ) g:lox_emit	b+77+d*3!!f\if-f1ce !!g
+3-lox_emit_scope'a"b d\B8a+16S-c1	3 ?!d.0 e:lox_emit	b83-d1c !!e
+
+4-lox_emit"a e\B8a0 f+16*e24 ?>+f24Za.0 \Q8afb \Q8a+f8c \Q8a+f16d \Q8a0+e1 +e1
+2-lox_patch"a \Q8a+24*-b1	24\B8a0 0
+
+# Check the backward displacement with the reference VM's instruction widths.
+4-lox_loop_span'a"b e3 f\B8b0 W<cf( g+16*c24 h:lox_opcode_bytes	\B8bg\B8b+g8 +eh +c1 ) ?Le65535.1 g*-d1	48 ?E\B8ag2( h\B8a+g32 g*-h1	48 ) \Q8b0\B8a+g24 \Q8b8	수 0
+2-lox_opcode_bytes ?OL-a72	1Ea75.3 ?OOL-a20	1L-a77	5OOEa16Ea18Ea12.2 ?Ea83.Tb16 1
+
+# 84 constructs a function with the entry, arity and capture count packed in
+# the operand. The following 86 records supply parent cell selectors.
+6-lox_code_function'ab"c g:lox_code_callable	abcdef ?!g.0 :lox_emit_name	bce1e
+6-lox_code_callable'ab"c g:lox_emit	c75	0d ?!g.0 h\B8c0 i*-f1	48 j\B8a+i32 k0 Wj( l*-j1	48 j\B8a+l40 +k1 ) l*-\B8a+i40	1	48 m:lox_code_node	abc\B8a+l40 ?!m.0 l:lox_code_return	cd0 ?!l.0 Y:lox_patch	cg m\B8b+16S-f1	3 n0 ?m n\B8bm l:lox_emit	c84|h|Sk32Sn40e ?!l.0 @n( p:lox_emit	c86\B8b++m8So3d ?!p.0 ) 1
+
+6-lox_code_call'ab"c g:lox_code_node	abce ?!g.0 h0 Wf( i*-f1	48 g:lox_code_node	abc\B8a+i32 ?!g.0 f\B8a+i40 +h1 ) g:lox_emit	c87hd !!g
+
+3-lox_code_return"a d1 ?!c d:lox_emit	a29	0b ?!d.0 d:lox_emit	a85	0b !!d
+
+# Object bytecodes construct a class (90), attach a superclass (91), install
+# a method (92), and get (93), set (94), or bind a superclass method (95).
+6-lox_code_class'ab"c g:lox_emit	c90ee ?!g.0 g:lox_emit_name	bce1e ?!g.0 h*-f1	48 i\B8a+h32 j\B8a+h40 k0 ?i( k-\B8b+16S-f1	3	1 g:lox_code_node	abci ?!g.0 g:lox_emit	c81ki ?!g.0 ) g:lox_emit_name	bce0e ?!g.0 ?i( g:lox_emit	c80ki ?!g.0 g:lox_emit	c91	0i ?!g.0 ) Wj( l*-j1	48 m\B8a+l32 j\B8a+l40 n*-m1	48 o\B8a+n32 g:lox_code_callable	abcmo\B8a+n40 ?!g.0 g:lox_emit	c92oo ?!g.0 ) g:lox_emit	c74	0d ?!g.0 ?i g:lox_emit	c83+65536kd !!g
+
+7-lox_code_property'ab"c h:lox_code_node	abce ?!h.0 ?g( h:lox_code_node	abcg ?!h.0 ) h:lox_emit	c+93!!gff !!h
+
+6-lox_code_receiver'ab"c g\B8b+16S-d1	3 h:lox_emit_receiver	c&g65535d ?!h.0 ?De33.1 h:lox_emit_receiver	cTg16d ?!h.0 h:lox_emit	c95ff !!h
+3-lox_emit_receiver"a ?!b.0 d:lox_emit	a\iGb257	88	80-b\iGb257	257	1c !!d

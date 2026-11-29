@@ -2,3 +2,9 @@
 1-t2 ?Ea수.수 b:t0 ?Eb수.수 ?Gba.0 c:tk ?!c.수 d:w1	c\b"Sleep\0" ?!d	2 Y:w2	c .수 eM128 f0 W<ba	5 g-ab \Q8e0\i>g2147483647	2147483647g Y:w3	de b:t0 ?Eb수	2 f수 ' Y:w2	c f
 0-tk :w0\b"k\0e\0r\0n\0e\0l\03\02\0.\0d\0l\0l\0\0\0"
 1-t1 ?>a2147483647.수 ?!a.0 b:t0 ?OEb수Ga-수b.수 :t2	++ba1
+0t_epoch_ms a:tk ?!a.수 b:w1	a\b"GetSystemTimeAsFileTime\0" ?!b( Y:w2	a .수 ) cM8 d:w4	c eM128 \Q8e0d Y:w3	be Y:w2	a f\B8c0 ?<f116444736000000000.수 /-f116444736000000000	10000
+
+# A 16-byte clock context retains the kernel module and clock function address.
+1t_epoch_open"a ?<Za16.1 b:tk ?!b.1 c:w1	b\b"GetSystemTimeAsFileTime\0" ?!c( Y:w2	b .1 ) \Q8a0b \Q8a8c 0
+1t_epoch_close'a :w2	\B8a0
+1t_epoch_read'a bM8 c:w4	b dM128 \Q8d0c Y:w3	\B8a8d e\B8b0 ?<e116444736000000000.수 /-e116444736000000000	10000

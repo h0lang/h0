@@ -1,0 +1,22 @@
+# Lox values are (tag, payload) pairs. Tags 0..4 are nil, bool, number, object and boxed local.
+# Heap state holds list head, live bytes and live objects. Zero before use.
+# A 176-byte state enables bounded reuse of freed blocks up to 64 KiB.
+# Reference slots are reset on allocation. Constructors initialize raw payloads.
+# Object headers hold next, allocation size, kind, mark, pending link and reference count.
+# Reference slots follow the header, then raw bytes. Keep live objects in the root set.
+4lox_heap_new"a ?O<Za24>b255.0 ?>c/4294967247	16.0 e+48*c16 ?>d-4294967295e.0 +ed f:lox_heap_acquire	ae ?!f.0 g\!f+48*c16 @+6Sc1 \Q8gSh3	0 \Q8g0\B8a0 \Q8g8e \Q8g16b \Q8g40c \Q8a0f \Q8a8+e\B8a8 \Q8a16+1\B8a16 f
+
+# Mark all roots, then drain pending objects without recursive calls.
+2lox_heap_collect'a"b ?O<Zb24&Za15.1 c0 @TZa4( eSd4 ?L-\B8ae	3	1 c:lox_heap_mark	\B8a+e8c ) Wc( d\!c48 e\B8d40 f\B8d32 ?e( g\!+c48Se4 @e( iSh4 ?L-\B8gi	3	1 f:lox_heap_mark	\B8g+i8f ) ) cf ) :lox_heap_sweep	b
+
+2-lox_heap_mark ?!a.b c\!a48 ?\B8c24.b \Q8c24	1 \Q8c32b a
+
+1-lox_heap_sweep"a b\B8a0 c0 d0 e0 f0 Wb( g\!b48 h\B8g0 i\B8g8 j\B8g24 ?j( \Q8g24	0 \Q8g32	0 ) ?!j( j:lox_heap_remove	abchi f|jf ) ?j( cb +di +e1 ) bh ) \Q8a8d \Q8a16e ?!e( g:lox_heap_drain	a f|gf ) f
+
+5-lox_heap_remove"a f:lox_heap_release	abe ?f.1 ?!c \Q8a0d ?c( g\!c48 \Q8g0d ) 0
+
+2-lox_heap_acquire"a ?O<Za176>b65536.:m0	b c-64\l-b1 dS1c e+40Sc3 f\B8ae ?!f.:m0	d g\!f8 \Q8ae\B8g0 \Q8a24-\B8a24d \Q8a32-\B8a32	1 f
+
+3-lox_heap_release"a ?O<Za176>c65536.!:m1	bc d-64\l-c1 eS1d ?OG\B8a32	512>+\B8a24e4194304.!:m1	be f+40Sd3 g\!b8 \Q8g0\B8af \Q8afb \Q8a24+\B8a24e \Q8a32+1\B8a32 0
+
+1-lox_heap_drain"a ?<Za176.0 b0 @17( d+40Sc3 e\B8ad We( f\!e8 g\B8f0 h:m1	eS1c ?!h( b1 ' ) \Q8a24-\B8a24S1c \Q8a32-\B8a32	1 eg ) \Q8ade ) b

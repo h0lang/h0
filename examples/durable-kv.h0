@@ -1,0 +1,24 @@
+>+134agqw
+0 aM4096 b:a4	1a cM1 d:a4	2c ?OO!b>b3963Dd-수	1.:kv_usage eM4160 f:f4	Va0be ?f.:kv_error g:f6	e ?g.:kv_error h:kv_open	Va0b ?h.:kv_error 0
+0-kv_usage Y:ew	\b"usage: durable-kv DATABASE_DIRECTORY\n" 2
+0-kv_error Y:ew	\b"durable-kv: invalid request, busy store, or storage failure\n" 1
+1-kv_open'a bM4096 c:kv_join	a\b"/h0-kv.lock"b d:file_journal_kind	Vb0c ?Ed수.1 e:file_writer_lock	Vb0c ?Ee수.1 fM4096 g:kv_join	a\b"/h0-kv.journal"f h:kv_journal	Vf0g ?Eh수( Y:디	e .1 ) i:kv_loop	ah j:디	h k:디	e OOijk
+3-kv_join'ab"c d+ZaZb ?>dZc.0 KcZa	2 ]ea KfZb	1 ]gb d
+1-kv_journal'a b:file_journal_kind	a ?Eb수.수 ?!b( c:f3	a\b"" ?c.수 ) :편	a0
+# State slots are bucket heads. Heap nodes keep only each key's latest record.
+2-kv_loop'a cM7 dM65615 eM2048 fM4096 Y:ck	f g:kv_recover	bfed ?g.1 W1( h:rd	c ?!h.0 ?Dh7.1 i:kv_request	acdefb ?i.1 ) 0
+6-kv_request'abe"cd gBb0 h\B2b1 i\B4b3 ?OOOO!h>h64>i65536>g2ADg1i.1 \Q4c0\s"HKJ1" Xc4g \Q2c5h \Q4c7i j+hi k0 Kc11	1 Kmj	1 k:rd	n ?Dkj.1 l+11h ?!g .:kv_read	adVc11le n+11j o:cu	Vc0ne0 ?Eo수.1 \Q4cno p+n4 ?D:wr	\b"\x02"	1.1 r:f1	fVc0p ?Drp.1 s:file_sync	f ?s.1 t:kv_install	dVc0pe ?t.1 D:wr	\b"\x03"	1
+# Stop at the first incomplete or invalid record. I/O errors leave the file intact.
+4-kv_recover'b"cd e:옮	a0	2 ?Ee수.1 f:옮	a0	0 ?f.1 g0 W<ge( h:kv_read_record	ad-egb ?Eh수.1 ?!h' i:kv_install	cVd0hb ?i.1 +gh ) ?Dge( h:file_truncate	ag ?h.1 h:file_sync	a ?h.1 ) D:옮	ag0g
+4-kv_read_record'd"b ?<c15.0 e0 Kb11	1 e:f0	af ?Ee수.수 ?D\B4b0\s"HKJ1".0 fBb4 g\B2b5 h\B4b7 ?OOOOADf1Df2!g>g64>h65536AEf2h.0 i+gh j+i15 ?>jc.0 k0 Kb11	1 Km+i4	1 k:f0	an ?Ek수.수 l+i11 m:cu	Vb0ld0 \iEm\B4blj0
+# The 24-byte node prefix stores the next pointer, allocation size, and hash.
+4-kv_locate'ab"c e\B8aS&d255	3 f0 We( g\!e24 h\B8g0 i\B8g8 ?E\B8g16d( j\!ei k\B2j29 ?AEkZb:kv_equal	Vj35+35kb( \Q8c0f \Q8c8e .0 ) ) fe eh ) \Q8c0	0 \Q8c8	0 0
+2-kv_equal'ab ?DZaZb.0 @Za	1 ?DBacBbc.0 1
+3-kv_install'bc"a d\B2b5 e0 f:cu	Vb11+11dc0 gM16 Y:kv_locate	aVb11+11dgf h\B8g0 i\B8g8 j+24Zb k:m0	j ?!k.1 l\!kj mS&f255	3 n\B8am o0 p0 ?i( q\!i24 o\B8q8 p\B8q0 ) ?!i pn \Q8l0p \Q8l8j \Q8l16f Kl24	1 ]rb ?h( q\!h8 \Q8q0k ) ?!h \Q8amk ?i .!:m1	io 0
+4-kv_read'abcd e:cu	cd0 fM16 Y:kv_locate	bcfe g\B8f8 ?!g .:kv_legacy_get	acd h\!g24 i\B8h8 j\!gi ?EBj28	2.:kv_missing k\B4j31 l+35\B2j29 mM5 Xm0	1 \Q4m1k ?D:wr	m5.1 D:wr	Vjl+lkk
+0-kv_missing D:wr	\b"\0"	1
+# Earlier HKV1 records remain readable until superseded by a journal record.
+3-kv_legacy_get'abc dM4096 e:kv_path	abd ?!e.1 fM65549 :kv_get	Vd0efc
+# Hex filenames preserve arbitrary byte keys in a single database directory.
+3-kv_path'ab"c d+4+ZaSZb1 ?>dZc.0 KcZa	1 ]ea eZa Xce47 Xc+e1	107 Xc+e2	118 Xc+e3	45 f\b"0123456789abcdef" g0 W<gZb( hBbg i++e4Sg1 XciBfTh4 Xc+i1Bf&h15 +g1 ) d
+3-kv_get'ac"b d:결	a0 ?Ed수.:kv_missing e:옮	d0	2 ?O<e13>eZb( Y:디	d .:kv_missing ) f:옮	d0	0 ?f( Y:디	d .1 ) g0 Kbe	1 g:f0	dh h:디	d ?OhDge.1 ?D\B4b0\s"HKV1".:kv_missing iBb4 j\B4b5 k-e4 ?OOADi1Di2Dj-e13AEi2j.:kv_missing l:cu	Vb0kc0 ?Dl\B4bk.:kv_missing ?Ei2.:kv_missing D:wr	Vb4k-k4

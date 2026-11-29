@@ -1,0 +1,10 @@
+>+1gsx
+0 aM24 b:rd	a ?Db24.1 :channel_frame	\B8a0\B8a8\B8a16
+3-channel_frame ?O!b>b8.1 d+64*b4352 e:m0	d ?!e.1 fM8 g:channel_start	e+e64abc0f ?g.1 gD:wr	f8 h:m1	ed Og!h
+# Each lane holds 512 u64 values, with publication and consumption counters on separate cache lines.
+7-channel_start"g ?!d.:channel_drain	afg h/cd i\!b224 \Q8i192a \Q8i200e \Q8i208h \Q8i216f jM64 k:ta	jb0 ?k( Y:ax	a1 .1 ) k:channel_start	a+b4352-ch-d1e+f1g l:tb	j ?Okl.1 mM8 l:tc	jm ?Ol\B8m0.1 D:at	b0h
+# Only the producer writes the lane's payload and publication counter.
+1-tt b\!a4352 c\B8b192 d\B8b200 e\B8b208 f\B8b216 g0 W<ge( h:at	+a64	0 i-512-gh j-eg k\i<ijij ?>k64 k64 ?k( @k( m+gl \Q8b+256S&m511	3+^*m11400714819323198485df ) +gk Y:ax	ag ) ?!k( l:at	c0 ?l.1 ) ) 0
+# The consumer validates each producer's sequence before releasing slots.
+3-channel_drain"c dM64 e1 We( e0 @b( g++a64*f4352 h\B8dSf3 i\!g224 ?<h\B8i208( e1 j:channel_take	ghc ?Ej수( Y:ax	a1 .1 ) \Q8dSf3+hj ) ) ) 0
+3-channel_take"c d\!a4352 e:at	a0 f-eb ?OO<eb>f512>e\B8d208.수 g\B8d200 h\B8d216 i\B8c0 @f( k+bj l\B8d+256S&k511	3 ?Dl+^*k11400714819323198485gh.수 +il ) \Q8c0i Y:ax	+a64e f

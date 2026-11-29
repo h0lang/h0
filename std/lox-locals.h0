@@ -1,0 +1,44 @@
+# Resolve declaration scopes on the AST produced by lox_program.
+# Scratch begins with error code, offending node ID, local count, current frame offset and binding table address.
+# Each local entry stores its name node, scope depth, and initialized bit.
+# Name node zero reserves the implicit superclass local.
+# Frames grow from the end of scratch. Each owns a deduplicated set of captured slots.
+# Errors 7..11 are duplicate, own initializer, local limit, scratch limit, and capture limit.
+# Error 12 is the constant pool limit. Constants are counted per function in source order.
+# The optional binding arena starts with capacity and capture cursor, then one word per node.
+# Values 1..256 select local slots. Values 257..512 select captured cells.
+# Blocks pack their slot count above bit 15. Function bodies reference capture descriptors.
+4lox_check_locals'ab"c :lox_bind_locals	abcd0
+5lox_bind_locals'ab"c ?<Zc4176.0 \Q8c0	0 \Q8c8	0 \Q8c16	0 \Q8c24Zc \Q8c32e f:lox_frame_open	cd0 ?!f.0 :lox_local_walk	abcd0	0
+
+6-lox_local_walk'ab"c Wd( g*-d1	48 h\B8bg i\B8b+g32 j\B8b+g40 ?OEh2Eh26.:lox_local_block	abcdef ?Eh36.:lox_local_variable	abcijef ?Eh27( k:lox_local_declare	abcief1 ?!k.0 ?!e( k:lox_local_const	ci ?!k.0 ) .:lox_local_function	abcj0 ) ?Eh23( k:lox_local_const	ci ?!k.0 k:lox_local_declare	abcief1 ?!k.0 .:lox_local_class	abcijef ) ?Eh19.:lox_local_read	abcd ?L-h20	1.:lox_local_const	cd ?Eh33( k:lox_local_const	cj ?!k.0 ) ?OEh33Eh34.:lox_local_receiver	cdEh33 k:lox_local_walk	abcief ?!k.0 ?Eh5.:lox_local_const	cj dj ) 1
+
+6-lox_local_block'ab"c g\B8c16 h*-d1	48 i\B8b+h32 j\B8b+h40 k:lox_local_walk	abci+e1f ?!k.0 k:lox_local_walk	abcj+e1f ?k Y:lox_record_binding	cd|+-gf1S-\B8c16g16 \Q8c16g k
+
+7-lox_local_variable'ab"c h\B8c16 ?!f( i:lox_local_const	cd ?!i.0 ) i:lox_local_declare	abcdfg0 ?!i.0 i:lox_local_walk	abcefg ?!i.0 ?f \Q8c+56*h24	1 1
+
+7-lox_local_class'ab"c h*-e1	48 i\B8b+h32 j\B8b+h40 k:lox_local_walk	abcifg ?!k.0 l\B8c16 ?i( k:lox_local_push	c0+f1	1gi ?!k.0 Y:lox_record_binding	ce+-lg1 ?!f( k:lox_local_const	cd ?!k.0 ) ) ?!f( k:lox_local_const	cd ?!k.0 ) Wj( k*-j1	48 m\B8b+k32 j\B8b+k40 n*-m1	48 o:lox_local_const	c\B8b+n32 ?!o.0 o:lox_local_function	abc\B8b+n40	1 ?!o.0 ) \Q8c16l 1
+
+5-lox_local_function'ab"c f\B8c16 g:lox_frame_open	cde ?!g.0 h*-d1	48 i\B8b+h32 j\B8b+h40 Wi( k*-i1	48 l:lox_local_declare	abc\B8b+k32	1f1 ?!l.0 i\B8b+k40 ) k*-j1	48 l:lox_local_walk	abc\B8b+k40	1f ?l l:lox_save_captures	cd \Q8c16f \Q8c24+\B8c24	4136 ?!l.0 :lox_local_const	c\B8b+k32
+
+7-lox_local_declare'ab"c ?!e.1 h\B8c16 i=h W>if( j+40*24-i1 ?D\B8c+j8e' k\B8cj ?k( l:lox_context_name	abdk ?l.:lox_context_error	cd7 ) -i1 ) j:lox_local_push	cdegfd ?j Y:lox_record_binding	cd+-hf1 j
+
+4-lox_local_read'ab"c e\B8c16 We( f+40*24-e1 g\B8cf ?g( h:lox_context_name	abdg ?h( ?!\B8c+f16.:lox_context_error	cd8 k\B8c24 l\B8ck m:lox_capture_local	c-e1d ?!m.0 Y:lox_record_binding	cdm .1 ) ) -e1 ) :lox_local_const	cd
+
+6-lox_local_push"a g\B8a16 ?G-ge255.:lox_context_error	af9 h+40*g24 ?>+h24\B8a24.:lox_context_error	af10 \Q8ahb \Q8a+h8c \Q8a+h16d \Q8a16+g1 1
+
+3-lox_frame_open"a d\B8a24 e+40*\B8a16	24 ?<d+e4136.:lox_context_error	ab10 f-d4136 \Q8af\B8a16 \Q8a+f8d \Q8a+f16	0 \Q8a+f24c \Q8a+f32	0 \Q8a24f 1
+
+3-lox_capture_local"a d\B8a24 e=d W<b\B8ae e\B8a+e8 :lox_capture	ade+b1c+-b\B8ae1
+
+# Hidden receiver identity is derived from its method frame. The superclass,
+# when present, is the innermost synthetic slot outside that method frame.
+3-lox_local_receiver"a d\B8a24 e=d W<eZa( ?\B8a+e24' e\B8a+e8 ) ?GeZa.1 f:lox_capture	ade~eb256 ?!f.0 ?!c( Y:lox_record_binding	abf .1 ) g\B8ae Wg( h+40*24-g1 ?!\B8ah( i:lox_capture_local	a-g1b ?!i.0 Y:lox_record_binding	ab|fSi16 .1 ) -g1 ) 1
+
+6-lox_capture"a ?Ebc.f g\B8a+b16 h0 i+b40 WA<hgD\B8a+i*16hd +h1 ?<hg.+257h ?Eg256.:lox_context_error	ae11 j:lox_capture	a\B8a+b8cdef ?!j.0 k+i*16g \Q8akd \Q8a+k8j \Q8a+b16+g1 +257g
+
+2-lox_save_captures"a c\B8a32 ?!c.1 d\B8a24 e\B8a+d16 ?!e.1 f\!c16 g\B8f8 h+g+8Se3 ?>h\B8f0.:lox_context_error	ab10 i\!+cg-hg \Q8i0e @e( kSj3 l\B8a++d48Sj4 \Q8i+k8l ) \Q8f8h Y:lox_record_binding	abg 1
+
+2-lox_local_const"a c+\B8a24	32 d\B8ac ?Ed256.:lox_context_error	ab12 \Q8ac+d1 1
+
+3-lox_record_binding"a d\B8a32 ?!d.0 e\!++d16S-b1	3	8 \Q8e0c 0

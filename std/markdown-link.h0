@@ -1,0 +1,21 @@
+# Keep label, destination and title spans until the whole construct validates.
+3-md_link_parse'a"b ?<Za3.0 dEBa0	33 ?Dd0( ?DBa1	91.0 ) ?!d( ?DBa0	91.0 ) e+d1 f:md_label_end	ae ?Ef수.0 g0 \Q8b56	0 ?A<+f1ZaEBa+f1	40 g:md_link_tail	a+f2b ?!g g:md_link_reference	aefcb ?!g.0 ?A!d:md_nested_anchor	Vaefc.0 \Q8b0e \Q8b8f \Q8b48d g
+2-md_label_end'a c0 W<bZa( dBab ?Ed92( e:md_escape_step	ab +be ` ) ?Ed96( e:md_run	ab96 f:md_code_end	abe b\iffe ` ) ?Ed60( e:md_angle_end	\vab ?e( +be ` ) ) ?Ed91 +c1 ?Ed93( ?!c.b -c1 ) +b1 ) 수
+2-md_escape_step'a ?A<+b1Za:md_punct	Ba+b1.2 1
+1-md_angle_end'a b:md_auto_parse	a ?b.+Tb1	1 :md_html_inline	a
+3-md_link_tail'a"c d+b:md_html_ws	\vab ?GdZa.0 e:md_destination	ad ?Ee수.0 f+e:md_html_ws	\vae \Q8c32	0 ?GfZa.0 ?EBaf41( Y:md_dest_state	adce .+f1 ) ?Efe.0 g:md_title_end	af ?Eg수.0 h+g:md_html_ws	\vag ?GhZa.0 ?DBah41.0 Y:md_dest_state	adce \Q8c32+f1 \Q8c40-g1 +h1
+4-md_dest_state'a"c eEBab60 \Q8c16+be \Q8c24-de 0
+2-md_destination'a ?GbZa.수 ?EBab60.:md_angle_dest	a+b1 d0 W<bZa( eBab ?Ee92( f:md_escape_step	ab +bf ` ) ?Ee40( +d1 +b1 ` ) ?Ee41( ?!d.b -d1 +b1 ` ) ?Le32 ' ?Ee127.수 +b1 ) \id수b
+2-md_angle_dest'a W<bZa( cBab ?Ec62.+b1 ?OEc10Ec60.수 ?Ec92( d:md_escape_step	ab +bd ` ) +b1 ) 수
+2-md_title_end'a cBab ?!OOEc34Ec39Ec40.수 d\iEc40	41c +b1 W<bZa( eBab ?Eed.+b1 ?AAEc40Ee40Ed41.수 ?Ee92( f:md_escape_step	ab +bf ` ) +b1 ) 수
+# An outer anchor cannot contain another anchor. Images may contain links.
+2-md_nested_anchor'a c0 W<cZa( dBac ?Ed92( e:md_escape_step	ac +ce ` ) ?Ed96( e:md_run	ac96 f:md_code_end	ace c\iffe ` ) ?Ed60( e:md_auto_parse	\vac ?e.1 e:md_html_inline	\vac ?e( +ce ` ) ) ?Ed91( e:md_label_end	a+c1 ?De수( fM64 g0 ?A<+e1ZaEBa+e1	40 g:md_link_tail	a+e2f ?!g g:md_link_reference	a+c1ebf ?g( ?!c.1 ?DBa-c1	33.1 cg ` ) ) ) +c1 ) 0
+3-md_link_render'a"b dM64 e:md_link_parse	ad\B8b0 ?!e.0 f\B8d48 ?c( Y:md_inline_mode	Va\B8d0\B8d8b1 .e ) g\B8d56 ?g( Y:md_link_from_ref	Va\B8d0\B8d8bgf .e ) Y:md_link_out	Va\B8d0\B8d8Va\B8d16\B8d24Va\B8d32\B8d40b|fS!!\B8d32	1 e
+4-md_link_from_ref'a"b e\!c48 f\B8e16 g+f\B8e24 h\!+c48+g\B8e32 :md_link_out	aVhfg\vhgb|dS\B8e40	1
+5-md_link_out'abc"d ?!&e1 Y:md_send	\b"<a href=\""d ?&e1 Y:md_send	\b"<img src=\""d Y:md_clean	bd1 Y:md_send	\b"\""d ?&e1( Y:md_send	\b" alt=\""d Y:md_inline_mode	ad1 Y:md_send	\b"\""d ) ?&e2( Y:md_send	\b" title=\""d Y:md_clean	cd0 Y:md_send	\b"\""d ) ?&e1.:md_send	\b" />"d Y:md_send	\b">"d Y:md_inline	ad :md_send	\b"</a>"d
+5-md_link_reference'a"e ?!d.0 f+c1 gb hc ?A<fZaEBaf91( i:md_ref_label_end	a+f1 ?OEi수GiZa.0 ?Di+f1( g+f1 hi ) f+i1 ) ?Egb( i:md_ref_label_end	ab ?Dic.0 ) i:md_ref_find	Vaghd ?!i.0 \Q8e56i f
+# Interpret backslash escapes before serializing an attribute.
+3-md_clean'a"b d0 ?c d:md_uri_span	a0 ?!c d:md_attr_span	a ?d Y:md_send	Va0db ?EdZa.0 :md_clean_escaped	\vadbc
+1-md_attr_span'a b0 W<bZa( cBab ?OOOOOEc34Ec38Ec60Ec62Ec92Ec10.b +b1 ) b
+3-md_clean_escaped'a"b d0 e0 W<eZa( ?EBae38( ?<de Y:md_clean_send	Vadebc de f:md_entity	\vaebc ?f( +ef de ` ) ) ?AEBae92<+e1Za( ?:md_punct	Ba+e1( ?<de Y:md_clean_send	Vadebc Y:md_clean_send	Va+e1+e2bc +e2 de ` ) ) +e1 ) ?<de Y:md_clean_send	Vadebc 0
+3-md_clean_send'a"b ?c.:md_uri	ab :md_escape	ab

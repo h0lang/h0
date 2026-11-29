@@ -1,0 +1,14 @@
+>+1ckl
+4 :dns_exit	:dns_main	abcd
+4-dns_main ?!a( a:dns_system_ipv4 ?Ea수.1 ) ?!b b53 eM255 f:rd	e ?OEf수O!f>f254.1 g:dns_query	abcdVe0f ?>g4294967295.1 hM8 \Q8h0g D:wr	h8
+# UDP is tried three times. A matching truncated response switches to DNS/TCP under its own absolute deadline.
+5-dns_query'e ?O!d>d2147483647.수 fM273 g:d1	efc ?Eg수.수 h:udp_connect	ab ?Eh수.수 i수 @3( i:dns_attempt	hVf2gd ?Di수' ) j:udp_close	h ?j.수 ?Ei18446744073709551614.:dns_tcp	abVf0gd i
+# A single absolute deadline bounds each UDP attempt even when unrelated replies arrive.
+3-dns_attempt'b d:n5	ab ?DdZb.수 e:t0 ?Ge-수c.수 f+ec gM16 \Q8g0a \Q2g8	1 hM65535 W1( i:t0 ?Gif.수 j:n2	g-fi ?Ej18446744073709551613` ?Dj1.수 k:n4	ah ?OEk18446744073709551614OEk18446744073709551613<k12` ?>kZh.수 l:dns_truncated	bVh0k ?l.18446744073709551614 m:d5	bVh0k ?Dm수.m ) 수
+# Check the echoed question and transaction before acting on TC.
+2-dns_truncated'ab ?O<Za17<Zb17.0 ?D\B2a0\B2b0.0 c:d2	b2 ?D&c64000	33280.0 ?D\B2b4	256.0 dM255 e:d4	b12Zbd ?Ee수.0 f&e4294967295 ?>+f4Zb.0 ?D\B4bf16777472.0 :d6	Vd0Te32Va12-Za4
+4-dns_tcp'c e:t0 ?Ge-수d.수 f:tcp_connect_begin	ab ?Ef수.수 g:dns_tcp_exchange	fc+ed h:tcp_connect_close	f ?h.수 g
+3-dns_tcp_exchange'b d:dns_tcp_write	abc ?d.수 eM2 f:dns_tcp_read	aec ?f.수 g:d2	e0 ?<g12.수 hMg i:dns_tcp_read	ahc ?i.수 :d5	Vb2Zbh
+3-dns_tcp_write'b d0 W<dZb( e:dns_ready	a2c ?!e.1 f:n5	a\vbd ?OEf18446744073709551614Ef18446744073709551613` ?O!f>f-Zbd.1 +df ) 0
+3-dns_tcp_read"b d0 W<dZb( e:dns_ready	a1c ?!e.1 Kbd	1 e:n4	ag ?OEe18446744073709551614Ee18446744073709551613` ?O!e>e-Zbd.1 +de ) 0
+3-dns_ready dM16 \Q8d0a \Q2d8b W1( e:t0 ?Gec.0 f:n2	d-ce ?Ef18446744073709551613` ?Df1.0 g\B2d10 ?&g24.0 .!!&g|bS&b1	2 ) 0
