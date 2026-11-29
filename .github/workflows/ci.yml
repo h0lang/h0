@@ -1,0 +1,37 @@
+name: H0 Self-Hosted CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-linux:
+    name: Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run full H0 self-hosted verification suite
+        run: sh bootstrap/verify.sh
+      - name: Verify zero-dependency CLI wrapper
+        run: |
+          chmod +x h0
+          ./h0 check examples/hello.h0
+          ./h0 run examples/hello.h0
+          ./h0 index examples/sha256.h0
+
+  verify-windows:
+    name: Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run full H0 self-hosted verification suite
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap\verify.ps1
+      - name: Verify zero-dependency CLI wrapper
+        shell: cmd
+        run: |
+          .\h0.cmd check examples\hello.h0
+          .\h0.cmd run examples\hello.h0
+          .\h0.cmd index examples\sha256.h0

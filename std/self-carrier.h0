@@ -1,0 +1,7 @@
+# Self-Carrying Executable Source (H0-SelfCarrier):
+# Embeds a program's own compact H0 Tape source inside its native PE/ELF binary.
+# Requires >+135 (std/io + std/bytes/sha256 + std/num).
+#   sc_dispatch(cli_arg, embedded_source) -> 1 if handled (--h0-source / --h0-hash / --h0-info), else 0
+
+2sc_dispatch'ab ?:pb	a\b"--h0-source"( Y:wr	b Y:wr	\b"\n" Y:fl .1 ) ?:pb	a\b"--h0-hash"( cM32 Y:hj	bc dM64 Y:sc_hex	cd Y:wr	d Y:wr	\b"\n" Y:fl .1 ) ?:pb	a\b"--h0-info"( cM32 Y:hj	bc dM64 Y:sc_hex	cd eM32 f식eZb Y:wr	\b"bytes=" Y:wr	Ve0f Y:wr	\b" sha256=" Y:wr	d Y:wr	\b"\n" Y:fl .1 ) 0
+2-sc_hex'a"b c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64

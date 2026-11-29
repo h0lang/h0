@@ -1,0 +1,132 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -x "$ROOT/build/h0-linux-x64" ]; then
+    COMPILER="$ROOT/build/h0-linux-x64"
+elif [ -x "$ROOT/build/verify/h0-linux-x64" ]; then
+    COMPILER="$ROOT/build/verify/h0-linux-x64"
+else
+    COMPILER="$ROOT/bootstrap/seed/h0-linux-x64"
+fi
+
+usage() {
+    cat <<'EOF'
+H0 Native Self-Hosted CLI (zero external dependencies)
+
+Usage:
+  ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot]
+  ./h0 run <file.h0> [-- <args...>]
+  ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot]
+  ./h0 repair <file.h0> [--target linux|win|rv64] [--patch]
+  ./h0 guide <file.h0> [--target linux|win|rv64]
+  ./h0 index <file.h0> [--named]
+  ./h0 extract <file.h0> <selector>
+  ./h0 callees <file.h0> <ordinal> [--target linux|win|rv64]
+  ./h0 callers <file.h0> <ordinal> [--target linux|win|rv64]
+  ./h0 expand <file.h0>
+  ./h0 bundle <manifest> [-o <out.h0>]
+  ./h0 self-host
+  ./h0 verify
+EOF
+}
+
+cmd=${1:-help}
+if [ $# -gt 0 ]; then shift; fi
+
+case "$cmd" in
+    help|-h|--help) usage; exit 0 ;;
+    self-host) exec sh "$ROOT/bootstrap/rebuild.sh" --fixed-point "$@" ;;
+    verify) exec sh "$ROOT/bootstrap/verify.sh" "$@" ;;
+    build)
+        src=$1; shift
+        out=""; target="linux"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                -o|--output) out=$2; shift 2 ;;
+                --target) target=$2; shift 2 ;;
+                *) echo "unknown option: $1" >&2; exit 2 ;;
+            esac
+        done
+        case "$target" in
+            win) mode=0; ext=".exe" ;;
+            linux) mode=1; ext="" ;;
+            rv64) mode=2; ext=".bin" ;;
+            win-gui) mode=8; ext=".exe" ;;
+            rv64-boot) mode=25; ext=".elf" ;;
+            *) echo "unknown target: $target" >&2; exit 2 ;;
+        esac
+        if [ -z "$out" ]; then out="$(basename "$src" .h0)$ext"; fi
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$src" > "$out.new"
+        mv -f "$out.new" "$out"
+        if [ "$target" = "linux" ]; then chmod +x "$out"; fi
+        ;;
+    run)
+        src=$1; shift
+        if [ "${1:-}" = "--" ]; then shift; fi
+        tmp=$(mktemp)
+        trap 'rm -f "$tmp"' EXIT
+        (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$tmp"
+        chmod +x "$tmp"
+        "$tmp" "$@"
+        ;;
+    check)
+        src=$1; shift
+        target="linux"
+        while [ $# -gt 0 ]; do
+            case "$1" in --target) target=$2; shift 2 ;; *) echo "unknown option: $1" >&2; exit 2 ;; esac
+        done
+        case "$target" in win) mode=5 ;; linux) mode=6 ;; rv64) mode=7 ;; win-gui) mode=9 ;; rv64-boot) mode=26 ;; *) exit 2 ;; esac
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$src"
+        ;;
+    repair)
+        src=$1; shift
+        target="linux"; base=11
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --target) target=$2; shift 2 ;;
+                --patch) base=14; shift ;;
+                *) exit 2 ;;
+            esac
+        done
+        case "$target" in win) off=0 ;; linux) off=1 ;; rv64) off=2 ;; *) exit 2 ;; esac
+        (cd "$ROOT" && "$COMPILER" $((base + off))) < "$src"
+        ;;
+    expand)
+        (cd "$ROOT" && "$COMPILER" 3) < "$1"
+        ;;
+    index)
+        src=$1; shift
+        mode=23
+        if [ "${1:-}" = "--named" ]; then mode=27; fi
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$src"
+        ;;
+    guide)
+        src=$1; shift
+        target="linux"
+        if [ "${1:-}" = "--target" ]; then target=$2; fi
+        case "$target" in win) tid=0 ;; linux) tid=1 ;; rv64) tid=2 ;; *) exit 2 ;; esac
+        { printf '%s\n' "$tid"; cat "$src"; } | (cd "$ROOT" && "$COMPILER" 60)
+        ;;
+    extract)
+        src=$1; sel=$2
+        { printf '%s\n' "$sel"; cat "$src"; } | (cd "$ROOT" && "$COMPILER" 24)
+        ;;
+    callees|callers)
+        src=$1; ord=$2; shift 2
+        target="linux"
+        if [ "${1:-}" = "--target" ]; then target=$2; fi
+        base=33
+        if [ "$cmd" = "callers" ]; then base=36; fi
+        case "$target" in win) off=0 ;; linux) off=1 ;; rv64) off=2 ;; *) exit 2 ;; esac
+        { printf '%s\n' "$ord"; cat "$src"; } | (cd "$ROOT" && "$COMPILER" $((base + off)))
+        ;;
+    bundle)
+        src=$1; shift
+        if [ "${1:-}" = "-o" ] || [ "${1:-}" = "--output" ]; then
+            (cd "$ROOT" && "$COMPILER" 48) < "$src" > "$2"
+        else
+            (cd "$ROOT" && "$COMPILER" 48) < "$src"
+        fi
+        ;;
+    *) echo "unknown command: $cmd (run './h0 help')" >&2; exit 2 ;;
+esac
