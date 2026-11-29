@@ -1,4 +1,4 @@
 # A signed x64 immediate product has the same low 64 bits as unsigned multiplication.
-3-xmii"ab ?Lc127.:4ab|12610376Sc24	4 d:4ab12609864	3 ?d.1 :4abc4
+3-xmii"ab ?!c.:4ab49201	2 ?Ec1.0 ?Ec3.:4ab1074040136	4 ?Ec5.:4ab2147781960	4 ?Ec9.:4ab3221523784	4 ?Lc127.:4ab|12610376Sc24	4 d:4ab12609864	3 ?d.1 :4abc4
 # A constant left operand needs no temporary slot. Always evaluate the other operand.
 6-xmil'a"bc g:96b h:21ab-e1 i:9b16 ?Oh>i2147483647( :15bg .0 ) k:22abcd-e1f ?k.2 ?Ei1.1 k:xmii	cbi +k1

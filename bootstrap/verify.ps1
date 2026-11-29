@@ -146,7 +146,42 @@ $p = Start-Process -FilePath $ppExe -WorkingDirectory $root -WindowStyle Hidden 
 if ($p.ExitCode -ne 3 -or (Get-Item $badOut).Length -ne 0) { throw "proof-patch OCC conflict check failed (exit=$($p.ExitCode))" }
 Write-Host "  [PASS] examples/proof-patch.h0 -> atomic splice verified + OCC conflict rejected (exit 3)"
 
-Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60) ==="
+# 3g. ffi-cabi.h0 (Win64 C ABI FFI: msvcrt strlen/abs/pow/sqrt/qsort+callback + kernel32 GetCurrentProcessId)
+$ffiExe = Build-Exe "examples/ffi-cabi.h0" "ffi-cabi.exe"
+$ffiOut = (& $ffiExe | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $ffiOut -notmatch "strlen=20 abs=42 pow2_10_bits=4652218415073722368 pid=[1-9]") {
+    throw "ffi-cabi.h0 unexpected output (exit=$LASTEXITCODE): $ffiOut"
+}
+Write-Host "  [PASS] examples/ffi-cabi.h0 -> $ffiOut"
+
+# 3h. ffi-struct.h0 (Cross-Platform C ABI Struct Layout & Marshaling)
+$stExe = Build-Exe "examples/ffi-struct.h0" "ffi-struct.exe"
+$stOut = (& $stExe | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $stOut -ne "cabi layout=24 offsets=[0,4,8,16] cstr=7 ok") {
+    throw "ffi-struct.h0 unexpected output: $stOut"
+}
+Write-Host "  [PASS] examples/ffi-struct.h0 -> $stOut"
+
+# 3i. opt-bench.h0 (Native x64 Backend Optimization Equivalence)
+$optExe = Build-Exe "examples/opt-bench.h0" "opt-bench.exe"
+$optOut = (& $optExe | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $optOut -ne "909737201800352797") {
+    throw "opt-bench.h0 unexpected output (exit=$LASTEXITCODE): $optOut"
+}
+Write-Host "  [PASS] examples/opt-bench.h0 -> checksum=$optOut"
+
+# 3j. corpus-gen.h0 (Pure-H0 Self-Distilling SFT/LoRA JSONL Corpus Generator)
+$cgExe = Build-Exe "examples/corpus-gen.h0" "corpus-gen.exe"
+$cgOut = Join-Path $Output "corpus.jsonl"
+$p = Start-Process -FilePath $cgExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput (Join-Path $root "std/c-abi.h0") -RedirectStandardOutput $cgOut -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "corpus-gen.exe failed with $($p.ExitCode)" }
+$cgLines = Get-Content -Encoding UTF8 $cgOut
+if ($cgLines.Count -ne 5) { throw "corpus-gen expected 5 JSONL records, got $($cgLines.Count)" }
+foreach ($ln in $cgLines) { $null = $ln | ConvertFrom-Json }
+Write-Host "  [PASS] examples/corpus-gen.h0 -> 5/5 valid UTF-8 JSONL records"
+
+Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60 + Diagnostic Hints) ==="
 $idxOut = Join-Path $Output "idx.out"
 $p = Start-Process -FilePath $compiler -ArgumentList 23 -WorkingDirectory $root -WindowStyle Hidden `
     -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $idxOut -Wait -PassThru
@@ -159,6 +194,14 @@ $guideIn = Join-Path $Output "guide.in"
 $p = Start-Process -FilePath $compiler -ArgumentList 60 -WorkingDirectory $root -WindowStyle Hidden `
     -RedirectStandardInput $guideIn -RedirectStandardOutput $idxOut -Wait -PassThru
 if ($p.ExitCode -ne 0 -or (Get-Item $idxOut).Length -lt 500) { throw "Mode 60 scoped guide failed" }
-Write-Host "  [PASS] Compiler agent modes 23, 27, 60 verified"
+$badIn = Join-Path $Output "bad-hint.h0"
+[IO.File]::WriteAllText($badIn, "0 :no_such_fn`n", [Text.UTF8Encoding]::new($false))
+$p = Start-Process -FilePath $compiler -ArgumentList 5 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $badIn -RedirectStandardOutput $idxOut -Wait -PassThru
+$hintTxt = Get-Content $idxOut -Raw
+if ($p.ExitCode -ne 2 -or $hintTxt -notmatch "error E103:" -or $hintTxt -notmatch "\[hint:") {
+    throw "Diagnostic hint verification failed: $hintTxt"
+}
+Write-Host "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
 Write-Host "`nALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

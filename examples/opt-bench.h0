@@ -1,0 +1,7 @@
+>+15
+# Native x64 backend optimization benchmark:
+# Exercises LEA strength reduction (*3, *5, *9), zero-mul (*0), inc/dec (+1, -1), and test-zero comparisons (E x 0).
+
+0 a:opt_kernel	20000000 ?Da909737201800352797.1 bM32 c:fn	ba Xbc10 +c1 Y:!	Vb0c :fl
+
+1-opt_kernel b1 c0 W<ca( d+c1 e-d1 f*b3 g*e5 h*f9 i*g0 j+h+i+d^fE&e7	0 b+j1 c+e1 ) b

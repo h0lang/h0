@@ -20,6 +20,8 @@ Usage:
   h0 run <file.h0> [-- <args...>]
   h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot]
   h0 repair <file.h0> [--target win|linux|rv64] [--patch]
+  h0 coach <file.h0> [--target win|linux|rv64]
+  h0 corpus [dir] [-o <out.jsonl>]
   h0 guide <file.h0> [--target win|linux|rv64]
   h0 index <file.h0> [--named]
   h0 extract <file.h0> <selector>
@@ -122,6 +124,77 @@ switch ($Command) {
         $base = if ($patch) { 14 } else { 11 }
         $off = @{ "win" = 0; "linux" = 1; "rv64" = 2 }[$target]
         exit (Invoke-Mode $compiler ($base + $off) $src)
+    }
+    "coach" {
+        if ($Rest.Count -lt 1) { throw "usage: h0 coach <file.h0> [--target win|linux|rv64]" }
+        $src = (Resolve-Path $Rest[0]).Path
+        $target = "win"
+        for ($i = 1; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] } }
+        $chkMode = @{ "win" = 5; "linux" = 6; "rv64" = 7 }[$target]
+        $repMode = @{ "win" = 11; "linux" = 12; "rv64" = 13 }[$target]
+        $tmpOut = [IO.Path]::GetTempFileName()
+        try {
+            $code = Invoke-Mode $compiler $chkMode $src $tmpOut
+            $diag = [IO.File]::ReadAllText($tmpOut, [Text.Encoding]::UTF8)
+            [Console]::Out.Write($diag)
+            if ($code -eq 0) { exit 0 }
+            if ($diag -match "Line (\d+), column (\d+)") {
+                $lnNum = [int]$Matches[1]; $colNum = [int]$Matches[2]
+                $srcLines = [IO.File]::ReadAllLines($src, [Text.Encoding]::UTF8)
+                if ($lnNum -ge 1 -and $lnNum -le $srcLines.Count) {
+                    $lineTxt = $srcLines[$lnNum - 1]
+                    Write-Host ("  {0,4} | {1}" -f $lnNum, $lineTxt)
+                    $pad = " " * [Math]::Max(0, $colNum - 1)
+                    Write-Host ("       | {0}^" -f $pad)
+                }
+            }
+            $repOut = [IO.Path]::GetTempFileName()
+            try {
+                $rcRep = Invoke-Mode $compiler $repMode $src $repOut
+                if ($rcRep -eq 0) {
+                    Write-Host "--- auto-repair candidate ---"
+                    [Console]::Out.Write([IO.File]::ReadAllText($repOut, [Text.Encoding]::UTF8))
+                }
+            } finally { Remove-Item -LiteralPath $repOut -Force -ErrorAction SilentlyContinue }
+            exit $code
+        } finally { Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue }
+    }
+    "corpus" {
+        $dirs = @(); $outFile = $null
+        for ($i = 0; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -in @("-o", "--output")) { $outFile = $Rest[++$i] }
+            else { $dirs += $Rest[$i] }
+        }
+        if ($dirs.Count -eq 0) { $dirs = @((Join-Path $root "std"), (Join-Path $root "examples")) }
+        $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-corpus-" + [Guid]::NewGuid().ToString("N") + ".exe")
+        $tmpBatch = [IO.Path]::GetTempFileName()
+        $tmpChunk = [IO.Path]::GetTempFileName()
+        try {
+            $code = Invoke-Mode $compiler 0 (Join-Path $root "examples\corpus-gen.h0") $tmpExe
+            if ($code -ne 0) { exit $code }
+            $sb = [Text.StringBuilder]::new()
+            $batch = [Text.StringBuilder]::new()
+            $flush = {
+                if ($batch.Length -eq 0) { return }
+                [IO.File]::WriteAllText($tmpBatch, $batch.ToString(), [Text.UTF8Encoding]::new($false))
+                $p = Start-Process -FilePath $tmpExe -WorkingDirectory $root -WindowStyle Hidden `
+                    -RedirectStandardInput $tmpBatch -RedirectStandardOutput $tmpChunk -Wait -PassThru
+                if ($p.ExitCode -eq 0) { [void]$sb.Append([IO.File]::ReadAllText($tmpChunk, [Text.Encoding]::UTF8)) }
+                [void]$batch.Clear()
+            }
+            foreach ($d in $dirs) {
+                $files = if (Test-Path $d -PathType Leaf) { @(Get-Item $d) } else { Get-ChildItem $d -Filter "*.h0" | Sort-Object Name }
+                foreach ($f in $files) {
+                    $txt = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+                    if ($batch.Length -gt 0 -and ($batch.Length + $txt.Length + 4) -gt 200000) { & $flush }
+                    [void]$batch.Append($txt).Append("`n`n")
+                }
+            }
+            & $flush
+            if ($outFile) { [IO.File]::WriteAllText($outFile, $sb.ToString(), [Text.UTF8Encoding]::new($false)) }
+            else { [Console]::Out.Write($sb.ToString()) }
+            exit 0
+        } finally { Remove-Item -LiteralPath $tmpExe, $tmpBatch, $tmpChunk -Force -ErrorAction SilentlyContinue }
     }
     "expand" {
         if ($Rest.Count -lt 1) { throw "usage: h0 expand <file.h0>" }

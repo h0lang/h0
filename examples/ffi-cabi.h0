@@ -1,0 +1,25 @@
+>+135f
+# Live Windows x64 C ABI FFI demo:
+# 1) msvcrt.dll!strlen & abs (int/ptr C ABI)
+# 2) msvcrt.dll!pow(2.0, 10.0) & sqrt(2.0) (XMM0/XMM1 IEEE-754 f64 C ABI)
+# 3) H0 -> C qsort -> native H0 callback (\@ffi_cmp) -> C memcmp round-trip
+# 4) kernel32.dll!GetCurrentProcessId (Win32 API via plain ASCII DLL name)
+
+0 a:ffi_open	\b"msvcrt.dll" b:ffi_open	\b"kernel32.dll" ?O!a!b.1 c:ffi_sym	a\b"strlen" d:ffi_sym	a\b"abs" e:ffi_sym	a\b"pow" f:ffi_sym	a\b"sqrt" g:ffi_sym	a\b"qsort" h:ffi_sym	b\b"GetCurrentProcessId" ?OOOOO!c!d!e!f!g!h.2 iM64 j:ffi_cstr	\b"Hello C ABI from H0!"i k:ffi_c1	cj ?Dk20.3 l:ffi_c1	d-0	42 ?D&l4294967295	42.4 m:ffi_f2	e4611686018427387904	4621819117588971520 ?Dm4652218415073722368.5 n:ffi_f1	f4611686018427387904 ?Dn4609047870845172685.6 oM40 p\b"delta   alpha   echo    bravo   charlie " @40( XoqBpq ) q:ffi_ptr	o r\@ffi_cmp Y:ffi_c4	gq5	8r ?!:pb	Vo0	40\b"alpha   bravo   charlie delta   echo    ".7 s:ffi_c0	h ?!s.8 Y:ffi_close	b Y:ffi_close	a Y:ffi_print	klms 0
+
+2-ffi_cmp c:ffi_open	\b"msvcrt.dll" ?!c.0 d:ffi_sym	c\b"memcmp" ?!d( Y:ffi_close	c .0 ) e:ffi_c3	dab8 Y:ffi_close	c e
+
+4-ffi_print eM128 fM32 g0 Y:ffi_cat	e\b"strlen="g +g7 h:fn	fa Y:ffi_cat	eVf0hg +gh Y:ffi_cat	e\b" abs="g +g5 h:fn	fb Y:ffi_cat	eVf0hg +gh Y:ffi_cat	e\b" pow2_10_bits="g +g14 h:fn	fc Y:ffi_cat	eVf0hg +gh Y:ffi_cat	e\b" pid="g +g5 h:fn	fd Y:ffi_cat	eVf0hg +gh Xeg10 +g1 Y:!	Ve0g :fl
+
+3-ffi_cat'b"a @Zb( Xa+cdBbd ) 0
+1-ffi_open'a ?O!Za>Za255.0 bM514 @Za( \Q2b*c2Bac ) :w0	Vb0+*Za2	2
+2-ffi_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( XcdBbd ) XcZb0 :w1	aVc0+Zb1
+1-ffi_close :w2	a
+1-ffi_ptr"a :w4	a
+2-ffi_cstr'a"b ?GZaZb.0 @Za( XbcBac ) XbZa0 :w4	b
+1-ffi_c0 bM128 :w3	aVb0	128
+2-ffi_c1 cM128 \Q8c0b :w3	aVc0	128
+4-ffi_c3 eM128 \Q8e0b \Q8e8c \Q8e16d :w3	aVe0	128
+5-ffi_c4 fM128 \Q8f0b \Q8f8c \Q8f16d \Q8f24e :w3	aVf0	128
+2-ffi_f1 cM128 \Q8c0b :wf	aVc0	128
+3-ffi_f2 dM128 \Q8d0b \Q8d8c :wf	aVd0	128
