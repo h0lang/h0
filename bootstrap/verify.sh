@@ -29,6 +29,7 @@ bundle_mods() {
         markdown.h0) echo "std/markdown.h0 std/markdown-inline.h0 std/markdown-html.h0 std/markdown-list.h0 std/markdown-emphasis.h0 std/markdown-uri.h0 std/markdown-link.h0 std/markdown-entities.h0 std/markdown-entities-data.h0 std/markdown-references.h0 std/markdown-unicode.h0 std/markdown-unicode-data.h0" ;;
         git-repository.h0) echo "std/git-index.h0 std/git-glob.h0 std/git-paths.h0 std/git-object.h0 std/git-pack.h0 std/git-ref.h0 std/git-history.h0 std/git-diff.h0 std/git-patch.h0" ;;
         grep-repository.h0) echo "std/git-index.h0 std/git-glob.h0 std/git-paths.h0 std/git-object.h0 std/git-pack.h0 std/regex-search.h0" ;;
+        test-suite.h0) echo "std/test.h0 std/c-abi.h0" ;;
         *) echo "" ;;
     esac
 }
@@ -151,6 +152,18 @@ cg=$(build_bin examples/corpus-gen.h0 corpus-gen)
 [ "$(wc -l < "$OUT/corpus.jsonl" | tr -d ' ')" -eq 5 ] || { echo "corpus-gen line count mismatch" >&2; exit 1; }
 grep -q '"kind":"h0_section"' "$OUT/corpus.jsonl" || { echo "corpus-gen JSONL schema mismatch" >&2; exit 1; }
 echo "  [PASS] examples/corpus-gen.h0 -> 5/5 JSONL records"
+
+ffil=$(build_bin examples/ffi-linux.h0 ffi-linux)
+ffil_out=$("$ffil")
+printf '%s\n' "$ffil_out" | grep -q "strlen=18 abs=42 pow2_10_bits=4652218415073722368 pid=" || { echo "ffi-linux mismatch: $ffil_out" >&2; exit 1; }
+echo "  [PASS] examples/ffi-linux.h0 -> $ffil_out"
+
+{ cat "$ROOT/examples/test-suite.h0"; printf '\n'; cat "$ROOT/std/test.h0"; printf '\n'; cat "$ROOT/std/c-abi.h0"; } > "$OUT/test-suite.bundle.h0"
+(cd "$ROOT" && "$COMPILER" 1) < "$OUT/test-suite.bundle.h0" > "$OUT/test-suite"
+chmod +x "$OUT/test-suite"
+ts_out=$("$OUT/test-suite")
+printf '%s\n' "$ts_out" | grep -q "summary: 6/6 passed (0 failed)" || { echo "test-suite mismatch: $ts_out" >&2; exit 1; }
+echo "  [PASS] examples/test-suite.h0 -> summary: 6/6 passed (0 failed)"
 
 echo ""
 echo "=== [4/4] Native Compiler Agent Protocol Verification (Modes 23/27/60 + Diagnostic Hints) ==="

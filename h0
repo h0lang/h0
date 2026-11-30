@@ -14,11 +14,12 @@ usage() {
 H0 Native Self-Hosted CLI (zero external dependencies)
 
 Usage:
-  ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot]
-  ./h0 run <file.h0> [-- <args...>]
-  ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot]
+  ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
+  ./h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
+  ./h0 test [file.h0|dir] [--with <mod.h0>...]
+  ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   ./h0 repair <file.h0> [--target linux|win|rv64] [--patch]
-  ./h0 coach <file.h0> [--target linux|win|rv64]
+  ./h0 coach <file.h0> [--target linux|win|rv64] [--with <mod.h0>...]
   ./h0 corpus [dir] [-o <out.jsonl>]
   ./h0 guide <file.h0> [--target linux|win|rv64]
   ./h0 index <file.h0> [--named]
@@ -32,6 +33,66 @@ Usage:
 EOF
 }
 
+declared_mods() {
+    src=$1
+    head -n 8 "$src" | grep '^[[:space:]]*#' | awk '
+    {
+        line = $0
+        while (match(line, /std\/[A-Za-z0-9._-]+\{[^}]+\}\.h0/)) {
+            tok = substr(line, RSTART, RLENGTH)
+            b = index(tok, "{"); e = index(tok, "}")
+            pref = substr(tok, 1, b - 1)
+            n = split(substr(tok, b + 1, e - b - 1), parts, ",")
+            for (i = 1; i <= n; i++) {
+                gsub(/^[ \t]+|[ \t]+$/, "", parts[i])
+                p = pref parts[i] ".h0"
+                if (!(p in seen)) { seen[p] = 1; print p }
+            }
+            line = substr(line, RSTART + RLENGTH)
+        }
+        line = $0
+        while (match(line, /std\/[A-Za-z0-9._-]+\.h0/)) {
+            p = substr(line, RSTART, RLENGTH)
+            if (!(p in seen)) { seen[p] = 1; print p }
+            line = substr(line, RSTART + RLENGTH)
+        }
+    }'
+    if [ "$(basename "$src")" = "number.h0" ]; then
+        echo "std/num.h0"
+    fi
+}
+
+PREP_TMP=""
+cleanup_prep() {
+    if [ -n "$PREP_TMP" ]; then rm -f "$PREP_TMP"; PREP_TMP=""; fi
+}
+
+prepare_source() {
+    src=$1; extra=$2
+    auto=$(declared_mods "$src" || true)
+    mods="$auto $extra"
+    has_any=0
+    for m in $mods; do has_any=1; break; done
+    if [ "$has_any" -eq 0 ]; then
+        PREP_PATH="$src"
+        return 0
+    fi
+    PREP_TMP=$(mktemp)
+    cat "$src" > "$PREP_TMP"
+    seen=""
+    for m in $mods; do
+        case " $seen " in *" $m "*) continue ;; esac
+        seen="$seen $m"
+        case "$m" in
+            /*) mp="$m" ;;
+            *) mp="$ROOT/$m" ;;
+        esac
+        printf '\n' >> "$PREP_TMP"
+        cat "$mp" >> "$PREP_TMP"
+    done
+    PREP_PATH="$PREP_TMP"
+}
+
 cmd=${1:-help}
 if [ $# -gt 0 ]; then shift; fi
 
@@ -41,11 +102,12 @@ case "$cmd" in
     verify) exec sh "$ROOT/bootstrap/verify.sh" "$@" ;;
     build)
         src=$1; shift
-        out=""; target="linux"
+        out=""; target="linux"; extra=""
         while [ $# -gt 0 ]; do
             case "$1" in
                 -o|--output) out=$2; shift 2 ;;
                 --target) target=$2; shift 2 ;;
+                --with) extra="$extra $2"; shift 2 ;;
                 *) echo "unknown option: $1" >&2; exit 2 ;;
             esac
         done
@@ -58,27 +120,81 @@ case "$cmd" in
             *) echo "unknown target: $target" >&2; exit 2 ;;
         esac
         if [ -z "$out" ]; then out="$(basename "$src" .h0)$ext"; fi
-        (cd "$ROOT" && "$COMPILER" "$mode") < "$src" > "$out.new"
+        prepare_source "$src" "$extra"
+        trap 'cleanup_prep' EXIT
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH" > "$out.new"
         mv -f "$out.new" "$out"
         if [ "$target" = "linux" ]; then chmod +x "$out"; fi
         ;;
     run)
         src=$1; shift
-        if [ "${1:-}" = "--" ]; then shift; fi
+        extra=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --with) extra="$extra $2"; shift 2 ;;
+                --) shift; break ;;
+                *) break ;;
+            esac
+        done
+        prepare_source "$src" "$extra"
         tmp=$(mktemp)
-        trap 'rm -f "$tmp"' EXIT
-        (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$tmp"
+        trap 'rm -f "$tmp"; cleanup_prep' EXIT
+        (cd "$ROOT" && "$COMPILER" 1) < "$PREP_PATH" > "$tmp"
         chmod +x "$tmp"
         "$tmp" "$@"
         ;;
+    test)
+        target_path="$ROOT/examples/test-suite.h0"
+        extra=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --with) extra="$extra $2"; shift 2 ;;
+                *) target_path=$1; shift ;;
+            esac
+        done
+        failed=0
+        run_one_test() {
+            tf=$1
+            echo "=== h0 test: $(basename "$tf") ==="
+            prepare_source "$tf" "$extra"
+            tmp=$(mktemp)
+            set +e
+            (cd "$ROOT" && "$COMPILER" 1) < "$PREP_PATH" > "$tmp"
+            bc=$?
+            set -e
+            cleanup_prep
+            if [ "$bc" -ne 0 ]; then rm -f "$tmp"; failed=$((failed + 1)); return; fi
+            chmod +x "$tmp"
+            set +e
+            "$tmp"
+            rc=$?
+            set -e
+            rm -f "$tmp"
+            if [ "$rc" -ne 0 ]; then failed=$((failed + 1)); fi
+        }
+        if [ -f "$target_path" ]; then
+            run_one_test "$target_path"
+        else
+            for tf in "$target_path"/test-*.h0 "$target_path"/*-test.h0; do
+                if [ -f "$tf" ]; then run_one_test "$tf"; fi
+            done
+        fi
+        if [ "$failed" -ne 0 ]; then exit 1; fi
+        ;;
     check)
         src=$1; shift
-        target="linux"
+        target="linux"; extra=""
         while [ $# -gt 0 ]; do
-            case "$1" in --target) target=$2; shift 2 ;; *) echo "unknown option: $1" >&2; exit 2 ;; esac
+            case "$1" in
+                --target) target=$2; shift 2 ;;
+                --with) extra="$extra $2"; shift 2 ;;
+                *) echo "unknown option: $1" >&2; exit 2 ;;
+            esac
         done
         case "$target" in win) mode=5 ;; linux) mode=6 ;; rv64) mode=7 ;; win-gui) mode=9 ;; rv64-boot) mode=26 ;; *) exit 2 ;; esac
-        (cd "$ROOT" && "$COMPILER" "$mode") < "$src"
+        prepare_source "$src" "$extra"
+        trap 'cleanup_prep' EXIT
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH"
         ;;
     repair)
         src=$1; shift
@@ -95,13 +211,19 @@ case "$cmd" in
         ;;
     coach)
         src=$1; shift
-        target="linux"
+        target="linux"; extra=""
         while [ $# -gt 0 ]; do
-            case "$1" in --target) target=$2; shift 2 ;; *) exit 2 ;; esac
+            case "$1" in
+                --target) target=$2; shift 2 ;;
+                --with) extra="$extra $2"; shift 2 ;;
+                *) exit 2 ;;
+            esac
         done
         case "$target" in win) cm=5; rm=11 ;; linux) cm=6; rm=12 ;; rv64) cm=7; rm=13 ;; *) exit 2 ;; esac
+        prepare_source "$src" "$extra"
+        trap 'cleanup_prep' EXIT
         set +e
-        diag=$( (cd "$ROOT" && "$COMPILER" "$cm") < "$src" )
+        diag=$( (cd "$ROOT" && "$COMPILER" "$cm") < "$PREP_PATH" )
         rc=$?
         set -e
         printf '%s\n' "$diag"
@@ -109,7 +231,7 @@ case "$cmd" in
         ln_num=$(printf '%s\n' "$diag" | sed -n 's/.*Line \([0-9][0-9]*\), column \([0-9][0-9]*\).*/\1/p' | head -n 1)
         col_num=$(printf '%s\n' "$diag" | sed -n 's/.*Line \([0-9][0-9]*\), column \([0-9][0-9]*\).*/\2/p' | head -n 1)
         if [ -n "$ln_num" ]; then
-            line_txt=$(sed -n "${ln_num}p" "$src")
+            line_txt=$(sed -n "${ln_num}p" "$PREP_PATH")
             printf '  %4s | %s\n' "$ln_num" "$line_txt"
             if [ -n "$col_num" ] && [ "$col_num" -gt 1 ]; then
                 pad=$(awk -v n="$((col_num - 1))" 'BEGIN{for(i=0;i<n;i++)printf " "}')
@@ -119,7 +241,7 @@ case "$cmd" in
             printf '       | %s^\n' "$pad"
         fi
         set +e
-        rep=$( (cd "$ROOT" && "$COMPILER" "$rm") < "$src" )
+        rep=$( (cd "$ROOT" && "$COMPILER" "$rm") < "$PREP_PATH" )
         rrc=$?
         set -e
         if [ "$rrc" -eq 0 ]; then

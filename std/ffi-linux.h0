@@ -1,0 +1,20 @@
+# Native Linux x64 dynamic C ABI FFI (dlopen/dlsym/dlclose + SysV AMD64 RDI..R9 & XMM0..XMM5).
+# Zero external compilers or linkers required — H0 emits a 6-PHDR dynamic ELF directly.
+
+3+_h0_host_dl0'c
+
+1-dl_open'a ?O!Za>Za255.0 bM256 @Za( XbcBac ) XbZa0 :_h0_host_dl0	0	0Vb0+Za1
+2-dl_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( XcdBbd ) XcZb0 :_h0_host_dl0	1aVc0+Zb1
+1-dl_close ?!a.0 :_h0_host_dl0	2a\b""
+1-dl_ptr"a :_h0_host_dl0	4	0a
+2-dl_cstr'a"b ?GZaZb.0 @Za( XbcBac ) XbZa0 :_h0_host_dl0	4	0b
+
+1-dl_c0 bM128 :_h0_host_dl0	3aVb0	128
+2-dl_c1 cM128 \Q8c0b :_h0_host_dl0	3aVc0	128
+3-dl_c2 dM128 \Q8d0b \Q8d8c :_h0_host_dl0	3aVd0	128
+4-dl_c3 eM128 \Q8e0b \Q8e8c \Q8e16d :_h0_host_dl0	3aVe0	128
+5-dl_c4 fM128 \Q8f0b \Q8f8c \Q8f16d \Q8f24e :_h0_host_dl0	3aVf0	128
+7-dl_c6 hM128 \Q8h0b \Q8h8c \Q8h16d \Q8h24e \Q8h32f \Q8h40g :_h0_host_dl0	3aVh0	128
+
+2-dl_f1 cM128 \Q8c0b :_h0_host_dl0	5aVc0	128
+3-dl_f2 dM128 \Q8d0b \Q8d8c :_h0_host_dl0	5aVd0	128
