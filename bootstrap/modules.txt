@@ -142,6 +142,7 @@ bootstrap/compiler/x64-opaque-decode.h0
 bootstrap/compiler/x64-address-trace.h0
 bootstrap/compiler/wide-multiply-row.h0
 bootstrap/compiler/linux-process.h0
+bootstrap/compiler/linux-ffi.h0
 bootstrap/compiler/linux-static-link.h0
 bootstrap/compiler/linux-lf-scan.h0
 bootstrap/compiler/utf8-literal.h0

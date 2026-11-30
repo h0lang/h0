@@ -18,7 +18,11 @@ jobs:
         run: |
           chmod +x h0
           ./h0 check examples/hello.h0
+          ./h0 check examples/lox.h0
+          ./h0 check examples/git-repository.h0
           ./h0 run examples/hello.h0
+          ./h0 run examples/ffi-linux.h0
+          ./h0 test
           ./h0 index examples/sha256.h0
           ./h0 coach examples/hello.h0
           ./h0 corpus std/c-abi.h0 | wc -l
@@ -35,7 +39,11 @@ jobs:
         shell: cmd
         run: |
           .\h0.cmd check examples\hello.h0
+          .\h0.cmd check examples\lox.h0
+          .\h0.cmd check examples\git-repository.h0
           .\h0.cmd run examples\hello.h0
+          .\h0.cmd run examples\ffi-cabi.h0
+          .\h0.cmd test
           .\h0.cmd index examples\sha256.h0
           .\h0.cmd coach examples\hello.h0
           .\h0.cmd corpus std\c-abi.h0 > nul

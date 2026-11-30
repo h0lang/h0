@@ -28,6 +28,7 @@ $bundles = @{
     "markdown.h0"        = @("std/markdown.h0", "std/markdown-inline.h0", "std/markdown-html.h0", "std/markdown-list.h0", "std/markdown-emphasis.h0", "std/markdown-uri.h0", "std/markdown-link.h0", "std/markdown-entities.h0", "std/markdown-entities-data.h0", "std/markdown-references.h0", "std/markdown-unicode.h0", "std/markdown-unicode-data.h0")
     "git-repository.h0"  = @("std/git-index.h0", "std/git-glob.h0", "std/git-paths.h0", "std/git-object.h0", "std/git-pack.h0", "std/git-ref.h0", "std/git-history.h0", "std/git-diff.h0", "std/git-patch.h0")
     "grep-repository.h0" = @("std/git-index.h0", "std/git-glob.h0", "std/git-paths.h0", "std/git-object.h0", "std/git-pack.h0", "std/regex-search.h0")
+    "test-suite.h0"      = @("std/test.h0", "std/c-abi.h0")
 }
 $examples = Get-ChildItem (Join-Path $root "examples/*.h0") | Sort-Object Name
 $passed = 0; $winCount = 0; $linCount = 0; $rvCount = 0; $bundleCount = 0; $otherCount = 0; $failed = @()
@@ -180,6 +181,24 @@ $cgLines = Get-Content -Encoding UTF8 $cgOut
 if ($cgLines.Count -ne 5) { throw "corpus-gen expected 5 JSONL records, got $($cgLines.Count)" }
 foreach ($ln in $cgLines) { $null = $ln | ConvertFrom-Json }
 Write-Host "  [PASS] examples/corpus-gen.h0 -> 5/5 valid UTF-8 JSONL records"
+
+# 3k. test-suite.h0 (Pure-H0 Unit Testing Framework: std/test.h0)
+$tsSrc = Join-Path $Output "test-suite.bundle.h0"
+$tsParts = @(
+    [IO.File]::ReadAllText((Join-Path $root "examples/test-suite.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/test.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/c-abi.h0"), [Text.Encoding]::UTF8)
+)
+[IO.File]::WriteAllText($tsSrc, ($tsParts -join "`n"), [Text.UTF8Encoding]::new($false))
+$tsExe = Join-Path $Output "test-suite.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $tsSrc -RedirectStandardOutput $tsExe -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "test-suite.h0 compile failed ($($p.ExitCode))" }
+$tsOut = (& $tsExe | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $tsOut -notmatch "summary: 6/6 passed \(0 failed\)") {
+    throw "test-suite.h0 failed (exit=$LASTEXITCODE): $tsOut"
+}
+Write-Host "  [PASS] examples/test-suite.h0 -> summary: 6/6 passed (0 failed)"
 
 Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60 + Diagnostic Hints) ==="
 $idxOut = Join-Path $Output "idx.out"

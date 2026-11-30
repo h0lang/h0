@@ -1,0 +1,7 @@
+>+135
+# Pure-H0 Unit Test Suite powered by std/test.h0 (cross-platform Windows x64 / Linux x64).
+# Append std/test.h0, std/c-abi.h0
+
+0 aM16 Y:t_init	a Y:t_eq	a\b"arith.mul_lea"	+*7	3*5	9	66 Y:t_eq	a\b"arith.fib20"	:ts_fib	20	6765 bM4 c:b0	\b"H0"b Y:t_eq	a\b"base64.len"	c4 Y:t_bytes	a\b"base64.enc"	Vb0	4\b"SDA=" dM16 e:cabi_layout	\b"1418"d Y:t_eq	a\b"cabi.struct_size"	e24 Y:t_eq	a\b"cabi.field3_off"	\B4d12	16 :t_done	a
+
+1-ts_fib b0 c1 @a( \=bcc+bc ) b

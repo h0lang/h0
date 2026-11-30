@@ -1,0 +1,19 @@
+>+135
+# Live Linux x64 dynamic C ABI FFI demo (zero gcc / zero ld):
+# 1) libc.so.6!strlen("Hello Linux C ABI!") == 18 & abs(-42) == 42 & getpid() > 0
+# 2) libm.so.6!pow(2.0, 10.0) == 1024.0 & sqrt(2.0) == 1.4142135623730951 (SysV XMM0/XMM1)
+
+0 a:dl_open	\b"libc.so.6" b:dl_open	\b"libm.so.6" ?O!a!b.1 c:dl_sym	a\b"strlen" d:dl_sym	a\b"abs" e:dl_sym	b\b"pow" f:dl_sym	b\b"sqrt" g:dl_sym	a\b"getpid" ?OOOO!c!d!e!f!g.2 hM64 i:dl_cstr	\b"Hello Linux C ABI!"h j:dl_c1	ci ?Dj18.3 k:dl_c1	d-0	42 ?D&k4294967295	42.4 l:dl_f2	e4611686018427387904	4621819117588971520 ?Dl4652218415073722368.5 m:dl_f1	f4611686018427387904 ?Dm4609047870845172685.6 n:dl_c0	g ?!n.7 Y:dl_close	b Y:dl_close	a Y:dl_print	jkln 0
+
+4-dl_print eM128 fM32 g0 Y:dl_cat	e\b"strlen="g +g7 h:fn	fa Y:dl_cat	eVf0hg +gh Y:dl_cat	e\b" abs="g +g5 h:fn	fb Y:dl_cat	eVf0hg +gh Y:dl_cat	e\b" pow2_10_bits="g +g14 h:fn	fc Y:dl_cat	eVf0hg +gh Y:dl_cat	e\b" pid="g +g5 h:fn	fd Y:dl_cat	eVf0hg +gh Xeg10 +g1 Y:!	Ve0g :fl
+3-dl_cat'b"a @Zb( Xa+cdBbd ) 0
+
+3+_h0_host_dl0'c
+1-dl_open'a ?O!Za>Za255.0 bM256 @Za( XbcBac ) XbZa0 :_h0_host_dl0	0	0Vb0+Za1
+2-dl_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( XcdBbd ) XcZb0 :_h0_host_dl0	1aVc0+Zb1
+1-dl_close ?!a.0 :_h0_host_dl0	2a\b""
+2-dl_cstr'a"b ?GZaZb.0 @Za( XbcBac ) XbZa0 :_h0_host_dl0	4	0b
+1-dl_c0 bM128 :_h0_host_dl0	3aVb0	128
+2-dl_c1 cM128 \Q8c0b :_h0_host_dl0	3aVc0	128
+2-dl_f1 cM128 \Q8c0b :_h0_host_dl0	5aVc0	128
+3-dl_f2 dM128 \Q8d0b \Q8d8c :_h0_host_dl0	5aVd0	128

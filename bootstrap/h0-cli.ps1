@@ -16,11 +16,12 @@ function Show-Help {
 H0 Native Self-Hosted CLI (zero external dependencies)
 
 Usage:
-  h0 build <file.h0> [-o <out>] [--target win|linux|rv64|win-gui|rv64-boot]
-  h0 run <file.h0> [-- <args...>]
-  h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot]
+  h0 build <file.h0> [-o <out>] [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
+  h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
+  h0 test [file.h0|dir] [--with <mod.h0>...]
+  h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   h0 repair <file.h0> [--target win|linux|rv64] [--patch]
-  h0 coach <file.h0> [--target win|linux|rv64]
+  h0 coach <file.h0> [--target win|linux|rv64] [--with <mod.h0>...]
   h0 corpus [dir] [-o <out.jsonl>]
   h0 guide <file.h0> [--target win|linux|rv64]
   h0 index <file.h0> [--named]
@@ -32,6 +33,52 @@ Usage:
   h0 self-host
   h0 verify
 "@ | Write-Host
+}
+
+function Get-DeclaredModules($SrcPath) {
+    $mods = [Collections.Generic.List[string]]::new()
+    $head = [Collections.Generic.List[string]]::new()
+    $sr = [IO.StreamReader]::new($SrcPath, [Text.Encoding]::UTF8)
+    try {
+        for ($i = 0; $i -lt 8 -and -not $sr.EndOfStream; $i++) {
+            $head.Add($sr.ReadLine())
+        }
+    } finally { $sr.Dispose() }
+    $headerText = ($head | Where-Object { $_ -match '^\s*#' }) -join " "
+    if ($headerText) {
+        foreach ($m in [regex]::Matches($headerText, 'std/[A-Za-z0-9._-]+\{([^}]+)\}\.h0')) {
+            $prefix = $m.Value.Substring(0, $m.Value.IndexOf('{'))
+            foreach ($part in ($m.Groups[1].Value -split ',')) {
+                $p = "$prefix$($part.Trim()).h0"
+                if (-not $mods.Contains($p)) { $mods.Add($p) }
+            }
+        }
+        foreach ($m in [regex]::Matches($headerText, 'std/[A-Za-z0-9._-]+\.h0')) {
+            $p = $m.Value
+            if (-not $mods.Contains($p)) { $mods.Add($p) }
+        }
+    }
+    if ([IO.Path]::GetFileName($SrcPath) -eq "number.h0" -and $mods.Count -eq 0) {
+        $mods.Add("std/num.h0")
+    }
+    return $mods
+}
+
+function Prepare-Source($SrcPath, [string[]]$ExtraMods = @()) {
+    $auto = Get-DeclaredModules $SrcPath
+    $all = [Collections.Generic.List[string]]::new()
+    foreach ($m in $auto) { if (-not $all.Contains($m)) { $all.Add($m) } }
+    foreach ($m in $ExtraMods) { if ($m -and -not $all.Contains($m)) { $all.Add($m) } }
+    if ($all.Count -eq 0) { return @{ Path = $SrcPath; Temp = $null } }
+    $parts = @([IO.File]::ReadAllText($SrcPath, [Text.Encoding]::UTF8))
+    foreach ($m in $all) {
+        $mp = if ([IO.Path]::IsPathRooted($m)) { $m } else { Join-Path $root $m }
+        if (-not (Test-Path $mp)) { throw "Module not found: $m" }
+        $parts += [IO.File]::ReadAllText($mp, [Text.Encoding]::UTF8)
+    }
+    $tmp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-src-" + [Guid]::NewGuid().ToString("N") + ".h0")
+    [IO.File]::WriteAllText($tmp, ($parts -join "`n"), [Text.UTF8Encoding]::new($false))
+    return @{ Path = $tmp; Temp = $tmp }
 }
 
 function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null) {
@@ -68,12 +115,13 @@ switch ($Command) {
         exit $LASTEXITCODE
     }
     "build" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 build <file.h0> [-o out] [--target win|linux|rv64|win-gui|rv64-boot]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 build <file.h0> [-o out] [--target win|linux|rv64|win-gui|rv64-boot] [--with mod.h0...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $out = $null; $target = "win"
+        $out = $null; $target = "win"; $withMods = @()
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -in @("-o", "--output")) { $out = $Rest[++$i] }
             elseif ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
         }
         $modeMap = @{ "win" = 0; "linux" = 1; "rv64" = 2; "win-gui" = 8; "rv64-boot" = 25 }
         if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
@@ -82,36 +130,75 @@ switch ($Command) {
             $ext = if ($target -in @("win", "win-gui")) { ".exe" } elseif ($target -eq "rv64") { ".bin" } else { "" }
             $out = Join-Path (Get-Location) "$base$ext"
         }
-        $code = Invoke-Mode $compiler $modeMap[$target] $src $out
-        if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
-        exit $code
+        $prep = Prepare-Source $src $withMods
+        try {
+            $code = Invoke-Mode $compiler $modeMap[$target] $prep.Path $out
+            if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
+            exit $code
+        } finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "run" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 run <file.h0> [-- args...]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 run <file.h0> [--with mod.h0...] [-- args...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $runArgs = @()
-        if ($Rest.Count -gt 1) {
-            $start = if ($Rest[1] -eq "--") { 2 } else { 1 }
-            if ($start -lt $Rest.Count) { $runArgs = $Rest[$start..($Rest.Count - 1)] }
+        $withMods = @(); $runArgs = @()
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -eq "--") {
+                if ($i + 1 -lt $Rest.Count) { $runArgs = $Rest[($i + 1)..($Rest.Count - 1)] }
+                break
+            } elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            else { $runArgs += $Rest[$i] }
         }
+        $prep = Prepare-Source $src $withMods
         $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-run-" + [Guid]::NewGuid().ToString("N") + ".exe")
         try {
-            $code = Invoke-Mode $compiler 0 $src $tmpExe
+            $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
             if ($code -ne 0) { exit $code }
             & $tmpExe @runArgs
             exit $LASTEXITCODE
         } finally {
             Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
+            if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue }
         }
     }
+    "test" {
+        $targetPath = if ($Rest.Count -ge 1 -and $Rest[0] -ne "--with") { $Rest[0] } else { Join-Path $root "examples\test-suite.h0" }
+        $withMods = @()
+        for ($i = 0; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] } }
+        $resolved = (Resolve-Path $targetPath).Path
+        $testFiles = if (Test-Path $resolved -PathType Leaf) { @(Get-Item $resolved) } else {
+            Get-ChildItem $resolved -Filter "*.h0" | Where-Object { $_.Name -match '^test-|-test\.h0$' } | Sort-Object Name
+        }
+        if ($testFiles.Count -eq 0) { throw "No H0 test files found at $targetPath" }
+        $failed = 0
+        foreach ($tf in $testFiles) {
+            Write-Host "=== h0 test: $($tf.Name) ==="
+            $prep = Prepare-Source $tf.FullName $withMods
+            $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-test-" + [Guid]::NewGuid().ToString("N") + ".exe")
+            try {
+                $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
+                if ($code -ne 0) { $failed++; continue }
+                & $tmpExe
+                if ($LASTEXITCODE -ne 0) { $failed++ }
+            } finally {
+                Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
+                if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue }
+            }
+        }
+        exit $(if ($failed -eq 0) { 0 } else { 1 })
+    }
     "check" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with mod.h0...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $target = "win"
-        for ($i = 1; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] } }
+        $target = "win"; $withMods = @()
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+        }
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
         if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
-        exit (Invoke-Mode $compiler $modeMap[$target] $src)
+        $prep = Prepare-Source $src $withMods
+        try { exit (Invoke-Mode $compiler $modeMap[$target] $prep.Path) }
+        finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "repair" {
         if ($Rest.Count -lt 1) { throw "usage: h0 repair <file.h0> [--target win|linux|rv64] [--patch]" }
@@ -126,21 +213,25 @@ switch ($Command) {
         exit (Invoke-Mode $compiler ($base + $off) $src)
     }
     "coach" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 coach <file.h0> [--target win|linux|rv64]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 coach <file.h0> [--target win|linux|rv64] [--with mod.h0...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $target = "win"
-        for ($i = 1; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] } }
+        $target = "win"; $withMods = @()
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+        }
         $chkMode = @{ "win" = 5; "linux" = 6; "rv64" = 7 }[$target]
         $repMode = @{ "win" = 11; "linux" = 12; "rv64" = 13 }[$target]
+        $prep = Prepare-Source $src $withMods
         $tmpOut = [IO.Path]::GetTempFileName()
         try {
-            $code = Invoke-Mode $compiler $chkMode $src $tmpOut
+            $code = Invoke-Mode $compiler $chkMode $prep.Path $tmpOut
             $diag = [IO.File]::ReadAllText($tmpOut, [Text.Encoding]::UTF8)
             [Console]::Out.Write($diag)
             if ($code -eq 0) { exit 0 }
             if ($diag -match "Line (\d+), column (\d+)") {
                 $lnNum = [int]$Matches[1]; $colNum = [int]$Matches[2]
-                $srcLines = [IO.File]::ReadAllLines($src, [Text.Encoding]::UTF8)
+                $srcLines = [IO.File]::ReadAllLines($prep.Path, [Text.Encoding]::UTF8)
                 if ($lnNum -ge 1 -and $lnNum -le $srcLines.Count) {
                     $lineTxt = $srcLines[$lnNum - 1]
                     Write-Host ("  {0,4} | {1}" -f $lnNum, $lineTxt)
@@ -150,14 +241,17 @@ switch ($Command) {
             }
             $repOut = [IO.Path]::GetTempFileName()
             try {
-                $rcRep = Invoke-Mode $compiler $repMode $src $repOut
+                $rcRep = Invoke-Mode $compiler $repMode $prep.Path $repOut
                 if ($rcRep -eq 0) {
                     Write-Host "--- auto-repair candidate ---"
                     [Console]::Out.Write([IO.File]::ReadAllText($repOut, [Text.Encoding]::UTF8))
                 }
             } finally { Remove-Item -LiteralPath $repOut -Force -ErrorAction SilentlyContinue }
             exit $code
-        } finally { Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue }
+        } finally {
+            Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue
+            if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue }
+        }
     }
     "corpus" {
         $dirs = @(); $outFile = $null
