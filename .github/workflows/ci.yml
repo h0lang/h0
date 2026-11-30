@@ -23,6 +23,8 @@ jobs:
           ./h0 run examples/hello.h0
           ./h0 run examples/ffi-linux.h0
           ./h0 test
+          ./h0 mcp --build -o /tmp/h0-mcp-ci
+          printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | /tmp/h0-mcp-ci | grep -q '"result":{}'
           ./h0 index examples/sha256.h0
           ./h0 coach examples/hello.h0
           ./h0 corpus std/c-abi.h0 | wc -l
@@ -44,6 +46,7 @@ jobs:
           .\h0.cmd run examples\hello.h0
           .\h0.cmd run examples\ffi-cabi.h0
           .\h0.cmd test
+          .\h0.cmd mcp --build -o %TEMP%\h0-mcp-ci.exe
           .\h0.cmd index examples\sha256.h0
           .\h0.cmd coach examples\hello.h0
           .\h0.cmd corpus std\c-abi.h0 > nul

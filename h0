@@ -17,6 +17,7 @@ Usage:
   ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   ./h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
   ./h0 test [file.h0|dir] [--with <mod.h0>...]
+  ./h0 mcp [--build [-o <out>]]
   ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   ./h0 repair <file.h0> [--target linux|win|rv64] [--patch]
   ./h0 coach <file.h0> [--target linux|win|rv64] [--with <mod.h0>...]
@@ -180,6 +181,29 @@ case "$cmd" in
             done
         fi
         if [ "$failed" -ne 0 ]; then exit 1; fi
+        ;;
+    mcp)
+        src="$ROOT/examples/mcp-server.h0"
+        build_only=0; out=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --build) build_only=1; shift ;;
+                -o|--output) out=$2; build_only=1; shift 2 ;;
+                *) echo "unknown option: $1" >&2; exit 2 ;;
+            esac
+        done
+        if [ "$build_only" -eq 1 ]; then
+            if [ -z "$out" ]; then out="h0-mcp"; fi
+            (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$out.new"
+            mv -f "$out.new" "$out"
+            chmod +x "$out"
+        else
+            tmp=$(mktemp)
+            trap 'rm -f "$tmp"' EXIT
+            (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$tmp"
+            chmod +x "$tmp"
+            "$tmp"
+        fi
         ;;
     check)
         src=$1; shift
