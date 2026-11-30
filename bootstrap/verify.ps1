@@ -200,6 +200,30 @@ if ($LASTEXITCODE -ne 0 -or $tsOut -notmatch "summary: 6/6 passed \(0 failed\)")
 }
 Write-Host "  [PASS] examples/test-suite.h0 -> summary: 6/6 passed (0 failed)"
 
+# 3l. mcp-server.h0 (Pure-H0 Zero-Dependency Native MCP JSON-RPC 2.0 Server)
+$mcpExe = Build-Exe "examples/mcp-server.h0" "h0-mcp.exe"
+$mcpReq = Join-Path $Output "mcp.req.jsonl"
+$mcpRes = Join-Path $Output "mcp.res.jsonl"
+$mcpPayload = @(
+    '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1.0"}}}',
+    '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+    '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"h0_sha256","arguments":{"input":"H0"}}}',
+    '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"h0_cabi_layout","arguments":{"fields":"1,4,8,8"}}}'
+) -join "`n"
+[IO.File]::WriteAllText($mcpReq, $mcpPayload + "`n", [Text.UTF8Encoding]::new($false))
+$p = Start-Process -FilePath $mcpExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $mcpReq -RedirectStandardOutput $mcpRes -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "mcp-server.exe failed ($($p.ExitCode))" }
+$mcpLines = Get-Content -Encoding UTF8 $mcpRes
+if ($mcpLines.Count -ne 4) { throw "mcp-server expected 4 responses, got $($mcpLines.Count)" }
+foreach ($ln in $mcpLines) { $null = $ln | ConvertFrom-Json }
+if ($mcpLines[2] -notmatch "ed6acec445a90ea20ab22cba018e3b88a56d437ff574f0158ac1d18fa6385033" -or $mcpLines[3] -notmatch "size=24 offsets=\[0,4,8,16\]") {
+    throw "mcp-server tool result mismatch: $($mcpLines -join ' | ')"
+}
+$mcpKb = [Math]::Round((Get-Item $mcpExe).Length / 1024.0, 1)
+Write-Host "  [PASS] examples/mcp-server.h0 -> $mcpKb KB native MCP JSON-RPC 2.0 server (4/4 responses verified)"
+
 Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60 + Diagnostic Hints) ==="
 $idxOut = Join-Path $Output "idx.out"
 $p = Start-Process -FilePath $compiler -ArgumentList 23 -WorkingDirectory $root -WindowStyle Hidden `

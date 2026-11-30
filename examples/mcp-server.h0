@@ -1,0 +1,34 @@
+>+135j
+# Pure-H0 Zero-Dependency Native MCP (Model Context Protocol) Server
+# Standard JSON-RPC 2.0 over stdio (compatible with Claude Desktop, Cursor, Codex, Antigravity).
+# Compiles with zero external dependencies into a ~28 KB standalone PE/ELF binary.
+# Tools exposed: h0_sha256, h0_base64, h0_merkle_root, h0_cabi_layout.
+
+0 aM65536 bM4096 c0 W1( d:들	b ?O>dZb!d( ?c Y:mcp_handle	Va0c ' ) @d( fBbe ?Ef10( ?AcEBa-c1	13 -c1 ?c Y:mcp_handle	Va0c c0 ) ?ADf10<cZa( Xacf +c1 ) ) ) 0
+
+1-mcp_handle'a bM16384 c:j0	ab ?Ec수( Y:mcp_err	\b"null"\b"-32700"\b"Parse error" .0 ) d:j2	ab0\b"id" eM64 f0 ?Dd수( g:j5	bd hTg32 i&g4294967295 ?AA<hiLiZaL-ihZe( f-ih @f( XejBa+hj ) ) ) j:j2	ab0\b"method" ?Ej수( ?f Y:mcp_err	Ve0f\b"-32600"\b"Invalid Request" .0 ) k:j5	bj lTk32 m&k4294967295 ?O>mZaGlm( ?f Y:mcp_err	Ve0f\b"-32600"\b"Invalid Request" .0 ) nM64 o:j1	Valmn ?Eo수( ?f Y:mcp_err	Ve0f\b"-32600"\b"Invalid Request" .0 ) ?!f.0 ?:pb	Vn0o\b"initialize"( Y:mcp_ok	Ve0f\b"{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"h0-mcp\",\"version\":\"1.0.0\"}}" .0 ) ?:pb	Vn0o\b"ping"( Y:mcp_ok	Ve0f\b"{}" .0 ) ?:pb	Vn0o\b"tools/list"( Y:mcp_tools	Ve0f .0 ) ?:pb	Vn0o\b"tools/call"( Y:mcp_call	abVe0f .0 ) Y:mcp_err	Ve0f\b"-32601"\b"Method not found" 0
+
+1-mcp_tools'a :mcp_ok	a\b"{\"tools\":[{\"name\":\"h0_sha256\",\"description\":\"Compute native SHA-256 hex digest of UTF-8 text\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"string\"}},\"required\":[\"input\"]}},{\"name\":\"h0_base64\",\"description\":\"Encode UTF-8 text to Base64 natively\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"string\"}},\"required\":[\"input\"]}},{\"name\":\"h0_merkle_root\",\"description\":\"Compute content-addressed SHA-256 Merkle root and section count for H0 Tape source\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}},\"required\":[\"source\"]}},{\"name\":\"h0_cabi_layout\",\"description\":\"Compute cross-platform C ABI struct size and field offsets from byte widths (e.g. 1,4,8,8)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"string\"}},\"required\":[\"fields\"]}}]}"
+
+3-mcp_call'abc d:j2	ab0\b"params" ?Ed수.:mcp_err	c\b"-32602"\b"Missing params" e:j2	abd\b"name" ?Ee수.:mcp_err	c\b"-32602"\b"Missing tool name" f:j5	be gTf32 h&f4294967295 ?O>hZaGgh.:mcp_err	c\b"-32602"\b"Invalid tool name" iM64 j:j1	Vaghi ?Ej수.:mcp_err	c\b"-32602"\b"Invalid tool name" k:j2	abd\b"arguments" ?:pb	Vi0j\b"h0_sha256".:mcp_t_sha	abkc ?:pb	Vi0j\b"h0_base64".:mcp_t_b64	abkc ?:pb	Vi0j\b"h0_merkle_root".:mcp_t_merkle	abkc ?:pb	Vi0j\b"h0_cabi_layout".:mcp_t_cabi	abkc :mcp_err	c\b"-32602"\b"Unknown tool"
+
+4-mcp_t_sha'abd eM32768 f:mcp_arg_str	abc\b"input"e ?Ef수.:mcp_err	d\b"-32602"\b"Missing input" gM32 h:hj	Ve0fg ?Dh32.:mcp_err	d\b"-32603"\b"SHA-256 failed" iM64 Y:mt_hex	gi :mcp_text	dVi0	64
+4-mcp_t_b64'abd eM16384 f:mcp_arg_str	abc\b"input"e ?Ef수.:mcp_err	d\b"-32602"\b"Missing input" gM32768 h:b0	Ve0fg ?Eh수.:mcp_err	d\b"-32603"\b"Base64 failed" :mcp_text	dVg0h
+4-mcp_t_merkle'abd eM32768 f:mcp_arg_str	abc\b"source"e ?Ef수.:mcp_err	d\b"-32602"\b"Missing source" gM32 h:mt_root	Ve0fg ?Eh수.:mcp_err	d\b"-32603"\b"Merkle failed" iM64 Y:mt_hex	gi jM128 kM32 l0 Y:mcp_cat	j\b"root "l +l5 Y:mcp_cat	jVi0	64l +l64 Y:mcp_cat	j\b" sections="l +l10 m식kh Y:mcp_cat	jVk0ml +lm :mcp_text	dVj0l
+4-mcp_t_cabi'abd eM256 f:mcp_arg_str	abc\b"fields"e ?Ef수.:mcp_err	d\b"-32602"\b"Missing fields" gM64 h0 @f( jBei ?OOOEj49Ej50Ej52Ej56( ?<hZg( Xghj +h1 ) ) ) ?!h.:mcp_err	d\b"-32602"\b"Expected widths 1,2,4,8" iM256 j:cabi_layout	Vg0hi ?Ej수.:mcp_err	d\b"-32602"\b"Invalid widths" kM512 lM32 m0 Y:mcp_cat	k\b"size="m +m5 n식lj Y:mcp_cat	kVl0nm +mn Y:mcp_cat	k\b" offsets=["m +m10 @h( ?o( Xkm44 +m1 ) p\B4i*o4 n식lp Y:mcp_cat	kVl0nm +mn ) Xkm93 +m1 :mcp_text	dVk0m
+
+3-mcp_cat'b"a @Zb( Xa+cdBbd ) 0
+2-mcp_ok'ab Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"result\":" Y:wr	b Y:wr	\b"}\n" :fl
+2-mcp_text'ab cM65536 d:j4	bc ?Ed수.:mcp_err	a\b"-32603"\b"Output too large" Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"result\":{\"content\":[{\"type\":\"text\",\"text\":" Y:wr	Vc0d Y:wr	\b"}]}}\n" :fl
+3-mcp_err'abc Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"error\":{\"code\":" Y:wr	b Y:wr	\b",\"message\":\"" Y:wr	c Y:wr	\b"\"}}\n" :fl
+5-mcp_arg_str'abd"e ?Ec수.수 f:j2	abcd ?Ef수.수 g:j5	bf hTg32 i&g4294967295 ?O>iZaGhi.수 :j1	Vahie
+
+2-mt_hex'a"b ?O<Za32<Zb64.수 c\b"0123456789abcdef" @32( eBad XbSd1BcTe4 Xb+Sd1	1Bc&e15 ) 64
+2-mt_sec_hash'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0SEC\0" ?d.수 d:hu	ca ?d.수 :hf	cb
+1-mt_trim'a b0 cZa W<bc( ?OOEBab32EBab9EBab13	1	1 +b1 ' ) W>cb( dBa-c1 ?OOEd32Ed9Ed13	1	1 -c1 ' ) |bSc32
+1-mt_is_code'a ?!Za.0 bBa0 ?OOEb35Eb62Eb10.0 1
+2-mt_root'a"b ?<Zb32.수 cM104 Y:hi	c d:hu	c\b"H0ROOT\0" ?d.수 eM32 f0 g0 W<fZa( h0 W<+fhZa( iBa+fh ?Ei10' +h1 ) j:mt_trim	Vaf+fh k&j4294967295 lTj32 m:mt_is_code	Va+fk+fl ?m( n:mt_sec_hash	Va+fk+fl	e ?Dn32.수 n:hu	ce ?n.수 +g1 ) +f+h1 ) n:hf	cb ?Dn32.수 g
+
+2-cabi_align ?!b.a c-b1 &+ac~c
+1-cabi_sz ?Ea1.1 ?Ea2.2 ?Ea4.4 ?Ea8.8 0
+2-cabi_layout'a"b ?<Zb*Za4.수 c0 d1 @Za( f:cabi_sz	-Bae48 ?!f.수 ?Gfd df c:cabi_align	cf \Q4b*e4c +cf ) :cabi_align	cd

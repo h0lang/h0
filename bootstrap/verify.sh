@@ -165,6 +165,21 @@ ts_out=$("$OUT/test-suite")
 printf '%s\n' "$ts_out" | grep -q "summary: 6/6 passed (0 failed)" || { echo "test-suite mismatch: $ts_out" >&2; exit 1; }
 echo "  [PASS] examples/test-suite.h0 -> summary: 6/6 passed (0 failed)"
 
+mcp=$(build_bin examples/mcp-server.h0 h0-mcp)
+cat <<'EOF' > "$OUT/mcp.req.jsonl"
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1.0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"h0_sha256","arguments":{"input":"H0"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"h0_cabi_layout","arguments":{"fields":"1,4,8,8"}}}
+EOF
+"$mcp" < "$OUT/mcp.req.jsonl" > "$OUT/mcp.res.jsonl"
+[ "$(wc -l < "$OUT/mcp.res.jsonl" | tr -d ' ')" -eq 4 ] || { echo "mcp-server response count mismatch" >&2; exit 1; }
+grep -q "ed6acec445a90ea20ab22cba018e3b88a56d437ff574f0158ac1d18fa6385033" "$OUT/mcp.res.jsonl" || { echo "mcp-server sha256 mismatch" >&2; exit 1; }
+grep -q 'size=24 offsets=\[0,4,8,16\]' "$OUT/mcp.res.jsonl" || { echo "mcp-server cabi mismatch" >&2; exit 1; }
+mcp_sz=$(wc -c < "$mcp" | tr -d ' ')
+echo "  [PASS] examples/mcp-server.h0 -> ${mcp_sz}B native MCP JSON-RPC 2.0 server (4/4 responses verified)"
+
 echo ""
 echo "=== [4/4] Native Compiler Agent Protocol Verification (Modes 23/27/60 + Diagnostic Hints) ==="
 [ "$( (cd "$ROOT" && "$COMPILER" 23) < "$ROOT/examples/sha256.h0" | wc -l | tr -d ' ' )" -eq 4 ]

@@ -1,0 +1,11 @@
+# Pure-H0 Native MCP (Model Context Protocol, JSON-RPC 2.0 over stdio) library.
+# Requires >+135j (std/io, std/bytes, std/num, std/json).
+#   mcp_ok(id_raw, result_json)           -> writes JSON-RPC 2.0 result + flushes stdout
+#   mcp_text(id_raw, text_bytes)          -> writes MCP tool content [{"type":"text","text":...}] + flushes
+#   mcp_err(id_raw, code_str, msg_str)    -> writes JSON-RPC 2.0 error + flushes stdout
+#   mcp_arg_str(json, nodes, args_idx, key, out_buf) -> decoded byte length or Max
+
+2mcp_ok'ab Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"result\":" Y:wr	b Y:wr	\b"}\n" :fl
+2mcp_text'ab cM65536 d:j4	bc ?Ed수.:mcp_err	a\b"-32603"\b"Output too large" Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"result\":{\"content\":[{\"type\":\"text\",\"text\":" Y:wr	Vc0d Y:wr	\b"}]}}\n" :fl
+3mcp_err'abc Y:wr	\b"{\"jsonrpc\":\"2.0\",\"id\":" Y:wr	a Y:wr	\b",\"error\":{\"code\":" Y:wr	b Y:wr	\b",\"message\":\"" Y:wr	c Y:wr	\b"\"}}\n" :fl
+5mcp_arg_str'abd"e ?Ec수.수 f:j2	abcd ?Ef수.수 g:j5	bf hTg32 i&g4294967295 ?O>iZaGhi.수 :j1	Vahie

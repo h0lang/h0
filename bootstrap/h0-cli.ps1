@@ -19,6 +19,7 @@ Usage:
   h0 build <file.h0> [-o <out>] [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
   h0 test [file.h0|dir] [--with <mod.h0>...]
+  h0 mcp [--build [-o <out>]]
   h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
   h0 repair <file.h0> [--target win|linux|rv64] [--patch]
   h0 coach <file.h0> [--target win|linux|rv64] [--with <mod.h0>...]
@@ -185,6 +186,27 @@ switch ($Command) {
             }
         }
         exit $(if ($failed -eq 0) { 0 } else { 1 })
+    }
+    "mcp" {
+        $src = Join-Path $root "examples\mcp-server.h0"
+        $buildOnly = $false; $out = $null
+        for ($i = 0; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -eq "--build") { $buildOnly = $true }
+            elseif ($Rest[$i] -in @("-o", "--output")) { $out = $Rest[++$i]; $buildOnly = $true }
+        }
+        if ($buildOnly) {
+            if (-not $out) { $out = Join-Path (Get-Location) "h0-mcp.exe" }
+            $code = Invoke-Mode $compiler 0 $src $out
+            if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
+            exit $code
+        }
+        $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-mcp-" + [Guid]::NewGuid().ToString("N") + ".exe")
+        try {
+            $code = Invoke-Mode $compiler 0 $src $tmpExe
+            if ($code -ne 0) { exit $code }
+            & $tmpExe
+            exit $LASTEXITCODE
+        } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }
     "check" {
         if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with mod.h0...]" }
