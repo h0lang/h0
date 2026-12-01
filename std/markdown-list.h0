@@ -12,7 +12,7 @@
 4-md_list_item'ac"b ?>Za4611686018427387903.1 ?Ad!\B8c32( e:md_item_plain	ab\B8c16 ?e.0 ) ?LZa128( eM512 .:md_item_render	abcde ) ?LZa1024( eM4096 .:md_item_render	abcde ) eSZa2 f:m0	e ?!f.1 g\!fe h:md_item_render	abcdg Y:m1	fe h
 # A tight item with one plain line needs no copied block buffer.
 3-md_item_plain'a"b ?!Za.0 d-Za1 ?Gcd.0 eBac ?OOOOOOEe32Ee9Ee35Ee43Ee45Ee126L-e48	9.0 fVacd ?!:md_simple_inline	f.0 Y:md_send	\b"<li>"b Y:md_send_simple	fb Y:md_send	\b"</li>\n"b 1
-5-md_item_render'ac"be h+1:md_end	a0 j\B8c24 l\B8c32 i:md_copy_columns	Va\B8c16he0+jll W<hZa( k:md_end	ah l:md_to_col	Vahkj m0 ?Dl수( n&l255 m:md_copy_columns	Va+hTl8+k1ei+jnn ) ?El수 m:md_copy	Vah+k1ei +im h+k1 ) Y:md_send	\b"<li>"b k:md_blocks	Ve0ibd Y:md_send	\b"</li>\n"b k
+5-md_item_render'ac"be h+1:md_end	a0 j\B8c24 l\B8c32 i:md_copy_columns	Va\B8c16he0+jll W<hZa( k:md_end	ah l:md_to_col	Vahkj m0 ?Dl수( n&l255 m:md_copy_columns	Va+hTl8+k1ei+jnn ) ?El수 m:md_copy	Vah+k1ei +im h+k1 ) Y:md_send	\b"<li>"b Xb9+Bb9	1 k:md_blocks	Ve0ibd Xb9-Bb9	1 Y:md_send	\b"</li>\n"b k
 
 # A partially consumed tab leaves spaces, and subsequent leading tabs still
 # use the source column rather than restarting at column zero.

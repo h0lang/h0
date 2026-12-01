@@ -8,14 +8,14 @@
 3-md_find_byte'a d*c72340172838076673 WG-Zab8( e:md_zero_mask	^\B8abd ?e.+bT빈e3 +b8 ) WA<bZaDBabc +b1 b
 2-md_find_control'a WG-Zab8( c\B8ab d|:md_zero_mask	c:md_zero_mask	^c940422246894996749 ?d.+bT빈d3 +b8 ) WA<bZaABabDBab13 +b1 b
 2-md_normalize'a"b c0 d0 W<cZa( e:md_find_control	ac ?<ce( Y:md_copy	Vacebd +d-ec ce ) ?EcZa ' ?EBac13( Xbd10 +d1 +c1 ?A<cZaEBac10 +c1 ` ) Xbd239 Xb+d1	191 Xb+d2	189 +d3 +c1 ) ?AdDBb-d1	10( Xbd10 +d1 ) d
-2-md_send'a"b ?\B8b8.Za c\B8b16 d-Zb24 ?ALcdLZa-dc( Kb+c24	1 Y:b2	af \Q8b16+cZa .Za ) Kb16	1 .:iw	fa 수
+2-md_send'a"b ?Bb8.Za c\B8b16 d-Zb24 ?ALcdLZa-dc( Kb+c24	1 Y:b2	af \Q8b16+cZa .Za ) Kb16	1 .:iw	fa 수
 1-md_space OEa32Ea9
 2-md_end'a :md_find_byte	ab10
 1-md_lead'a b0 WA<bZa:md_space	Bab +b1 b
 1-md_tail'a bZa WAb:md_space	Ba-b1 -b1 b
 1-md_indent'a b0 WA<bZa<b4( cBab ?Ec9.4 ?Dc32.b +b1 ) b
 3-md_blocks'a"b d0 W<dZa( e:md_block	\vadbc ?O!e>e-Zad.1 +de ) 0
-3-md_block'a"b d:md_end	a0 e:md_lead	Va0d ?Eed.+d1 f:md_indent	Va0d ?Gf4.:md_indented	ab gBaf ?Eg35( h:md_atx	Vafdb ?h.+d1 ) ?OEg96Eg126( h:md_fence_width	Vafd ?h.:md_fenced	abdfh ) ?OOEg42Eg45Eg95( ?:md_break	Vafd( Y:md_send	\b"<hr />\n"b .+d1 ) ) ?Eg62.:md_quote	ab ?Eg60( h:md_html_start	Vafd ?h.:md_html_block	abh ) ?OOOEg42Eg43Eg45L-g48	9( hM48 i:md_list_mark	Va0dh ?i.:md_list	ab ) :md_paragraph	abcd
+3-md_block'a"b d:md_end	a0 e:md_lead	Va0d ?Eed.+d1 f:md_indent	Va0d ?Gf4.:md_indented	ab gBaf ?Eg35( h:md_atx	Vafdb ?h.+d1 ) ?OEg96Eg126( h:md_fence_width	Vafd ?h.:md_fenced	abdfh ) ?OOEg42Eg45Eg95( ?:md_break	Vafd( Y:md_send	\b"<hr />\n"b .+d1 ) ) ?AEg62>64Bb9.:md_quote	ab ?Eg60( h:md_html_start	Vafd ?h.:md_html_block	abh ) ?A>64Bb9OOOEg42Eg43Eg45L-g48	9( hM48 i:md_list_mark	Va0dh ?i.:md_list	ab ) :md_paragraph	abcd
 # ATX and setext share the same heading emitter.
 1-md_hash'a b0 WA<bZaEBab35 +b1 ?OO!b>b6A<bZa!:md_space	Bab.0 b
 2-md_atx'a"b c:md_hash	a ?!c.0 d+c:md_lead	\vac e:md_tail	a ?<ed ed fe WA>fdEBa-f1	35 -f1 ?A<feOEfd:md_space	Ba-f1 e:md_tail	Va0f ?<ed ed Y:md_heading	Vadebc 1
@@ -31,15 +31,15 @@
 
 # A quote uses the same block parser on the lines after its container marker.
 1-md_quote_open'a b:md_indent	a ?O>b3GbZa.0 ?DBab62.0 +b1 ?A<bZa:md_space	Bab +b1 b
-1-md_quote_lazy'a b:md_indent	a ?O>b3GbZa.0 cBab ?Ec62( d+b1 ?A<dZa:md_space	Bad +d1 .:md_quote_lazy	\vad ) ?OOOEc42Ec43Ec45L-c48	9( dM48 e:md_list_mark	ad ?Ae!:md_break	\vab .:md_quote_lazy	\va\B8d16 ) !:md_interrupt	\vab
+1-md_quote_lazy'a b0 c0 W<c64( d:md_indent	\vab ?O>d3G+bdZa.0 eBa+bd ?Ee62( b++bd1 ?A<bZa:md_space	Bab +b1 +c1 ` ) ?OOOEe42Ee43Ee45L-e48	9( fM48 g:md_list_mark	\vabf ?Ag!:md_break	\va+bd( +b\B8f16 +c1 ` ) ) .!:md_interrupt	\va+bd ) 0
 1-md_lazy_line'a b:md_lead	a ?EbZa.0 c:md_indent	a ?Gc4.1 !:md_interrupt	\vac
 # Try local scratch before allocating. An exhausted attempt has not emitted output.
 2-md_quote'a"b ?>Za4611686018427387903.수 cM512 d:md_quote_body	abc ?d.d eSZa2 f:m0	e ?!f.수 g\!fe h:md_quote_body	abg Y:m1	fe \ihh수
 # Keep the previous payload offset for lazy continuation checks at unmarked lines.
-3-md_quote_body'a"bc dZc e0 f0 g0 W<eZa( h:md_end	ae i:md_quote_open	Vaeh ?A!iOO!eADg수!:md_quote_lazy	Vag-e1!:md_lazy_line	Vaeh ' ?>S-+h1e2-df.0 ?!i( j:md_indent	Vaeh ?ALj3:md_setext	Va+ejh( l:md_copy	Vae+ejcf +fl Xcf92 +f1 ij ) ) j+ei g\iij수 k0 ?i( l\iEBa-j1	9-3&-i1	3	0 k:md_copy_columns	Vaj+h1cf+ill ) ?!i k:md_copy	Vaj+h1cf +fk e+h1 ) Y:md_send	\b"<blockquote>\n"b h:md_blocks	Vc0fb0 Y:md_send	\b"</blockquote>\n"b \ih수e
+3-md_quote_body'a"bc dZc e0 f0 g0 W<eZa( h:md_end	ae i:md_quote_open	Vaeh ?A!iOO!eADg수!:md_quote_lazy	Vag-e1!:md_lazy_line	Vaeh ' ?>S-+h1e2-df.0 ?!i( j:md_indent	Vaeh ?ALj3:md_setext	Va+ejh( l:md_copy	Vae+ejcf +fl Xcf92 +f1 ij ) ) j+ei g\iij수 k0 ?i( l\iEBa-j1	9-3&-i1	3	0 k:md_copy_columns	Vaj+h1cf+ill ) ?!i k:md_copy	Vaj+h1cf +fk e+h1 ) Y:md_send	\b"<blockquote>\n"b Xb9+Bb9	1 h:md_blocks	Vc0fb0 Xb9-Bb9	1 Y:md_send	\b"</blockquote>\n"b \ih수e
 3-md_copy'a"b Kbc	1 .:b2	ae 0
 1-md_interrupt'a ?!Za.0 bBa0 ?Eb35.:md_hash	a ?OEb96Eb126.:md_fence_width	a ?Eb62.1 ?Eb60.:md_html_interrupt	a ?OOEb42Eb45Eb95( ?:md_break	a.1 ) ?OOOEb42Eb43Eb45L-b48	9.:md_list_interrupt	a 0
 1-md_html_interrupt'a b:md_html_start	a AbDb7
 1-md_nonempty'a @Za( cBab ?A!Ec10!:md_space	c.1 ) 0
 
-2-md_p_plain'a"b ?\B8b8.0 c:md_lead	a d:md_tail	a ?Gcd.0 e-dc f\B8b16 g-Zb24 ?ALfgL+e8-gf( h+f24 \Q2bh	28732 Xb+h2	62 Kb+h3	1 Y:b2	Vacdj i++h3e \Q4bi	1047539516 Xb+i4	10 \Q8b16++f8e .0 ) Y:md_send	\b"<p>"b Y:md_send	Vacdb :md_send	\b"</p>\n"b
+2-md_p_plain'a"b ?Bb8.0 c:md_lead	a d:md_tail	a ?Gcd.0 e-dc f\B8b16 g-Zb24 ?ALfgL+e8-gf( h+f24 \Q2bh	28732 Xb+h2	62 Kb+h3	1 Y:b2	Vacdj i++h3e \Q4bi	1047539516 Xb+i4	10 \Q8b16++f8e .0 ) Y:md_send	\b"<p>"b Y:md_send	Vacdb :md_send	\b"</p>\n"b

@@ -280,4 +280,40 @@ if ($p.ExitCode -ne 2 -or $hintTxt -notmatch "error E103:" -or $hintTxt -notmatc
 }
 Write-Host "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
+# 4b. Binary hardening, CLI sandbox/audit, CWE-22, Trojan Bidi, and DoS regression checks
+$peBytes = [IO.File]::ReadAllBytes($helloExe)
+$peOff = [BitConverter]::ToInt32($peBytes, 0x3C)
+$peChars = [BitConverter]::ToUInt16($peBytes, $peOff + 22)
+$peDllChars = [BitConverter]::ToUInt16($peBytes, $peOff + 24 + 70)
+if (($peChars -band 1) -ne 0 -or ($peDllChars -band 0x0560) -ne 0x0560) {
+    throw ("PE64 hardening flags missing: Chars=0x{0:X4} DllChars=0x{1:X4}" -f $peChars, $peDllChars)
+}
+$cliPs1 = Join-Path $PSScriptRoot "h0-cli.ps1"
+$audHello = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit (Join-Path $root "examples/hello.h0") --strict 2>&1
+if ($LASTEXITCODE -ne 0 -or "$audHello" -notmatch "SANDBOX-SAFE") { throw "audit hello.h0 failed: $audHello" }
+$audFfi = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit (Join-Path $root "examples/ffi-cabi.h0") --strict 2>&1
+if ($LASTEXITCODE -ne 3 -or "$audFfi" -notmatch "DYNAMIC_FFI") { throw "audit ffi-cabi.h0 failed: $audFfi" }
+$bidiFile = Join-Path $Output "bidi.h0"
+[IO.File]::WriteAllText($bidiFile, ("# test`n" + [char]0x202E + "0 0`n"), [Text.UTF8Encoding]::new($false))
+$audBidi = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit $bidiFile --strict 2>&1
+if ($LASTEXITCODE -ne 3 -or "$audBidi" -notmatch "TROJAN_BIDI") { throw "audit Trojan Bidi failed: $audBidi" }
+$travFile = Join-Path $Output "trav.h0"
+[IO.File]::WriteAllText($travFile, "# Append std/a{../../README.md}.h0`n0 0`n", [Text.UTF8Encoding]::new($false))
+$null = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 check $travFile --sandbox 2>&1
+if ($LASTEXITCODE -ne 0) { throw "CWE-22 traversal comment was not safely ignored" }
+$mdBundle = Join-Path $Output "md.bundle.h0"
+$mdParts = @([IO.File]::ReadAllText((Join-Path $root "examples/markdown.h0"), [Text.Encoding]::UTF8))
+foreach ($m in $bundles["markdown.h0"]) { $mdParts += [IO.File]::ReadAllText((Join-Path $root $m), [Text.Encoding]::UTF8) }
+[IO.File]::WriteAllText($mdBundle, ($mdParts -join "`n"), [Text.UTF8Encoding]::new($false))
+$mdExe = Join-Path $Output "markdown.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $mdBundle -RedirectStandardOutput $mdExe -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "markdown.h0 compile failed" }
+$deepMd = Join-Path $Output "deep.md"
+$deepOut = Join-Path $Output "deep.html"
+[IO.File]::WriteAllText($deepMd, (('> ' * 2500) + "ok`n"), [Text.UTF8Encoding]::new($false))
+$p = Start-Process -FilePath $mdExe -RedirectStandardInput $deepMd -RedirectStandardOutput $deepOut -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "markdown deep-quote regression (exit=$($p.ExitCode))" }
+Write-Host "  [PASS] PE64 ASLR/DEP/NO_SEH, CLI sandbox/audit/Bidi/CWE-22, and Markdown depth cap verified"
+
 Write-Host "`nALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

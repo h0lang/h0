@@ -1,8 +1,8 @@
 # Ergonomic Windows x64 C ABI FFI built on native PE imports (requires >+f).
 # Supports plain UTF-8/ASCII DLL names/paths, C symbols, 0..6 int/ptr args, and IEEE-754 f64 calls.
 
-1-ffi_open'a ?O!Za>Za255.0 bM514 @Za( \Q2b*c2Bac ) :w0	Vb0+*Za2	2
-2-ffi_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( XcdBbd ) XcZb0 :w1	aVc0+Zb1
+1-ffi_open'a ?O!Za>Za255.0 bM514 @Za( ?!Bac.0 \Q2b*c2Bac ) :w0	Vb0+*Za2	2
+2-ffi_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( ?!Bbd.0 XcdBbd ) XcZb0 :w1	aVc0+Zb1
 1-ffi_close :w2	a
 1-ffi_ptr"a :w4	a
 2-ffi_cstr'a"b ?GZaZb.0 @Za( XbcBac ) XbZa0 :w4	b

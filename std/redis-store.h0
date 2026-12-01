@@ -1,14 +1,17 @@
-# Database header: expiry head, next sweep, current wall time, argument tape.
-# Hash buckets follow at 64. Entries hold next, size, hash, key/value lengths,
-# deadline, hash backlink, and two expiry links before the key/value bytes.
-1-redis_hash'a b14695981039346656037 c0 WG-Zac8( b*^b\B8ac1099511628211 +c8 ) W<cZa( b*^bBac1099511628211 +c1 ) ^bTb32
+# Database header (80 bytes): expiry head (0), next sweep (8), wall time (16),
+# argument tape (24), event/clock ctx (32), per-process hash seed (40),
+# live key count (48), max keys cap (56), used bytes (64), max bytes (72).
+# Followed by 4,096 hash buckets (32,768 B). Total DB table = 32,848 B.
+# Entries hold next, size, hash, key/value lengths, deadline, hash backlink,
+# and two expiry links before the key/value bytes.
+2-redis_hash'a c\!b80 d^\B8c40	14695981039346656037 e0 WG-Zae8( d*^d\B8ae1099511628211 +e8 ) W<eZa( d*^dBae1099511628211 +e1 ) d*^dTd30	13787848793156543929 d*^dTd27	10723151780598845931 ^dTd31
 
-2-redis_find'a c:redis_hash	a d++b64S&c255	3 e\!d8 f\B8e0 Wf( g\!f72 h\B8g24 ?AE\B8g16cEhZa( i\!+f72h j:pb	ia ?j( k\B8g40 l\!b24 ?AkLk\B8l16( Y:redis_remove	bf .0 ) .f ) ) f\B8g0 ) 0
+2-redis_find'a c:redis_hash	ab d++b80S&c4095	3 e\!d8 f\B8e0 Wf( g\!f72 h\B8g24 ?AE\B8g16cEhZa( i\!+f72h j:pb	ia ?j( k\B8g40 l\!b24 ?AkLk\B8l16( Y:redis_remove	bf .0 ) .f ) ) f\B8g0 ) 0
 
 3-redis_deadline d\!b72 e\B8d40 ?Eec.0 f\!a24 ?e( g\B8d56 h\B8d64 ?g( i\!g72 \Q8i64h ) ?!g \Q8f0h ?h( i\!h72 \Q8i56g ) ) \Q8d40c ?c( g\B8f0 \Q8d56	0 \Q8d64g ?g( h\!g72 \Q8h56b ) \Q8f0b ) 0
 
-2-redis_remove c\!b72 Y:redis_deadline	ab0 d\B8c0 e\B8c48 f\!e8 \Q8f0d ?d( g\!d72 \Q8g48e ) :m1	b\B8c8
+2-redis_remove c\!b72 Y:redis_deadline	ab0 d\B8c0 e\B8c48 f\!e8 \Q8f0d ?d( g\!d72 \Q8g48e ) g\!a80 h\B8g48 ?h \Q8g48-h1 i\B8c8 j\B8g64 \Q8g64\i>ji-ji0 :m1	bi
 
-5-redis_store'ab ?d( f\!d72 g\B8f24 h-\B8f8+72g ?LZbh( i\!+d+72gZb Y:b2	bi \Q8f32Zb .:redis_deadline	cde ) ) f:redis_hash	a g++72Za\i<Zb32	32Zb h:m0	g ?!h.1 i\!hg \Q8i8g \Q8i16f \Q8i24Za \Q8i32Zb j\!+h72Za Y:b2	aj k\!+h+72ZaZb Y:b2	bk ?d Y:redis_remove	cd l++c64S&f255	3 m\!l8 n\B8m0 \Q8i0n \Q8i48l \Q8m0h ?n( o\!n72 \Q8o48h ) :redis_deadline	che
+5-redis_store'ab ?d( f\!d72 g\B8f24 h-\B8f8+72g ?LZbh( i\!+d+72gZb Y:b2	bi \Q8f32Zb .:redis_deadline	cde ) ) f\!c80 ?!d( g\B8f48 h\B8f56 ?!h h65536 ?Ggh.2 ) g++72Za\i<Zb32	32Zb h\B8f64 ?d( i\!d72 j\B8i8 h\i>hj-hj0 ) i\B8f72 ?!i i67108864 ?O>gi>h-ig.2 j:redis_hash	ac k:m0	g ?!k.1 l\!kg \Q8l8g \Q8l16j \Q8l24Za \Q8l32Zb m\!+k72Za Y:b2	am n\!+k+72ZaZb Y:b2	bn ?d Y:redis_remove	cd o++c80S&j4095	3 p\!o8 q\B8p0 \Q8l0q \Q8l48o \Q8p0k ?q( r\!q72 \Q8r48k ) \Q8f48+\B8f48	1 \Q8f64+\B8f64g :redis_deadline	cke
 
 2-redis_tick c\!a24 \Q8c16b d\B8c0 ?O!d<b\B8c8.0 \Q8c8+b25 Wd( e\!d72 f\B8e64 ?L\B8e40b Y:redis_remove	ad df ) 0
