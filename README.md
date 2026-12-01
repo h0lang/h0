@@ -94,6 +94,14 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
 
 ## Toolchain and Documentation
 
+- **Benchmarked Standalone Ecosystem Repositories (Pure H0)**:
+  | Repository | Binary (Linux ELF) | Headline Measured Result (Debian x86-64) |
+  | --- | ---: | --- |
+  | [h0lang/h0-jq](https://github.com/h0lang/h0-jq) | **43.8 KB** | Zero-DOM 64-bit SWAR JSON engine — **up to 6.3× faster than `jq 1.7.1`** (`0.90 ms` cold start, `51.8×` smaller) |
+  | [h0lang/h0-redis](https://github.com/h0lang/h0-redis) | **37.6 KB** | RESP2 in-memory KV server — **`399,264 GET req/s`**, **`25.4 µs` p50**, **`88 KB` live RAM** |
+  | [h0lang/h0-mcp](https://github.com/h0lang/h0-mcp) | **45.7 KB** | Native JSON-RPC 2.0 MCP server — **`1.58 ms`** cold start (**35× faster than Node**), **`36,283 req/s`** |
+  | [h0lang/h0-grep](https://github.com/h0lang/h0-grep) | **18.8 KB** | 12-line literal search CLI — **`313.8 MiB/s`**, **`0.86 ms`** cold start (`10.5×` smaller than GNU `grep`) |
+  | [h0lang/h0-md](https://github.com/h0lang/h0-md) | **138.2 KB** | Full CommonMark → HTML (12 modules, HTML5 entities & Unicode) — **`0.99 ms`** start, **`8.7 MB` RSS** |
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt) · [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1) · [bootstrap/rebuild.sh](bootstrap/rebuild.sh) · [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md) · [CORE.md](CORE.md) · [AGENTS.md](AGENTS.md) · [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
 - **Libraries & Examples**: [Standard library](std/) (131 modules) · [Examples](examples/) (106 programs)

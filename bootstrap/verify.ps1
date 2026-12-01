@@ -224,6 +224,39 @@ if ($mcpLines[2] -notmatch "ed6acec445a90ea20ab22cba018e3b88a56d437ff574f0158ac1
 $mcpKb = [Math]::Round((Get-Item $mcpExe).Length / 1024.0, 1)
 Write-Host "  [PASS] examples/mcp-server.h0 -> $mcpKb KB native MCP JSON-RPC 2.0 server (4/4 responses verified)"
 
+# 3m. redis-subset.h0 (Live Windows TCP RESP2 regression check)
+$rdSrc = Join-Path $Output "redis.bundle.h0"
+$rdParts = @(
+    [IO.File]::ReadAllText((Join-Path $root "examples/redis-subset.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/resp2.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/redis-store.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/redis-commands.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/redis-loop.h0"), [Text.Encoding]::UTF8)
+)
+[IO.File]::WriteAllText($rdSrc, ($rdParts -join "`n"), [Text.UTF8Encoding]::new($false))
+$rdExe = Join-Path $Output "redis-subset.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $rdSrc -RedirectStandardOutput $rdExe -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "redis-subset.h0 compile failed ($($p.ExitCode))" }
+$psi = [Diagnostics.ProcessStartInfo]::new($rdExe)
+$psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.CreateNoWindow = $true
+$rp = [Diagnostics.Process]::Start($psi)
+try {
+    $portStr = $rp.StandardOutput.ReadLine()
+    if (-not $portStr -or $portStr -notmatch '^\d+$') { throw "redis-subset.exe did not emit TCP port: '$portStr'" }
+    $cli = [Net.Sockets.TcpClient]::new("127.0.0.1", [int]$portStr)
+    try {
+        $ns = $cli.GetStream(); $ns.ReadTimeout = 3000
+        $ping = [Text.Encoding]::ASCII.GetBytes("*1`r`n`$4`r`nPING`r`n")
+        $ns.Write($ping, 0, $ping.Length)
+        $rbuf = New-Object byte[] 64
+        $rn = $ns.Read($rbuf, 0, 64)
+        $resp = [Text.Encoding]::ASCII.GetString($rbuf, 0, $rn)
+        if ($resp -ne "+PONG`r`n") { throw "redis-subset.exe PING unexpected: $resp" }
+    } finally { $cli.Close() }
+} finally { if (-not $rp.HasExited) { $rp.Kill() } }
+Write-Host "  [PASS] examples/redis-subset.h0 -> live Windows TCP RESP2 +PONG verified"
+
 Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60 + Diagnostic Hints) ==="
 $idxOut = Join-Path $Output "idx.out"
 $p = Start-Process -FilePath $compiler -ArgumentList 23 -WorkingDirectory $root -WindowStyle Hidden `
