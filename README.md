@@ -6,24 +6,62 @@
 [![Website](https://img.shields.io/badge/website-h0lang.com-ff4e7f)](https://h0lang.com)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-H0 replaces human-oriented syntax boilerplate with positional registers, flat 1-line-per-section Tape, and **11,172 precomposed Unicode Hangul syllable patterns** (`U+AC00–U+D7A3`, `19 × 21 × 28`, 3 bytes / ~1 token per glyph). Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
+H0 replaces human-oriented syntax boilerplate with positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`, 3 bytes / ~1 token per glyph) as a dense single-token instruction and macro encoding space. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
 
 ## Why Choose H0 Today? (Measured Proof)
 
-| Metric | **H0 (Native)** | Python 3 | Rust (`-O3`) | Go | C++ (`-O3`) |
+Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernels (6 warmups, 9 samples; `Clang 20.1.2 -O3 -march=native`, `rustc 1.100 -O3 -C target-cpu=native`, `Go 1.27`, `Java 21`, `Node.js 24`, `Python 3.10`):
+
+| Metric | **H0 (Native)** | Python 3 | Rust (`-O3`) | Go | C++17 (`-O3`) |
 | --- | --- | --- | --- | --- | --- |
-| **Code tokens (`o200k_base`)** *(same kernel)* | **23** *(1.0×)* | 34 *(1.5×)* | 75 *(3.3×)* | 120 *(5.2×)* | 135 *(5.9×)* |
-| **Steady-state runtime (`sum_4096` median)** | **416 ns** | 15,395 ns *(37× slower)* | 574 ns | 944 ns | 578 ns |
-| **Native MCP Server footprint** *(4 tools, JSON-RPC 2.0)* | **45.7 KB static ELF** | ~100+ MB runtime/venv | ~2–5 MB binary | ~6–12 MB binary | External compiler/libs |
-| **MCP cold-start + 9 requests** *(Linux median)* | **1.23 ms** | 30.97 ms *(bare import only)* | Fast | Fast | Fast |
+| **Code tokens (`o200k_base`)** *(`sum` + `sad`)* | **23** *(1.0×)* | 34 *(1.5×)* | 75 *(3.3×)* | 120 *(5.2×)* | 135 *(5.9×)* |
+| **Steady-state `sum_4096` (4 KiB)** | **416 ns** | 15,395 ns *(37× slower)* | 574 ns | 944 ns | 578 ns |
+| **Steady-state `sad_1048576` (1 MiB)** | **34.2 µs** | 54,936 µs *(1,608×)* | 106.3 µs *(3.1×)* | 585.2 µs *(17.1×)* | 105.3 µs *(3.1×)* |
+| **Native MCP Server binary** *(4 tools, JSON-RPC 2.0)* | **45.7 KB static ELF** | ~50+ MB runtime | ~2–5 MB binary | ~6–12 MB binary | External compiler/libs |
+| **MCP cold-start + 9 requests** *(Linux `vfork` median)* | **0.51 ms · 564 KB RSS** | 90.61 ms *(178× · 10.7 MB)* | Fast | Fast | Fast |
 | **External toolchain dependencies** | **0** | Python + venv/pip | rustc + LLVM + linker | Go toolchain | clang/gcc + libc dev |
+
+<details>
+<summary><strong>Audit the exact 23-token H0 kernel vs C++17 (135 tokens) &amp; Rust (75 tokens)</strong></summary>
+
+```h0
+# H0 (23 o200k_base tokens — compiles to native x64 SSE2 PSADBW)
+1sum'a Q'a
+
+2sad'ab Q는다>리Bbc-리Bbc-Bbc리
+```
+
+```rust
+// Rust (75 o200k_base tokens — rustc 1.100 -C opt-level=3 -C target-cpu=native)
+fn sum(a: &[u8]) -> u64 { a.iter().map(|&x| u64::from(x)).sum() }
+fn sad(a: &[u8], b: &[u8]) -> u64 {
+    a.iter().zip(b).map(|(&x, &y)| u64::from(x.abs_diff(y))).sum()
+}
+```
+
+```cpp
+// C++17 (135 o200k_base tokens — Clang 20.1.2 -O3 -march=native)
+uint64_t sum(const uint8_t* a, uint64_t n) {
+    uint64_t total = 0;
+    for (uint64_t i = 0; i < n; ++i) total += a[i];
+    return total;
+}
+uint64_t sad(const uint8_t* a, uint64_t n, const uint8_t* b, uint64_t m) {
+    uint64_t total = 0;
+    for (uint64_t i = 0; i < std::min(n, m); ++i)
+        total += std::abs(int(a[i]) - int(b[i]));
+    return total;
+}
+```
+
+</details>
 
 ### 3 Real Workloads Where H0 Wins Today
 
 1. **Zero-Dependency Native MCP Servers & Agent Micro-Tools**
-   Instead of shipping 150 MB Node.js/Python runtimes just to expose a few local tools to Claude Desktop, Cursor, Codex, or Antigravity, compile `examples/mcp-server.h0` into a single **45.7 KB static ELF / 47.0 KB PE** binary with **1.23 ms** end-to-end startup.
+   Instead of shipping 100–150 MB Node.js/Python runtimes just to expose a few local tools to Claude Desktop, Cursor, Codex, or Antigravity, compile `examples/mcp-server.h0` into a single **45.7 KB static ELF / 47.0 KB PE** binary with **0.51 ms** cold-start session latency and **564 KB** peak RSS.
 2. **Parallel Multi-Agent Swarm Editing Without Merge Hell**
    Every H0 function is a self-contained physical line (`1 line = 1 section`). Agents hash every section with **Merkle-Tape** (no AST parser) and submit optimistic-concurrency patches via **Proof-Patch OCC** — stale multi-agent conflicts are cryptographically rejected atomically (`exit 3`).
 3. **Verifiable, Self-Auditable AI-Generated Binaries**
@@ -31,7 +69,7 @@ H0 replaces human-oriented syntax boilerplate with positional registers, flat 1-
 
 ---
 
-## 30-Second Showcase: Native MCP Server (`45.7 KB`, `0 Deps`, `1.23 ms`)
+## 30-Second Showcase: Native MCP Server (`45.7 KB`, `0 Deps`, `0.51 ms`, `564 KB RSS`)
 
 Build a standalone JSON-RPC 2.0 MCP server (`h0_sha256`, `h0_base64`, `h0_merkle_root`, `h0_cabi_layout`) with zero external dependencies:
 
@@ -83,7 +121,7 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
 
 ## H0-Native Architectures & Capabilities (100% Pure H0)
 
-- **Zero-Dependency Native MCP Server** ([std/mcp.h0](std/mcp.h0) · [examples/mcp-server.h0](examples/mcp-server.h0)): RFC-8259 JSON-RPC 2.0 over stdio (`initialize`, `ping`, `tools/list`, `tools/call`) compiling to a 45.7 KB Linux ELF / 47.0 KB Windows PE binary with 1.23 ms cold-start session latency.
+- **Zero-Dependency Native MCP Server** ([std/mcp.h0](std/mcp.h0) · [examples/mcp-server.h0](examples/mcp-server.h0)): RFC-8259 JSON-RPC 2.0 over stdio (`initialize`, `ping`, `tools/list`, `tools/call`) compiling to a 45.7 KB Linux ELF / 47.0 KB Windows PE binary with 0.51 ms cold-start session latency and 564 KB peak RSS.
 - **Section-CAS / Merkle-Tape** ([std/merkle-tape.h0](std/merkle-tape.h0) · [examples/merkle-tape.h0](examples/merkle-tape.h0)): Content-addressed SHA-256 Merkle graph over every H0 section (`root` + per-section hash & byte span) with zero AST parser.
 - **Self-Carrying Executable Binaries** ([std/self-carrier.h0](std/self-carrier.h0) · [examples/self-carrier.h0](examples/self-carrier.h0)): Native 27 KB PE/ELF binaries embedding their own ~125-byte H0 source for live `--h0-hash` self-attestation and `--h0-source` recompilation.
 - **Proof-Carrying Atomic Section Patcher** ([std/proof-patch.h0](std/proof-patch.h0) · [examples/proof-patch.h0](examples/proof-patch.h0)): OCC patch engine verifying cryptographic pre-root + target section SHA-256 before splicing edits, rejecting stale conflicts atomically (`exit 3`).
@@ -94,14 +132,14 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
 
 ## Toolchain and Documentation
 
-- **Benchmarked Standalone Ecosystem Repositories (Pure H0)**:
-  | Repository | Binary (Linux ELF) | Headline Measured Result (Debian x86-64) |
+- **Benchmarked Standalone Ecosystem Repositories (Pure H0 · Prebuilt `v0.1.0` Releases)**:
+  | Repository | Binary (Linux ELF) | Verified Benchmark & True `vfork` RSS (Debian Linux x86-64) |
   | --- | ---: | --- |
-  | [h0lang/h0-jq](https://github.com/h0lang/h0-jq) | **43.8 KB** | Zero-DOM 64-bit SWAR JSON engine — **up to 6.3× faster than `jq 1.7.1`** (`0.90 ms` cold start, `51.8×` smaller) |
-  | [h0lang/h0-redis](https://github.com/h0lang/h0-redis) | **37.6 KB** | RESP2 in-memory KV server — **`399,264 GET req/s`**, **`25.4 µs` p50**, **`88 KB` live RAM** |
-  | [h0lang/h0-mcp](https://github.com/h0lang/h0-mcp) | **45.7 KB** | Native JSON-RPC 2.0 MCP server — **`1.58 ms`** cold start (**35× faster than Node**), **`36,283 req/s`** |
-  | [h0lang/h0-grep](https://github.com/h0lang/h0-grep) | **18.8 KB** | 12-line literal search CLI — **`313.8 MiB/s`**, **`0.86 ms`** cold start (`10.5×` smaller than GNU `grep`) |
-  | [h0lang/h0-md](https://github.com/h0lang/h0-md) | **138.2 KB** | Full CommonMark → HTML (12 modules, HTML5 entities & Unicode) — **`0.99 ms`** start, **`8.7 MB` RSS** |
+  | [h0lang/h0-jq](https://github.com/h0lang/h0-jq) | **43.8 KB** | Zero-DOM 64-bit SWAR JSON engine — **up to 6.0× faster than `jq 1.7.1`** (`78.7 ms` validate, `0.23 ms` cold start, `6.89 MB` peak RSS on 6.81 MiB JSON vs `42.4 MB` in `jq`) |
+  | [h0lang/h0-redis](https://github.com/h0lang/h0-redis) | **41.3 KB** | RESP2 KV server (`PING/SET/GET/DEL/INCR/EXPIRE/TTL`, `[PORT]`) — **71× smaller than `redis-server 7.4.2`**, matches Redis at `223.8k GET/s` (P=16) & `21.5 µs` p50 with `4–88 KB` idle RAM |
+  | [h0lang/h0-mcp](https://github.com/h0lang/h0-mcp) | **45.7 KB** | Native JSON-RPC 2.0 MCP server — **`0.51 ms`** cold-start session (**443× faster than Node.js**), **`564 KB`** peak RSS (**82.9× less RAM than Node.js**) |
+  | [h0lang/h0-grep](https://github.com/h0lang/h0-grep) | **18.8 KB** | 12-line literal fixed-string CLI (`-Fn`) — **`0.30 ms`** cold start (**3.8× faster than GNU `grep`**), **`564 KB`** peak RSS (`10.5×` smaller than GNU `grep`, `270×` less RAM than Node.js) |
+  | [h0lang/h0-md](https://github.com/h0lang/h0-md) | **141.2 KB** | CommonMark → HTML (`[FILE]`/stdin) — **609/652 (93.4%)** official CommonMark 0.31.2 spec, **`0.32 ms`** start (**2× faster than C `cmark`**), **`2.48 MB`** RSS on 2.2 MiB (**14× less RAM than `cmark`**) |
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt) · [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1) · [bootstrap/rebuild.sh](bootstrap/rebuild.sh) · [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md) · [CORE.md](CORE.md) · [AGENTS.md](AGENTS.md) · [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
 - **Libraries & Examples**: [Standard library](std/) (131 modules) · [Examples](examples/) (106 programs)
