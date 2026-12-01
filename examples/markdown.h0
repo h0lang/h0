@@ -3,4 +3,4 @@
 # std/markdown-entities.h0 std/markdown-entities-data.h0 std/markdown-references.h0,
 # std/markdown-unicode.h0 and std/markdown-unicode-data.h0 before building.
 0 aM65560 b:m0	65536 ?!b.2 :md_read	ba65536	0
-4-md_read"b e\!+ad-cd f:rd	e ?OEf수>f-cd( Y:m1	ac .2 ) ?<f-cd( g\!a+df h:md_document	gb Y:m1	ac .h ) ?>c9223372036854775807( Y:m1	ac .2 ) gSc1 h:m0	g ?!h( Y:m1	ac .2 ) i\!ac j\!hg Y:b2	ij Y:m1	ac :md_read	hbgc
+4-md_read"b e\!+ad-cd f:rd	e ?OEf수>f-cd( Y:m1	ac .2 ) ?<f-cd( g\!a+df h:md_document	gb Y:m1	ac .h ) ?Gc67108864( Y:m1	ac .2 ) gSc1 h:m0	g ?!h( Y:m1	ac .2 ) i\!ac j\!hg Y:b2	ij Y:m1	ac :md_read	hbgc

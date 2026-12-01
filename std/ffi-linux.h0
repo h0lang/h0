@@ -3,8 +3,8 @@
 
 3+_h0_host_dl0'c
 
-1-dl_open'a ?O!Za>Za255.0 bM256 @Za( XbcBac ) XbZa0 :_h0_host_dl0	0	0Vb0+Za1
-2-dl_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( XcdBbd ) XcZb0 :_h0_host_dl0	1aVc0+Zb1
+1-dl_open'a ?O!Za>Za255.0 bM256 @Za( ?!Bac.0 XbcBac ) XbZa0 :_h0_host_dl0	0	0Vb0+Za1
+2-dl_sym'b ?OO!a!Zb>Zb255.0 cM256 @Zb( ?!Bbd.0 XcdBbd ) XcZb0 :_h0_host_dl0	1aVc0+Zb1
 1-dl_close ?!a.0 :_h0_host_dl0	2a\b""
 1-dl_ptr"a :_h0_host_dl0	4	0a
 2-dl_cstr'a"b ?GZaZb.0 @Za( XbcBac ) XbZa0 :_h0_host_dl0	4	0b

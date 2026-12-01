@@ -1,7 +1,7 @@
 >+1235gkl
 # Append std/resp2.h0, std/redis-store.h0, std/redis-commands.h0 and
 # std/redis-loop.h0. The process prints its loopback port on stdout.
-0 a:잭	0	0 ?Ea수.1 b:n3	a1 ?b( Y:찍	a .1 ) b:젠	a ?O!b>b65535( Y:찍	a .1 ) c:m0	2112 d:m0	16392 ?O!c!d( Y:찍	a .1 ) e\!c64 \Q8e24d Y:ou	b Y:wr	\b"\n" Y:fl :redis_run	ca
+0 a:잭	0	0 ?Ea수.1 b:n3	a1 ?b( Y:찍	a .1 ) b:젠	a ?O!b>b65535( Y:찍	a .1 ) c:m0	32848 d:m0	16392 ?O!c!d( Y:찍	a .1 ) e\!c80 \Q8e24d \Q8e56	65536 \Q8e72	67108864 Y:ou	b Y:wr	\b"\n" Y:fl :redis_run	ca
 
 # Keep the event context and clock context live for the full event loop.
-2-redis_run c:m0	56 ?!c.1 d\!c56 e0 Kd40	4 e:tcp_event_open	f ?e( Y:m1	c56 .1 ) e:t_epoch_open	g ?e( Y:tcp_event_close	f Y:m1	c56 .1 ) f\!a40 \Q8f32c e:redis_loop	ab Y:tcp_event_close	Vd0	40 Y:t_epoch_close	\vd40 Y:m1	c56 e
+2-redis_run c:m0	56 ?!c.1 d\!c56 e0 Kd40	4 e:tcp_event_open	f ?e( Y:m1	c56 .1 ) e:t_epoch_open	g ?e( Y:tcp_event_close	f Y:m1	c56 .1 ) f\!a80 \Q8f32c g:redis_epoch	c ?Eg수 g0 h*^a^c*g11400714819323198485	13787848793156543929 \Q8f40^hTh31 e:redis_loop	ab Y:tcp_event_close	Vd0	40 Y:t_epoch_close	\vd40 Y:m1	c56 e

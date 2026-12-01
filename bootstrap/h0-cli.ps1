@@ -16,11 +16,12 @@ function Show-Help {
 H0 Native Self-Hosted CLI (zero external dependencies)
 
 Usage:
-  h0 build <file.h0> [-o <out>] [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
-  h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
+  h0 build <file.h0> [-o <out>] [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with <mod.h0>...]
+  h0 run <file.h0> [--sandbox] [--with <mod.h0>...] [-- <args...>]
+  h0 audit <file.h0> [--strict] [--with <mod.h0>...]
   h0 test [file.h0|dir] [--with <mod.h0>...]
   h0 mcp [--build [-o <out>]]
-  h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
+  h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with <mod.h0>...]
   h0 repair <file.h0> [--target win|linux|rv64] [--patch]
   h0 coach <file.h0> [--target win|linux|rv64] [--with <mod.h0>...]
   h0 corpus [dir] [-o <out.jsonl>]
@@ -36,6 +37,15 @@ Usage:
 "@ | Write-Host
 }
 
+function Test-SafeStdModule($ModRel) {
+    if ($ModRel -match '\.\.' -or $ModRel -match '\\' -or $ModRel -notmatch '^std/[A-Za-z0-9._-]+\.h0$') {
+        return $false
+    }
+    $stdRoot = [IO.Path]::GetFullPath((Join-Path $root "std")) + [IO.Path]::DirectorySeparatorChar
+    $full = [IO.Path]::GetFullPath((Join-Path $root $ModRel))
+    return $full.StartsWith($stdRoot, [StringComparison]::OrdinalIgnoreCase)
+}
+
 function Get-DeclaredModules($SrcPath) {
     $mods = [Collections.Generic.List[string]]::new()
     $head = [Collections.Generic.List[string]]::new()
@@ -47,16 +57,19 @@ function Get-DeclaredModules($SrcPath) {
     } finally { $sr.Dispose() }
     $headerText = ($head | Where-Object { $_ -match '^\s*#' }) -join " "
     if ($headerText) {
-        foreach ($m in [regex]::Matches($headerText, 'std/[A-Za-z0-9._-]+\{([^}]+)\}\.h0')) {
+        foreach ($m in [regex]::Matches($headerText, 'std/[A-Za-z0-9._-]+\{([A-Za-z0-9_, -]+)\}\.h0')) {
             $prefix = $m.Value.Substring(0, $m.Value.IndexOf('{'))
             foreach ($part in ($m.Groups[1].Value -split ',')) {
-                $p = "$prefix$($part.Trim()).h0"
-                if (-not $mods.Contains($p)) { $mods.Add($p) }
+                $t = $part.Trim()
+                if ($t -match '^[A-Za-z0-9_-]+$') {
+                    $p = "$prefix$t.h0"
+                    if ((Test-SafeStdModule $p) -and -not $mods.Contains($p)) { $mods.Add($p) }
+                }
             }
         }
         foreach ($m in [regex]::Matches($headerText, 'std/[A-Za-z0-9._-]+\.h0')) {
             $p = $m.Value
-            if (-not $mods.Contains($p)) { $mods.Add($p) }
+            if ((Test-SafeStdModule $p) -and -not $mods.Contains($p)) { $mods.Add($p) }
         }
     }
     if ([IO.Path]::GetFileName($SrcPath) -eq "number.h0" -and $mods.Count -eq 0) {
@@ -67,12 +80,23 @@ function Get-DeclaredModules($SrcPath) {
 
 function Prepare-Source($SrcPath, [string[]]$ExtraMods = @()) {
     $auto = Get-DeclaredModules $SrcPath
-    $all = [Collections.Generic.List[string]]::new()
-    foreach ($m in $auto) { if (-not $all.Contains($m)) { $all.Add($m) } }
-    foreach ($m in $ExtraMods) { if ($m -and -not $all.Contains($m)) { $all.Add($m) } }
-    if ($all.Count -eq 0) { return @{ Path = $SrcPath; Temp = $null } }
+    if ($auto.Count -eq 0 -and ($ExtraMods | Where-Object { $_ }).Count -eq 0) {
+        return @{ Path = $SrcPath; Temp = $null }
+    }
     $parts = @([IO.File]::ReadAllText($SrcPath, [Text.Encoding]::UTF8))
-    foreach ($m in $all) {
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    foreach ($m in $auto) {
+        if (-not (Test-SafeStdModule $m)) { throw "security error: rejected unsafe auto-declared module path: $m" }
+        if (-not $seen.Add($m)) { continue }
+        $mp = [IO.Path]::GetFullPath((Join-Path $root $m))
+        $item = Get-Item -LiteralPath $mp -ErrorAction Stop
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "security error: symlinked std module rejected: $m"
+        }
+        $parts += [IO.File]::ReadAllText($mp, [Text.Encoding]::UTF8)
+    }
+    foreach ($m in $ExtraMods) {
+        if (-not $m -or -not $seen.Add($m)) { continue }
         $mp = if ([IO.Path]::IsPathRooted($m)) { $m } else { Join-Path $root $m }
         if (-not (Test-Path $mp)) { throw "Module not found: $m" }
         $parts += [IO.File]::ReadAllText($mp, [Text.Encoding]::UTF8)
@@ -80,6 +104,89 @@ function Prepare-Source($SrcPath, [string[]]$ExtraMods = @()) {
     $tmp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-src-" + [Guid]::NewGuid().ToString("N") + ".h0")
     [IO.File]::WriteAllText($tmp, ($parts -join "`n"), [Text.UTF8Encoding]::new($false))
     return @{ Path = $tmp; Temp = $tmp }
+}
+
+function Invoke-Audit($Compiler, $SrcPath, [bool]$Strict = $false, [bool]$Quiet = $false) {
+    $rawSrc = [IO.File]::ReadAllText($SrcPath, [Text.Encoding]::UTF8)
+    $cap = @{}; $info = @{}
+    if ($rawSrc -match '[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C\x00]') {
+        $cap["TROJAN_BIDI"] = 1
+    }
+    $expFile = [IO.Path]::GetTempFileName()
+    try {
+        $rc = Invoke-Mode $Compiler 3 $SrcPath $expFile
+        $text = if ($rc -eq 0 -and (Get-Item $expFile).Length -gt 0) {
+            [IO.File]::ReadAllText($expFile, [Text.Encoding]::UTF8)
+        } else {
+            $rawSrc
+        }
+    } finally { Remove-Item -LiteralPath $expFile -Force -ErrorAction SilentlyContinue }
+
+    foreach ($rawLine in ($text -split "`r?`n")) {
+        if ($rawLine -match '^\s*#') { continue }
+        if ($rawLine -match '^\s*>\+([^\s#]+)') {
+            $hdr = $Matches[1]
+            if ($hdr -match '[0bckop]') { $cap["NETWORK"] = 1 }
+            if ($hdr -match '[4aw]') { $cap["FILESYSTEM"] = 1 }
+            if ($hdr -match 'f') { $cap["DYNAMIC_FFI"] = 1 }
+            if ($hdr -match 'g') { $cap["MANUAL_MMAP"] = 1 }
+            if ($hdr -match '[sxy]') { $cap["THREADS"] = 1 }
+            if ($hdr -match '[rt]') { $cap["BARE_METAL"] = 1 }
+            if ($hdr -match '[17]') { $info["STDIO"] = 1 }
+            if ($hdr -match '[nq]') { $info["ARGV"] = 1 }
+            if ($hdr -match 'l') { $info["CLOCK"] = 1 }
+            continue
+        }
+        if ($rawLine -match '^\s*>([0-9]+)') {
+            $hdr = $Matches[1]
+            if ($hdr -match '0') { $cap["NETWORK"] = 1 }
+            if ($hdr -match '4') { $cap["FILESYSTEM"] = 1 }
+            if ($hdr -match '1') { $info["STDIO"] = 1 }
+            continue
+        }
+        if ($rawLine -match '^\s*>\S') {
+            $cap["FILESYSTEM"] = 1
+            continue
+        }
+        # Strip string literals & inline comments before scanning tokens
+        $sb = [Text.StringBuilder]::new()
+        $inQ = $false; $esc = $false
+        for ($i = 0; $i -lt $rawLine.Length; $i++) {
+            $ch = $rawLine[$i]
+            if ($inQ) {
+                if ($esc) { $esc = $false }
+                elseif ($ch -eq '\') { $esc = $true }
+                elseif ($ch -eq '"') { $inQ = $false }
+            } else {
+                if ($ch -eq '"') { $inQ = $true; [void]$sb.Append('"') }
+                elseif ($ch -eq '#') { break }
+                else { [void]$sb.Append($ch) }
+            }
+        }
+        $code = $sb.ToString()
+        if ($code.Contains('\!')) { $cap["UNSAFE_RAW_PTR"] = 1 }
+        if ($code -match '_h0_host_dl0|_h0_host_win|\\@') { $cap["DYNAMIC_FFI"] = 1 }
+        if ($code -match '_h0_host_map|:m0\b|:m1\b') { $cap["MANUAL_MMAP"] = 1 }
+        if ($code -match '_h0_host_tcp_|_h0_host_nx|_h0_host_x11|_h0_host_unix') { $cap["NETWORK"] = 1 }
+        if ($code -match '_h0_host_file_|_h0_host_ls0|_h0_host_dir') { $cap["FILESYSTEM"] = 1 }
+        if ($code -match '_h0_host_pr0') { $cap["PROCESS"] = 1 }
+        if ($code -match '_h0_host_th0|_h0_host_mu0|_h0_host_mt0') { $cap["THREADS"] = 1 }
+        if ($code -match '_h0_host_std|_h0_host_get|_h0_host_put|_h0_host_flush') { $info["STDIO"] = 1 }
+        if ($code -match '_h0_host_ar0') { $info["ARGV"] = 1 }
+        if ($code -match '_h0_host_tm0|_h0_host_sl0') { $info["CLOCK"] = 1 }
+    }
+    $order = @("TROJAN_BIDI","UNSAFE_RAW_PTR","DYNAMIC_FFI","MANUAL_MMAP","NETWORK","FILESYSTEM","PROCESS","THREADS","BARE_METAL")
+    $elev = @($order | Where-Object { $cap.ContainsKey($_) })
+    $baseList = @(@("STDIO","ARGV","CLOCK") | Where-Object { $info.ContainsKey($_) })
+    $baseStr = if ($baseList.Count -gt 0) { $baseList -join "," } else { "PURE_COMPUTE" }
+    if (-not $Quiet) {
+        if ($elev.Count -eq 0) { Write-Host "POLICY: SANDBOX-SAFE ($baseStr)" }
+        else { Write-Host "POLICY: ELEVATED ($($elev -join ',')) [base=$baseStr]" }
+    } elseif ($Strict -and $elev.Count -gt 0) {
+        [Console]::Error.WriteLine("h0 sandbox: blocked elevated capabilities: $($elev -join ',')")
+    }
+    if ($Strict -and $elev.Count -gt 0) { return 3 }
+    return 0
 }
 
 function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null) {
@@ -116,13 +223,14 @@ switch ($Command) {
         exit $LASTEXITCODE
     }
     "build" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 build <file.h0> [-o out] [--target win|linux|rv64|win-gui|rv64-boot] [--with mod.h0...]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 build <file.h0> [-o out] [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $out = $null; $target = "win"; $withMods = @()
+        $out = $null; $target = "win"; $withMods = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -in @("-o", "--output")) { $out = $Rest[++$i] }
             elseif ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
             elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
         }
         $modeMap = @{ "win" = 0; "linux" = 1; "rv64" = 2; "win-gui" = 8; "rv64-boot" = 25 }
         if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
@@ -133,25 +241,34 @@ switch ($Command) {
         }
         $prep = Prepare-Source $src $withMods
         try {
+            if ($sandbox) {
+                $arc = Invoke-Audit $compiler $prep.Path $true $true
+                if ($arc -ne 0) { exit $arc }
+            }
             $code = Invoke-Mode $compiler $modeMap[$target] $prep.Path $out
             if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
             exit $code
         } finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "run" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 run <file.h0> [--with mod.h0...] [-- args...]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 run <file.h0> [--sandbox] [--with mod.h0...] [-- args...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $withMods = @(); $runArgs = @()
+        $withMods = @(); $runArgs = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--") {
                 if ($i + 1 -lt $Rest.Count) { $runArgs = $Rest[($i + 1)..($Rest.Count - 1)] }
                 break
             } elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
             else { $runArgs += $Rest[$i] }
         }
         $prep = Prepare-Source $src $withMods
         $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-run-" + [Guid]::NewGuid().ToString("N") + ".exe")
         try {
+            if ($sandbox) {
+                $arc = Invoke-Audit $compiler $prep.Path $true $true
+                if ($arc -ne 0) { exit $arc }
+            }
             $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
             if ($code -ne 0) { exit $code }
             & $tmpExe @runArgs
@@ -160,6 +277,18 @@ switch ($Command) {
             Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
             if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue }
         }
+    }
+    "audit" {
+        if ($Rest.Count -lt 1) { throw "usage: h0 audit <file.h0> [--strict] [--with mod.h0...]" }
+        $src = (Resolve-Path $Rest[0]).Path
+        $withMods = @(); $strict = $false
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            if ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--strict") { $strict = $true }
+        }
+        $prep = Prepare-Source $src $withMods
+        try { exit (Invoke-Audit $compiler $prep.Path $strict $false) }
+        finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "test" {
         $targetPath = if ($Rest.Count -ge 1 -and $Rest[0] -ne "--with") { $Rest[0] } else { Join-Path $root "examples\test-suite.h0" }
@@ -209,18 +338,24 @@ switch ($Command) {
         } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }
     "check" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--with mod.h0...]" }
+        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]" }
         $src = (Resolve-Path $Rest[0]).Path
-        $target = "win"; $withMods = @()
+        $target = "win"; $withMods = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
             elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
         }
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
         if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
         $prep = Prepare-Source $src $withMods
-        try { exit (Invoke-Mode $compiler $modeMap[$target] $prep.Path) }
-        finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
+        try {
+            if ($sandbox) {
+                $arc = Invoke-Audit $compiler $prep.Path $true $true
+                if ($arc -ne 0) { exit $arc }
+            }
+            exit (Invoke-Mode $compiler $modeMap[$target] $prep.Path)
+        } finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "repair" {
         if ($Rest.Count -lt 1) { throw "usage: h0 repair <file.h0> [--target win|linux|rv64] [--patch]" }

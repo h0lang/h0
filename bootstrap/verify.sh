@@ -194,5 +194,33 @@ set -e
 [ "$hrc" -eq 2 ] && printf '%s\n' "$hint_out" | grep -q '\[hint:' || { echo "diagnostic hint failed: $hint_out" >&2; exit 1; }
 echo "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
+# 4b. Binary hardening (Static PIE + Dynamic PIE/Full RELRO), CLI audit/sandbox, Trojan Bidi, CWE-22, and Markdown depth cap
+if command -v readelf >/dev/null 2>&1; then
+    readelf -h "$hello" | grep -q 'Type:[[:space:]]*DYN' || { echo "static ELF is not PIE (ET_DYN)" >&2; exit 1; }
+    readelf -l "$hello" | grep -q 'GNU_STACK' || { echo "static ELF missing PT_GNU_STACK" >&2; exit 1; }
+    readelf -h "$ffil" | grep -q 'Type:[[:space:]]*DYN' || { echo "dynamic ELF is not PIE (ET_DYN)" >&2; exit 1; }
+    readelf -l "$ffil" | grep -q 'GNU_RELRO' || { echo "dynamic ELF missing PT_GNU_RELRO" >&2; exit 1; }
+    readelf -d "$ffil" | grep -q 'BIND_NOW' || { echo "dynamic ELF missing BIND_NOW (Full RELRO)" >&2; exit 1; }
+fi
+"$ROOT/h0" audit "$ROOT/examples/hello.h0" --strict | grep -q 'SANDBOX-SAFE' || { echo "h0 audit hello.h0 failed" >&2; exit 1; }
+set +e
+aud_ffi=$("$ROOT/h0" audit "$ROOT/examples/ffi-linux.h0" --strict)
+frc=$?
+set -e
+[ "$frc" -eq 3 ] && printf '%s\n' "$aud_ffi" | grep -q 'DYNAMIC_FFI' || { echo "h0 audit ffi-linux.h0 failed (rc=$frc)" >&2; exit 1; }
+printf '# test\n\342\200\2560 0\n' > "$OUT/bidi.h0"
+set +e
+aud_bidi=$("$ROOT/h0" audit "$OUT/bidi.h0" --strict)
+brc=$?
+set -e
+[ "$brc" -eq 3 ] && printf '%s\n' "$aud_bidi" | grep -q 'TROJAN_BIDI' || { echo "h0 audit Trojan Bidi failed (rc=$brc)" >&2; exit 1; }
+printf '# Append std/a{../../README.md}.h0\n0 0\n' > "$OUT/trav.h0"
+"$ROOT/h0" check "$OUT/trav.h0" --sandbox >/dev/null || { echo "CWE-22 traversal comment not safely ignored" >&2; exit 1; }
+{ cat "$ROOT/examples/markdown.h0"; for m in $(bundle_mods markdown.h0); do printf '\n'; cat "$ROOT/$m"; done; } > "$OUT/md.bundle.h0"
+(cd "$ROOT" && "$COMPILER" 1) < "$OUT/md.bundle.h0" > "$OUT/markdown"
+chmod +x "$OUT/markdown"
+awk 'BEGIN{for(i=0;i<2500;i++)printf "> "; print "ok"}' | "$OUT/markdown" > "$OUT/deep.html"
+echo "  [PASS] ELF64 PIE/Full-RELRO, CLI sandbox/audit/Bidi/CWE-22, and Markdown depth cap verified"
+
 echo ""
 echo "ALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

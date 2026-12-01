@@ -14,11 +14,12 @@ usage() {
 H0 Native Self-Hosted CLI (zero external dependencies)
 
 Usage:
-  ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
-  ./h0 run <file.h0> [--with <mod.h0>...] [-- <args...>]
+  ./h0 build <file.h0> [-o <out>] [--target linux|win|rv64|win-gui|rv64-boot] [--sandbox] [--with <mod.h0>...]
+  ./h0 run <file.h0> [--sandbox] [--with <mod.h0>...] [-- <args...>]
+  ./h0 audit <file.h0> [--strict] [--with <mod.h0>...]
   ./h0 test [file.h0|dir] [--with <mod.h0>...]
   ./h0 mcp [--build [-o <out>]]
-  ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot] [--with <mod.h0>...]
+  ./h0 check <file.h0> [--target linux|win|rv64|win-gui|rv64-boot] [--sandbox] [--with <mod.h0>...]
   ./h0 repair <file.h0> [--target linux|win|rv64] [--patch]
   ./h0 coach <file.h0> [--target linux|win|rv64] [--with <mod.h0>...]
   ./h0 corpus [dir] [-o <out.jsonl>]
@@ -37,24 +38,26 @@ EOF
 declared_mods() {
     src=$1
     head -n 8 "$src" | grep '^[[:space:]]*#' | awk '
+    function emit(p) {
+        if (p ~ /\.\./ || p !~ /^std\/[A-Za-z0-9._-]+\.h0$/) return
+        if (!(p in seen)) { seen[p] = 1; print p }
+    }
     {
         line = $0
-        while (match(line, /std\/[A-Za-z0-9._-]+\{[^}]+\}\.h0/)) {
+        while (match(line, /std\/[A-Za-z0-9._-]+\{[A-Za-z0-9_, -]+\}\.h0/)) {
             tok = substr(line, RSTART, RLENGTH)
             b = index(tok, "{"); e = index(tok, "}")
             pref = substr(tok, 1, b - 1)
             n = split(substr(tok, b + 1, e - b - 1), parts, ",")
             for (i = 1; i <= n; i++) {
                 gsub(/^[ \t]+|[ \t]+$/, "", parts[i])
-                p = pref parts[i] ".h0"
-                if (!(p in seen)) { seen[p] = 1; print p }
+                if (parts[i] ~ /^[A-Za-z0-9_-]+$/) emit(pref parts[i] ".h0")
             }
             line = substr(line, RSTART + RLENGTH)
         }
         line = $0
         while (match(line, /std\/[A-Za-z0-9._-]+\.h0/)) {
-            p = substr(line, RSTART, RLENGTH)
-            if (!(p in seen)) { seen[p] = 1; print p }
+            emit(substr(line, RSTART, RLENGTH))
             line = substr(line, RSTART + RLENGTH)
         }
     }'
@@ -71,17 +74,38 @@ cleanup_prep() {
 prepare_source() {
     src=$1; extra=$2
     auto=$(declared_mods "$src" || true)
-    mods="$auto $extra"
     has_any=0
-    for m in $mods; do has_any=1; break; done
+    set -f
+    for m in $auto $extra; do has_any=1; break; done
     if [ "$has_any" -eq 0 ]; then
+        set +f
         PREP_PATH="$src"
         return 0
     fi
     PREP_TMP=$(mktemp)
     cat "$src" > "$PREP_TMP"
     seen=""
-    for m in $mods; do
+    for m in $auto; do
+        case "$m" in
+            *..*|*\\*) set +f; echo "security error: rejected unsafe auto-declared module path: $m" >&2; exit 3 ;;
+            std/*)
+                base=${m#std/}
+                case "$base" in
+                    */*) set +f; echo "security error: rejected nested auto-declared module path: $m" >&2; exit 3 ;;
+                esac
+                ;;
+            *) set +f; echo "security error: auto-declared module must reside under std/: $m" >&2; exit 3 ;;
+        esac
+        case " $seen " in *" $m "*) continue ;; esac
+        seen="$seen $m"
+        mp="$ROOT/$m"
+        if [ ! -f "$mp" ] || [ -L "$mp" ]; then
+            set +f; echo "security error: missing or symlinked std module: $m" >&2; exit 3
+        fi
+        printf '\n' >> "$PREP_TMP"
+        cat "$mp" >> "$PREP_TMP"
+    done
+    for m in $extra; do
         case " $seen " in *" $m "*) continue ;; esac
         seen="$seen $m"
         case "$m" in
@@ -91,7 +115,105 @@ prepare_source() {
         printf '\n' >> "$PREP_TMP"
         cat "$mp" >> "$PREP_TMP"
     done
+    set +f
     PREP_PATH="$PREP_TMP"
+}
+
+audit_source() {
+    src_path=$1; strict=$2; quiet=$3
+    has_bidi=0
+    if LC_ALL=C grep -q -E "$(printf '\342\200[\216\217\252-\256]|\342\201[\246-\251]|\330\234')" "$src_path" 2>/dev/null || [ "$(LC_ALL=C tr -cd '\000' < "$src_path" | wc -c)" -gt 0 ]; then
+        has_bidi=1
+    fi
+    exp_tmp=$(mktemp)
+    if ! (cd "$ROOT" && "$COMPILER" 3) < "$src_path" > "$exp_tmp" 2>/dev/null; then
+        cp "$src_path" "$exp_tmp"
+    fi
+    awk -v strict="$strict" -v quiet="$quiet" -v has_bidi="$has_bidi" '
+    function strip_str(s,    out, i, n, ch, in_q, esc) {
+        out = ""; in_q = 0; esc = 0; n = length(s)
+        for (i = 1; i <= n; i++) {
+            ch = substr(s, i, 1)
+            if (in_q) {
+                if (esc) { esc = 0 }
+                else if (ch == "\\") { esc = 1 }
+                else if (ch == "\"") { in_q = 0 }
+            } else {
+                if (ch == "\"") { in_q = 1; out = out "\"" }
+                else if (ch == "#") { break }
+                else { out = out ch }
+            }
+        }
+        return out
+    }
+    BEGIN { if (has_bidi == 1) cap["TROJAN_BIDI"]++ }
+    {
+        if ($0 ~ /^[[:space:]]*#/) next
+        if ($0 ~ /^[[:space:]]*>\+/) {
+            hdr = $0; sub(/^[[:space:]]*>\+/, "", hdr); sub(/[[:space:]#].*$/, "", hdr)
+            if (hdr ~ /[0bckop]/) cap["NETWORK"]++
+            if (hdr ~ /[4aw]/) cap["FILESYSTEM"]++
+            if (hdr ~ /f/) cap["DYNAMIC_FFI"]++
+            if (hdr ~ /g/) cap["MANUAL_MMAP"]++
+            if (hdr ~ /[sxy]/) cap["THREADS"]++
+            if (hdr ~ /[rt]/) cap["BARE_METAL"]++
+            if (hdr ~ /[17]/) info["STDIO"]++
+            if (hdr ~ /[nq]/) info["ARGV"]++
+            if (hdr ~ /l/) info["CLOCK"]++
+            next
+        }
+        if ($0 ~ /^[[:space:]]*>[0-9]/) {
+            hdr = $0; sub(/^[[:space:]]*>/, "", hdr); sub(/[[:space:]#].*$/, "", hdr)
+            if (hdr ~ /0/) cap["NETWORK"]++
+            if (hdr ~ /4/) cap["FILESYSTEM"]++
+            if (hdr ~ /1/) info["STDIO"]++
+            next
+        }
+        if ($0 ~ /^[[:space:]]*>[^[:space:]]/) {
+            cap["FILESYSTEM"]++
+            next
+        }
+        code = strip_str($0)
+        if (index(code, "\\!") > 0) cap["UNSAFE_RAW_PTR"]++
+        if (code ~ /_h0_host_dl0|_h0_host_win|\\@/) cap["DYNAMIC_FFI"]++
+        if (code ~ /_h0_host_map|:m0\b|:m1\b/) cap["MANUAL_MMAP"]++
+        if (code ~ /_h0_host_tcp_|_h0_host_nx|_h0_host_x11|_h0_host_unix/) cap["NETWORK"]++
+        if (code ~ /_h0_host_file_|_h0_host_ls0|_h0_host_dir/) cap["FILESYSTEM"]++
+        if (code ~ /_h0_host_pr0/) cap["PROCESS"]++
+        if (code ~ /_h0_host_th0|_h0_host_mu0|_h0_host_mt0/) cap["THREADS"]++
+        if (code ~ /_h0_host_std|_h0_host_get|_h0_host_put|_h0_host_flush/) info["STDIO"]++
+        if (code ~ /_h0_host_ar0/) info["ARGV"]++
+        if (code ~ /_h0_host_tm0|_h0_host_sl0/) info["CLOCK"]++
+    }
+    END {
+        elev = ""
+        order[1]="TROJAN_BIDI"; order[2]="UNSAFE_RAW_PTR"; order[3]="DYNAMIC_FFI"; order[4]="MANUAL_MMAP"
+        order[5]="NETWORK"; order[6]="FILESYSTEM"; order[7]="PROCESS"
+        order[8]="THREADS"; order[9]="BARE_METAL"
+        for (i = 1; i <= 9; i++) {
+            k = order[i]
+            if (cap[k] > 0) elev = (elev == "" ? k : elev "," k)
+        }
+        safe = ""
+        if (info["STDIO"] > 0) safe = (safe == "" ? "STDIO" : safe ",STDIO")
+        if (info["ARGV"] > 0) safe = (safe == "" ? "ARGV" : safe ",ARGV")
+        if (info["CLOCK"] > 0) safe = (safe == "" ? "CLOCK" : safe ",CLOCK")
+        if (safe == "") safe = "PURE_COMPUTE"
+        if (!quiet) {
+            if (elev == "") {
+                print "POLICY: SANDBOX-SAFE (" safe ")"
+            } else {
+                print "POLICY: ELEVATED (" elev ") [base=" safe "]"
+            }
+        } else if (elev != "" && strict) {
+            print "h0 sandbox: blocked elevated capabilities: " elev > "/dev/stderr"
+        }
+        if (strict && elev != "") exit 3
+        exit 0
+    }' "$exp_tmp"
+    rc=$?
+    rm -f "$exp_tmp"
+    return "$rc"
 }
 
 cmd=${1:-help}
@@ -103,12 +225,13 @@ case "$cmd" in
     verify) exec sh "$ROOT/bootstrap/verify.sh" "$@" ;;
     build)
         src=$1; shift
-        out=""; target="linux"; extra=""
+        out=""; target="linux"; extra=""; sandbox=0
         while [ $# -gt 0 ]; do
             case "$1" in
                 -o|--output) out=$2; shift 2 ;;
                 --target) target=$2; shift 2 ;;
                 --with) extra="$extra $2"; shift 2 ;;
+                --sandbox) sandbox=1; shift ;;
                 *) echo "unknown option: $1" >&2; exit 2 ;;
             esac
         done
@@ -122,17 +245,20 @@ case "$cmd" in
         esac
         if [ -z "$out" ]; then out="$(basename "$src" .h0)$ext"; fi
         prepare_source "$src" "$extra"
-        trap 'cleanup_prep' EXIT
-        (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH" > "$out.new"
-        mv -f "$out.new" "$out"
+        out_tmp=$(mktemp "$(dirname -- "$out")/.h0-out.XXXXXX")
+        trap 'rm -f "$out_tmp"; cleanup_prep' EXIT
+        if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH" > "$out_tmp"
+        mv -f "$out_tmp" "$out"
         if [ "$target" = "linux" ]; then chmod +x "$out"; fi
         ;;
     run)
         src=$1; shift
-        extra=""
+        extra=""; sandbox=0
         while [ $# -gt 0 ]; do
             case "$1" in
                 --with) extra="$extra $2"; shift 2 ;;
+                --sandbox) sandbox=1; shift ;;
                 --) shift; break ;;
                 *) break ;;
             esac
@@ -140,9 +266,24 @@ case "$cmd" in
         prepare_source "$src" "$extra"
         tmp=$(mktemp)
         trap 'rm -f "$tmp"; cleanup_prep' EXIT
+        if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi
         (cd "$ROOT" && "$COMPILER" 1) < "$PREP_PATH" > "$tmp"
         chmod +x "$tmp"
         "$tmp" "$@"
+        ;;
+    audit)
+        src=$1; shift
+        extra=""; strict=0
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --with) extra="$extra $2"; shift 2 ;;
+                --strict) strict=1; shift ;;
+                *) echo "unknown option: $1" >&2; exit 2 ;;
+            esac
+        done
+        prepare_source "$src" "$extra"
+        trap 'cleanup_prep' EXIT
+        audit_source "$PREP_PATH" "$strict" 0
         ;;
     test)
         target_path="$ROOT/examples/test-suite.h0"
@@ -194,8 +335,10 @@ case "$cmd" in
         done
         if [ "$build_only" -eq 1 ]; then
             if [ -z "$out" ]; then out="h0-mcp"; fi
-            (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$out.new"
-            mv -f "$out.new" "$out"
+            out_tmp=$(mktemp "$(dirname -- "$out")/.h0-mcp.XXXXXX")
+            trap 'rm -f "$out_tmp"' EXIT
+            (cd "$ROOT" && "$COMPILER" 1) < "$src" > "$out_tmp"
+            mv -f "$out_tmp" "$out"
             chmod +x "$out"
         else
             tmp=$(mktemp)
@@ -207,17 +350,19 @@ case "$cmd" in
         ;;
     check)
         src=$1; shift
-        target="linux"; extra=""
+        target="linux"; extra=""; sandbox=0
         while [ $# -gt 0 ]; do
             case "$1" in
                 --target) target=$2; shift 2 ;;
                 --with) extra="$extra $2"; shift 2 ;;
+                --sandbox) sandbox=1; shift ;;
                 *) echo "unknown option: $1" >&2; exit 2 ;;
             esac
         done
         case "$target" in win) mode=5 ;; linux) mode=6 ;; rv64) mode=7 ;; win-gui) mode=9 ;; rv64-boot) mode=26 ;; *) exit 2 ;; esac
         prepare_source "$src" "$extra"
         trap 'cleanup_prep' EXIT
+        if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi
         (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH"
         ;;
     repair)
