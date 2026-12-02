@@ -15,6 +15,11 @@ DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 
 class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        review.HISTORY_CYCLE = -1
+        review.HISTORY_RUNS = []
+        review.POLL_CYCLE = 0
+
     def execute(self, decision="approve", head="head", base="base",
                 ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False):
         self.writes = []
@@ -352,6 +357,50 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(len(list(review.snapshot_runs("base"))), 1001)
         self.assertTrue(all("head_sha=" not in call.args[0] and "event=" not in call.args[0]
                             for call in github.call_args_list))
+
+    def test_history_is_shared_in_a_cycle_and_refreshes_older_reruns_next_cycle(self):
+        old = {"workflow_runs": [{"id": 1, "head_sha": "base", "event": "workflow_dispatch", "conclusion": "success"}]}
+        rerun = {"workflow_runs": [{"id": 1, "head_sha": "base", "event": "workflow_dispatch", "conclusion": "failure"}]}
+        with patch.object(review, "github", side_effect=[old, rerun]) as github:
+            self.assertEqual(list(review.snapshot_runs("base"))[0]["conclusion"], "success")
+            self.assertEqual(list(review.snapshot_runs("base"))[0]["conclusion"], "success")
+            self.assertEqual(github.call_count, 1)
+            review.POLL_CYCLE += 1
+            self.assertEqual(list(review.snapshot_runs("base"))[0]["conclusion"], "failure")
+        self.assertEqual(github.call_count, 2)
+
+    def test_conditional_api_preserves_freshness_identity_and_mutation_isolation(self):
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        records = [(200, "v1", {"body": "old"}), (304, None, None),
+                   (200, "v2", {"body": "updated"}), (403, None, None),
+                   (200, "v3", {"body": "other identity"}), (204, None, None)]
+        calls = []
+        def request(method, url, **kwargs):
+            calls.append((method, kwargs["headers"]))
+            status, etag, payload = records.pop(0)
+            def check():
+                if status >= 400:
+                    raise OSError("HTTP error")
+            return types.SimpleNamespace(status_code=status,
+                headers={"ETag": etag} if etag else {},
+                raise_for_status=check, json=lambda: payload)
+        session = types.SimpleNamespace(headers={"Authorization": "fixture1"}, request=request)
+        api = adapter.ConditionalGitHubAPI(session)
+        api("https://api.github.com/fixture")["body"] = "caller mutation"
+        self.assertEqual(api("https://api.github.com/fixture")["body"], "old")
+        self.assertEqual(calls[-1][1]["If-None-Match"], "v1")
+        self.assertEqual(api("https://api.github.com/fixture")["body"], "updated")
+        with self.assertRaises(OSError):
+            api("https://api.github.com/fixture")
+        session.headers["Authorization"] = "fixture2"
+        self.assertEqual(api("https://api.github.com/fixture")["body"], "other identity")
+        self.assertNotIn("If-None-Match", calls[-1][1])
+        self.assertEqual(api("https://api.github.com/fixture", "POST", {}), {})
+        self.assertNotIn("If-None-Match", calls[-1][1])
 
     def test_snapshot_dispatch_retries_are_bounded_and_recover_after_cooldown(self):
         with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(

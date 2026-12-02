@@ -1,5 +1,7 @@
 """Run the PR controller using an existing local Codex login."""
 import argparse
+import copy
+from collections import OrderedDict
 import hashlib
 import importlib.util
 import json
@@ -21,6 +23,41 @@ SCHEMA = {
     "required": ["decision", "summary", "findings"],
     "additionalProperties": False,
 }
+
+
+class ConditionalGitHubAPI:
+    """Revalidate cached responses; never serve cached data after an HTTP error."""
+    def __init__(self, session):
+        self.session = session
+        self.cache = OrderedDict()
+        self.identity = None
+        self.last_status = None
+
+    def __call__(self, url, method="GET", body=None, headers=None):
+        request_headers = dict(headers or {})
+        identity = next((value for name, value in request_headers.items() if name.lower() == "authorization"),
+                        self.session.headers.get("Authorization"))
+        if identity != self.identity:
+            self.cache.clear()
+            self.identity = identity
+        cached = self.cache.get(url) if method == "GET" else None
+        if cached:
+            request_headers["If-None-Match"] = cached[0]
+        response = self.session.request(method, url, json=body, headers=request_headers, timeout=90)
+        self.last_status = response.status_code
+        if response.status_code == 304 and cached:
+            self.cache.move_to_end(url)
+            return copy.deepcopy(cached[1])
+        response.raise_for_status()
+        payload = {} if response.status_code == 204 else (
+            {"text": response.text} if url.endswith("/logs") else response.json())
+        etag = response.headers.get("ETag")
+        if method == "GET" and etag:
+            self.cache[url] = (etag, copy.deepcopy(payload))
+            self.cache.move_to_end(url)
+            while len(self.cache) > 1024:
+                self.cache.popitem(last=False)
+        return payload
 
 
 def credential():
@@ -164,14 +201,7 @@ def main():
     os.environ.pop("GITHUB_TOKEN", None)
 
     session = requests.Session()
-    def api(url, method="GET", body=None, headers=None):
-        response = session.request(method, url, json=body, timeout=90)
-        response.raise_for_status()
-        if response.status_code == 204:
-            return {}
-        if url.endswith("/logs"):
-            return {"text": response.text}
-        return response.json()
+    api = ConditionalGitHubAPI(session)
 
     controller.request = api
     controller.MERGE_ENABLED = not args.review_only
@@ -187,6 +217,7 @@ def main():
             session.headers["Authorization"] = "Bearer " + credential()
             identity = api("https://api.github.com/user")
             controller.REVIEWER_LOGIN = identity["login"]
+            controller.POLL_CYCLE += 1
             pulls = open_pulls(controller, args.pr)
             for pr in pulls:
                 if pr["draft"] or pr["state"] != "open":

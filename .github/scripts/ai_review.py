@@ -14,6 +14,10 @@ MERGE_ENABLED = True
 TARGET_BRANCH = "main"
 WAIT_FOR_CI = True
 DISPATCHES = {}
+POLL_CYCLE = 0
+HISTORY_CYCLE = -1
+HISTORY_UPDATED = 0
+HISTORY_RUNS = []
 REQUIRED_CHECKS = {
     "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
     "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
@@ -33,16 +37,22 @@ def same_description(pr, current):
 
 
 def snapshot_runs(base_sha):
-    page = 1
-    while True:
-        # Unfiltered listing avoids GitHub's 1,000-result search cap. Filter locally.
-        batch = github("/actions/workflows/ai-snapshot-ci.yml/runs?per_page=100&page="
-                       + str(page))["workflow_runs"]
-        yield from (run for run in batch if run["head_sha"] == base_sha
-                    and run.get("event") == "workflow_dispatch")
-        if len(batch) < 100:
-            return
-        page += 1
+    global HISTORY_CYCLE, HISTORY_UPDATED, HISTORY_RUNS
+    if HISTORY_CYCLE != POLL_CYCLE or time.monotonic() - HISTORY_UPDATED >= 30:
+        page, history = 1, []
+        while True:
+            # Unfiltered listing avoids GitHub's 1,000-result search cap. The
+            # adapter conditionally revalidates every page, including old reruns.
+            batch = github("/actions/workflows/ai-snapshot-ci.yml/runs?per_page=100&page="
+                           + str(page))["workflow_runs"]
+            history.extend(batch)
+            if len(batch) < 100:
+                break
+            page += 1
+        HISTORY_RUNS = history
+        HISTORY_CYCLE, HISTORY_UPDATED = POLL_CYCLE, time.monotonic()
+    yield from (run for run in HISTORY_RUNS if run["head_sha"] == base_sha
+                and run.get("event") == "workflow_dispatch")
 
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
