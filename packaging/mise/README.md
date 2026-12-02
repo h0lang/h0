@@ -15,7 +15,7 @@ Use `mise exec --` before an H0 command to run it with this project's tools. To 
 | Command | Version | Project |
 | --- | --- | --- |
 | `h0-grep` | 0.2.0 | [Text search](https://github.com/h0lang/h0-grep) |
-| `h0-jq` | 0.2.1 | [JSON queries](https://github.com/h0lang/h0-jq) |
+| `h0-jq` | 0.2.2 | [JSON queries](https://github.com/h0lang/h0-jq) |
 | `h0-mcp` | 0.1.1 | [Local stdio MCP server](https://github.com/h0lang/h0-mcp) |
 | `h0-md` | 0.1.2 | [Markdown rendering](https://github.com/h0lang/h0-md) |
 | `h0-redis` | 0.2.0 | [Local RESP2 server](https://github.com/h0lang/h0-redis) |
