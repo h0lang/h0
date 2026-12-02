@@ -21,7 +21,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -46,7 +46,7 @@ class ReviewTests(unittest.TestCase):
                 return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}, {"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]}
             if "/check-runs?" in path:
                 native_reads += 1
-                return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "conclusion": "success" if native_checks and not (native_results_changed and native_reads > 1) else "failure"} for name in review.REQUIRED_CHECKS]}
+                return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "check_suite": {"id": 900}, "conclusion": "success" if native_checks and not (native_results_changed and native_reads > 1) else "failure"} for name in review.REQUIRED_CHECKS]}
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
             if path.endswith("/protection"):
@@ -61,6 +61,10 @@ class ReviewTests(unittest.TestCase):
                 return {"tree": {"sha": "tree"}, "parents": [{"sha": "old-base" if stale_merge else "base"}, {"sha": "head"}]}
             if "/reviews?" in path:
                 return previous or []
+            if "/actions/workflows/ci.yml/runs?check_suite_id=" in path:
+                return {"workflow_runs": [{"id": 900, "head_sha": "head", "check_suite_id": 900,
+                    "path": ".github/workflows/other.yml" if wrong_native_workflow else ".github/workflows/ci.yml",
+                    "status": "completed", "conclusion": "success"}]}
             if "/workflows/" in path:
                 history_reads += 1
                 return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:02Z" if tied_failure else "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
@@ -379,6 +383,11 @@ class ReviewTests(unittest.TestCase):
                          tied_failure=True, ci="failure")
         self.assertFalse(self.merged())
 
+    def test_matching_check_names_from_another_workflow_are_insufficient(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(wrong_native_workflow=True)
+        self.assertFalse(self.merged())
+
     def test_pr_edit_during_final_native_lookup_cancels_integration(self):
         self.execute(edited_during_native_refresh=True)
         self.assertFalse(self.merged())
@@ -539,6 +548,57 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.execute(allow_force=True)
         self.assertFalse(self.merged())
+
+    def test_pull_enumeration_finishes_before_merges_shrink_the_list(self):
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        remaining = list(range(101))
+        def github(path):
+            page = int(path.rsplit("=", 1)[-1])
+            return [{"number": number} for number in remaining[(page - 1) * 100:page * 100]]
+        processed = []
+        with patch.object(review, "github", github):
+            for pr in adapter.open_pulls(review):
+                processed.append(pr["number"])
+                remaining.remove(pr["number"])
+        self.assertEqual(len(processed), 101)
+        self.assertEqual(remaining, [])
+
+    def test_explicit_auth_prevents_netrc_credential_substitution(self):
+        try:
+            import requests
+        except ImportError:
+            self.skipTest("The local adapter requires requests")
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        session = requests.Session()
+        session.auth = adapter.BearerAuth("expected-fixture")
+        with patch("requests.sessions.get_netrc_auth", return_value=("other", "fixture")) as netrc:
+            prepared = session.prepare_request(requests.Request("GET", "https://api.github.com/user"))
+        self.assertEqual(prepared.headers["Authorization"], "Bearer expected-fixture")
+        netrc.assert_not_called()
+
+    def test_logs_are_bounded_and_excluded_from_response_cache(self):
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        closed = []
+        response = types.SimpleNamespace(status_code=200, headers={"ETag": "large-log"},
+            raise_for_status=lambda: None, iter_content=lambda size: iter([b"x" * 1048576] * 3),
+            close=lambda: closed.append(True))
+        session = types.SimpleNamespace(headers={}, request=lambda *args, **kwargs: response)
+        api = adapter.ConditionalGitHubAPI(session)
+        result = api("https://api.github.com/actions/jobs/1/logs")
+        self.assertEqual(len(result["text"]), 2 * 1024 * 1024)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(len(api.cache), 0)
+        self.assertEqual(closed, [True])
 
     def test_explicit_pr_fetches_by_number(self):
         adapter_spec = importlib.util.spec_from_file_location(

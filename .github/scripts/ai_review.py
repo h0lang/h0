@@ -162,6 +162,7 @@ def workflow_identity(revision):
 
 def native_checks_passed(sha):
     passed = set()
+    suites = {}
     page = 1
     while True:
         checks = github("/commits/" + sha + "/check-runs?filter=latest&per_page=100&page=" + str(page))["check_runs"]
@@ -169,7 +170,19 @@ def native_checks_passed(sha):
             if (check["name"] in REQUIRED_CHECKS and check["head_sha"] == sha
                     and check.get("app", {}).get("id") == 15368
                     and check["conclusion"] == "success"):
-                passed.add(check["name"])
+                suite = check.get("check_suite", {}).get("id")
+                if suite is None:
+                    continue
+                if suite not in suites:
+                    runs = github("/actions/workflows/ci.yml/runs?check_suite_id="
+                                  + str(suite) + "&per_page=100")["workflow_runs"]
+                    suites[suite] = any(run["head_sha"] == sha
+                        and run.get("check_suite_id") == suite
+                        and run.get("path", "").split("@")[0] == ".github/workflows/ci.yml"
+                        and run["status"] == "completed" and run["conclusion"] == "success"
+                        for run in runs)
+                if suites[suite]:
+                    passed.add(check["name"])
         if REQUIRED_CHECKS.issubset(passed):
             return True
         if len(checks) < 100:

@@ -25,6 +25,15 @@ SCHEMA = {
 }
 
 
+class BearerAuth:
+    def __init__(self, token):
+        self.token = token
+
+    def __call__(self, request):
+        request.headers["Authorization"] = "Bearer " + self.token
+        return request
+
+
 class ConditionalGitHubAPI:
     """Revalidate cached responses; never serve cached data after an HTTP error."""
     def __init__(self, session):
@@ -35,24 +44,44 @@ class ConditionalGitHubAPI:
 
     def __call__(self, url, method="GET", body=None, headers=None):
         request_headers = dict(headers or {})
-        identity = next((value for name, value in request_headers.items() if name.lower() == "authorization"),
-                        self.session.headers.get("Authorization"))
+        auth = getattr(self.session, "auth", None)
+        identity = auth.token if isinstance(auth, BearerAuth) else next(
+            (value for name, value in request_headers.items() if name.lower() == "authorization"),
+            self.session.headers.get("Authorization"))
         if identity != self.identity:
             self.cache.clear()
             self.identity = identity
-        cached = self.cache.get(url) if method == "GET" else None
+        log_request = method == "GET" and url.endswith("/logs")
+        cacheable = method == "GET" and not log_request
+        cached = self.cache.get(url) if cacheable else None
         if cached:
             request_headers["If-None-Match"] = cached[0]
-        response = self.session.request(method, url, json=body, headers=request_headers, timeout=90)
+        response = self.session.request(method, url, json=body, headers=request_headers, timeout=90,
+                                        stream=log_request)
         self.last_status = response.status_code
         if response.status_code == 304 and cached:
             self.cache.move_to_end(url)
             return copy.deepcopy(cached[1])
+        if log_request:
+            try:
+                response.raise_for_status()
+                chunks, size, truncated = [], 0, False
+                limit = 2 * 1024 * 1024
+                for chunk in response.iter_content(65536):
+                    remaining = limit - size
+                    chunks.append(chunk[:remaining])
+                    size += len(chunk[:remaining])
+                    if len(chunk) > remaining or size == limit:
+                        truncated = True
+                        break
+                return {"text": b"".join(chunks).decode("utf-8", errors="replace"),
+                        "truncated": truncated}
+            finally:
+                response.close()
         response.raise_for_status()
-        payload = {} if response.status_code == 204 else (
-            {"text": response.text} if url.endswith("/logs") else response.json())
+        payload = {} if response.status_code == 204 else response.json()
         etag = response.headers.get("ETag")
-        if method == "GET" and etag:
+        if cacheable and etag:
             self.cache[url] = (etag, copy.deepcopy(payload))
             self.cache.move_to_end(url)
             while len(self.cache) > 1024:
@@ -72,14 +101,14 @@ def credential():
 
 def open_pulls(controller, number=None):
     if number is not None:
-        yield controller.github("/pulls/" + str(number))
-        return
+        return [controller.github("/pulls/" + str(number))]
     page = 1
+    pulls = []
     while True:
         batch = controller.github("/pulls?state=open&per_page=100&page=" + str(page))
-        yield from batch
+        pulls.extend(batch)
         if len(batch) < 100:
-            return
+            return pulls
         page += 1
 
 
@@ -214,7 +243,7 @@ def main():
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:
         try:
-            session.headers["Authorization"] = "Bearer " + credential()
+            session.auth = BearerAuth(credential())
             identity = api("https://api.github.com/user")
             controller.REVIEWER_LOGIN = identity["login"]
             controller.POLL_CYCLE += 1
