@@ -1,0 +1,57 @@
+name: Installation and first run
+description: Report a failure while installing H0 or running your first command
+title: "[First run] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove passwords, tokens, private paths, and customer data before posting. Share the smallest sample that reproduces the failure.
+  - type: dropdown
+    id: installation-route
+    attributes:
+      label: Installation route
+      options:
+        - GitHub release archive
+        - Debian or Ubuntu package
+        - Windows Scoop
+        - Docker registry or image archive
+        - GitHub Actions setup or CLI starter
+        - Built from source
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and architecture
+      placeholder: Windows 11 x64, Ubuntu 24.04 x64, or ubuntu-latest
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release version or commit
+      description: Use unknown if setup failed before you could identify the version.
+      placeholder: v0.1.1
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Commands or steps to reproduce
+      description: Include the command you ran and any small public input needed to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Paste the relevant, redacted error output when available.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
