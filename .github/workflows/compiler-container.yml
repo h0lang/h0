@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/h0lang/h0-compiler:0.1.1
+  IMAGE: ghcr.io/h0lang/h0-compiler:0.1.1-20261203-r2
 
 jobs:
   verify:
@@ -31,8 +31,8 @@ jobs:
         shell: bash
         run: |
           mkdir staging
-          curl -fsSL --retry 3 --output h0-native-linux-x64.tar.gz https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz
-          echo '6c98a53c9d5a4a6ec0917dc347a0e58fcddde963845ff6746e72c23bfb008237  h0-native-linux-x64.tar.gz' | sha256sum -c
+          curl -fsSL --retry 3 --output h0-native-linux-x64.tar.gz https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-03-r2.tar.gz
+          echo '96659df3da38437b8f6acc0de7df77ec9e7a3573866ed39608a044b112732cd4  h0-native-linux-x64.tar.gz' | sha256sum -c
           tar -xzf h0-native-linux-x64.tar.gz -C staging
       - name: Build and test the compiler image
         shell: bash
