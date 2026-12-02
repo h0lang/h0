@@ -1,0 +1,14 @@
+{
+  "name": "h0lang",
+  "description": "Official Project H0 skills for working with the native H0 toolchain.",
+  "owner": {
+    "name": "Project H0"
+  },
+  "plugins": [
+    {
+      "name": "h0",
+      "source": "./",
+      "description": "H0 Tape editing and native verification for coding agents."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "h0",
+  "version": "0.1.0",
+  "description": "Use the native Project H0 workflow to edit, check, build, and verify H0 Tape.",
+  "author": {
+    "name": "Project H0"
+  },
+  "homepage": "https://h0lang.com/",
+  "repository": "https://github.com/h0lang/h0",
+  "license": "Apache-2.0"
+}
