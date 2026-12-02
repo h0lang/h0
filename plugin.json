@@ -22,9 +22,7 @@
         "defaultPrompt": [
           "Check this .h0 file with the project compiler and explain any diagnostic.",
           "Build the H0 program and verify its output with a focused test."
-        ],
-        "composerIcon": "./assets/h0-plugin.png",
-        "logo": "./assets/h0-plugin.png"
+        ]
       }
     }
   }

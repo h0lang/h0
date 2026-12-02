@@ -22,7 +22,7 @@ The [H0 Tape skill](skills/h0-tape/SKILL.md) gives coding agents the native edit
 With Git and Codex CLI installed, add the Project H0 marketplace and install the plugin.
 
 ```sh
-codex plugin marketplace add h0lang/h0 --sparse .claude-plugin --sparse skills --sparse assets
+codex plugin marketplace add h0lang/h0 --sparse .claude-plugin --sparse skills
 codex plugin add h0@h0lang
 codex plugin list --marketplace h0lang
 ```
