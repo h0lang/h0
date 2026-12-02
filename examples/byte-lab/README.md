@@ -18,4 +18,4 @@ The published build used Clang and LLD 22.1.3. It produced a 734-byte module wit
 node verify-kernels.mjs ./build/kernels.wasm
 ```
 
-`kernels.h0` contains the two functions in the [published benchmark](../../README.md#published-benchmark-examples). `generated-kernels.c` preserves their emitted C bodies and reachable scalar helpers from H0 0.0.148. `browser-abi.c` supplies the WebAssembly entry points and two bounded buffers. The public native compiler builds the project's native examples. This browser build starts from the checked-in C emitted by the legacy compiler.
+`kernels.h0` contains the two functions in the [published benchmark](https://github.com/h0lang/h0#published-benchmark-examples). `generated-kernels.c` preserves their emitted C bodies and reachable scalar helpers from H0 0.0.148. `browser-abi.c` supplies the WebAssembly entry points and two bounded buffers. The public native compiler builds the project's native examples. This browser build starts from the checked-in C emitted by the legacy compiler.
