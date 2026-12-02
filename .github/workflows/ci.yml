@@ -10,6 +10,7 @@ on:
 
 jobs:
   verify-linux:
+    if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
     name: Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)
     runs-on: ubuntu-latest
     steps:
@@ -38,6 +39,7 @@ jobs:
           ./h0 corpus std/c-abi.h0 | wc -l
 
   verify-windows:
+    if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
     name: Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)
     runs-on: windows-latest
     steps:
