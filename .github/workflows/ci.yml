@@ -9,9 +9,30 @@ on:
     types: [submitted]
 
 jobs:
+  review_scope:
+    name: Classify review target
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      allowed: ${{ steps.scope.outputs.allowed }}
+    steps:
+      - id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" != "pull_request_review" ] || [ "$BASE_REF" = "main" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify-linux:
-    if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
-    name: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.base.ref != 'main' && 'Out-of-scope review Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
+    needs: [review_scope]
+    if: needs.review_scope.result == 'success' && needs.review_scope.outputs.allowed == 'true'
+    name: ${{ needs.review_scope.result == 'success' && needs.review_scope.outputs.allowed == 'true' && 'Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Out-of-scope review Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,8 +60,9 @@ jobs:
           ./h0 corpus std/c-abi.h0 | wc -l
 
   verify-windows:
-    if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
-    name: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.base.ref != 'main' && 'Out-of-scope review Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
+    needs: [review_scope]
+    if: needs.review_scope.result == 'success' && needs.review_scope.outputs.allowed == 'true'
+    name: ${{ needs.review_scope.result == 'success' && needs.review_scope.outputs.allowed == 'true' && 'Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Out-of-scope review Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
