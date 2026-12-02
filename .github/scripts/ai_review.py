@@ -85,21 +85,37 @@ def main():
             raise ValueError("Incomplete patch for " + file["filename"])
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
-    # The event always uses the script from the protected base branch.
-    decision = review_changes(pr, files)
+    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " -->"
+    previous = []
+    for page in range(1, 32):
+        batch = github(path + "/reviews?per_page=100&page=" + str(page))
+        previous.extend(batch)
+        if len(batch) < 100:
+            break
+    recorded = [item for item in previous
+                if item.get("user", {}).get("login") == "github-actions[bot]"
+                and item.get("commit_id") == sha
+                and item.get("body", "").startswith(marker + "\n")]
+    # Reuse a verdict only for this exact head/base pair and the trusted bot.
+    verdict = recorded[-1]["body"].rsplit("Decision: ", 1)[-1].strip() if recorded else None
+    decision = None
+    if verdict not in ("approve", "reject"):
+        decision = review_changes(pr, files)
+        verdict = decision["decision"]
     current = github(path)
     if (current["head"]["sha"] != sha or current["base"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
         return
-    body = "AI review of " + sha + "\n\n" + decision["summary"]
-    if decision["findings"]:
-        body += "\n\n" + "\n".join("- " + item for item in decision["findings"])
-    # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
-    github(path + "/reviews", "POST", {
-        "commit_id": sha, "event": "COMMENT",
-        "body": body + "\n\nDecision: " + decision["decision"],
-    })
-    if decision["decision"] == "reject":
+    if decision is not None:
+        body = marker + "\nAI review of " + sha + "\n\n" + decision["summary"]
+        if decision["findings"]:
+            body += "\n\n" + "\n".join("- " + item for item in decision["findings"])
+        # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
+        github(path + "/reviews", "POST", {
+            "commit_id": sha, "event": "COMMENT",
+            "body": body + "\n\nDecision: " + verdict,
+        })
+    if verdict == "reject":
         return
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
