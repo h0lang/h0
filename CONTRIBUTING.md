@@ -26,6 +26,8 @@ Linux x64:
 
 For compiler changes, run the full self-hosting verification with `powershell -File bootstrap/verify.ps1` on Windows or `sh bootstrap/verify.sh` on Linux. Include a regression that demonstrates the original failure and the corrected behavior.
 
+If installation or your first command fails, use the [installation and first-run issue form](https://github.com/h0lang/h0/issues/new?template=first-run.yml).
+
 ## Choose a project
 
 | Repository | Starting point |
