@@ -43,6 +43,14 @@ CHECK_PROFILES = {
         "Linux x64 (Build + Equivalence vs GNU grep + Benchmark)",
         "Windows x64 (Build + Functional Tests)",
     }),
+    "h0-md": frozenset({
+        "Linux x64 (Build + CommonMark Tests + Benchmark)",
+        "Windows x64 (Build + CommonMark Tests)",
+    }),
+    "h0-redis": frozenset({
+        "Linux x64 (Build + RESP2 Protocol Tests + Live TCP Benchmark)",
+        "Windows x64 (Build + Live RESP2 & Explicit Port Test)",
+    }),
 }
 
 
