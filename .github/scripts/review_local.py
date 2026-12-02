@@ -52,7 +52,7 @@ def matching_evidence(pr, evidence):
     return None
 
 
-def refresh_branch(pr, merge_sha, base_sha, runtime):
+def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
     """Add the fixed base to a head, using Git transport's expected-old ref update."""
     repository = runtime / "refresh.git"
     hooks = runtime / "empty-hooks"
@@ -80,6 +80,8 @@ def refresh_branch(pr, merge_sha, base_sha, runtime):
                     input="Merge fixed main snapshot " + base_sha + " for automated validation\n")
     target = "https://github.com/" + pr["head"]["repo"]["full_name"] + ".git"
     ref = "refs/heads/" + pr["head"]["ref"]
+    if not validate():
+        return None
     # The constructed commit retains the expected head as its first parent. This
     # push is a fast-forward with an explicit lease, never a history rewrite.
     git("--git-dir=" + str(repository), "push", "--force-with-lease=" + ref + ":" + head_sha,
@@ -165,6 +167,8 @@ def main():
     def api(url, method="GET", body=None, headers=None):
         response = session.request(method, url, json=body, timeout=90)
         response.raise_for_status()
+        if response.status_code == 204:
+            return {}
         if url.endswith("/logs"):
             return {"text": response.text}
         return response.json()
@@ -176,7 +180,8 @@ def main():
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
     controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence)
-    controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(pr, merge_sha, base_sha, runtime)
+    controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
+        pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:
         try:
             session.headers["Authorization"] = "Bearer " + credential()

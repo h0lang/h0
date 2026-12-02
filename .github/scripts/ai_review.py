@@ -36,12 +36,28 @@ def refresh_branch(pr, merge_sha, base_sha):
     raise RuntimeError("Configure the local Git snapshot refresh adapter")
 
 
+def refresh_is_current(pr, base_sha):
+    current = github("/pulls/" + str(NUMBER))
+    return (current["state"] == "open" and not current["draft"]
+            and current["base"]["ref"] == TARGET_BRANCH
+            and current["head"]["sha"] == pr["head"]["sha"]
+            and current["head"]["ref"] == pr["head"]["ref"]
+            and current["head"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"]
+            and github("/git/ref/heads/" + quote(TARGET_BRANCH, safe=""))["object"]["sha"] == base_sha)
+
+
 def review_changes(pr, files):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
 
 
 def checked_out_commit(log):
     lines = log.split("\n")
+    start = next((i for i, line in enumerate(lines)
+                  if "##[group]Run actions/checkout@v4" in line), None)
+    if start is None:
+        return None
+    end = next((i for i in range(start + 1, len(lines)) if "##[group]Run " in lines[i]), len(lines))
+    lines = lines[start:end]
     for index, line in enumerate(lines[:-1]):
         if "[command]" in line and line.rstrip().endswith(" log -1 --format=%H"):
             return lines[index + 1].partition(" ")[2].strip()
@@ -88,7 +104,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=9 context=" + review_context_id(pr) + " -->")
+              + " policy=10 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -140,12 +156,17 @@ def main():
                 return
             refresh_branch(pr, merge_sha, base_sha)
             return
-        runs = []
-        for revision in {sha, merge_sha} - {None}:
-            runs.extend(github("/actions/workflows/ci.yml/runs?event=pull_request&per_page=100&head_sha=" + revision)["workflow_runs"])
+        runs = github("/actions/workflows/ai-snapshot-ci.yml/runs?event=workflow_dispatch&per_page=100&head_sha=" + base_sha)["workflow_runs"]
         matching = [
-            run for run in runs if run["head_sha"] in (merge_sha, sha)
+            run for run in runs if run["head_sha"] == base_sha
+            and run.get("event") == "workflow_dispatch"
+            and run.get("display_title") == "H0 snapshot " + str(merge_sha)
+            and run.get("path", "").split("@")[0] == ".github/workflows/ai-snapshot-ci.yml"
         ]
+        if not matching and merge_sha:
+            github("/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST", {
+                "ref": TARGET_BRANCH, "inputs": {"merge_sha": merge_sha},
+            })
         for run in sorted({item["id"]: item for item in matching}.values(), key=lambda item: item["id"], reverse=True):
             jobs = github("/actions/runs/" + str(run["id"]) + "/jobs?per_page=100")["jobs"]
             passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
@@ -169,9 +190,10 @@ def main():
                 commit = github("/git/commits/" + merge_sha)
                 if [parent["sha"] for parent in commit["parents"]] != [base_sha, sha]:
                     raise RuntimeError("CI merge revision has unexpected parents")
-                workflow = "/contents/.github/workflows/ci.yml?ref="
-                if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
-                    raise RuntimeError("Required CI definition changed and needs independent validation")
+                for name in ("ci.yml", "ai-snapshot-ci.yml"):
+                    workflow = "/contents/.github/workflows/" + name + "?ref="
+                    if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
+                        raise RuntimeError("Required CI definition changed and needs independent validation")
                 protection = github("/branches/" + branch + "/protection")
                 checks = protection.get("required_status_checks", {})
                 trusted = {item["context"] for item in checks.get("checks", [])
