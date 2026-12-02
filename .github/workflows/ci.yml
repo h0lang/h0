@@ -40,13 +40,13 @@ jobs:
       - name: Verify zero-dependency CLI wrapper
         shell: cmd
         run: |
-          .\h0.cmd check examples\hello.h0
-          .\h0.cmd check examples\lox.h0
-          .\h0.cmd check examples\git-repository.h0
-          .\h0.cmd run examples\hello.h0
-          .\h0.cmd run examples\ffi-cabi.h0
-          .\h0.cmd test
-          .\h0.cmd mcp --build -o %TEMP%\h0-mcp-ci.exe
-          .\h0.cmd index examples\sha256.h0
-          .\h0.cmd coach examples\hello.h0
-          .\h0.cmd corpus std\c-abi.h0 > nul
+          call .\h0.cmd check examples\hello.h0 || exit /b 1
+          call .\h0.cmd check examples\lox.h0 || exit /b 1
+          call .\h0.cmd check examples\git-repository.h0 || exit /b 1
+          call .\h0.cmd run examples\hello.h0 || exit /b 1
+          call .\h0.cmd run examples\ffi-cabi.h0 || exit /b 1
+          call .\h0.cmd test || exit /b 1
+          call .\h0.cmd mcp --build -o %TEMP%\h0-mcp-ci.exe || exit /b 1
+          call .\h0.cmd index examples\sha256.h0 || exit /b 1
+          call .\h0.cmd coach examples\hello.h0 || exit /b 1
+          call .\h0.cmd corpus std\c-abi.h0 > nul || exit /b 1
