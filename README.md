@@ -21,6 +21,18 @@ npx skills add h0lang/h0 --skill h0-tape
 
 The skill gives coding agents the native editing and verification workflow for `.h0` files.
 
+**Claude Code plugin**
+
+In a terminal with Claude Code installed, add the Project H0 marketplace and install its H0 plugin.
+
+```sh
+claude plugin marketplace add h0lang/h0
+claude plugin install h0@h0lang
+claude plugin list
+```
+
+Open a Claude Code session in your project and invoke `/h0:h0-tape` with the file or change you want the agent to work on. The plugin loads the H0 Tape skill. The native downloads below provide the compiler used by the skill on Windows and Linux x64.
+
 Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. A Git checkout or separate compiler toolchain is optional.
 
 Extract the archive and open a terminal in its `h0` directory.
