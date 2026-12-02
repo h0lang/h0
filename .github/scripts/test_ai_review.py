@@ -16,7 +16,7 @@ DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False):
         self.writes = []
         reads = 0
         pr = {
@@ -50,15 +50,15 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
-                return {"workflow_runs": ([{"id": 2, "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "success", "pull_requests": []}] if unrelated_run else []) + [{
-                    "id": 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
+                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "success", "pull_requests": []}] if unrelated_run else []) + [{
+                    "id": 1, "updated_at": "2026-12-02T00:00:02Z" if newer_failed_rerun else "2026-12-02T00:00:00Z", "run_attempt": 2 if newer_failed_rerun else 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
                     "conclusion": ci,
                     "pull_requests": [],
                 }]}
             if path.endswith("/logs"):
                 if unavailable_logs and "/201/" in path:
-                    raise OSError("logs unavailable")
-                return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if "/201/" in path or "/202/" in path else checkout_sha) + "\n"}
+                    raise log_error_type("logs unavailable")
+                return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
             if "/jobs?" in path:
                 return {"jobs": [
                     {"id": 201 if "/runs/2/" in path else 101, "name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
@@ -283,6 +283,28 @@ class ReviewTests(unittest.TestCase):
             self.execute(checkout_sha="unverified")
         self.assertFalse(self.merged())
         self.assertEqual(self.writes[-1][0], "/actions/workflows/ai-snapshot-ci.yml/dispatches")
+
+    def test_real_adapter_http_error_allows_other_candidate_evidence(self):
+        try:
+            import requests
+        except ImportError:
+            self.skipTest("The local adapter requires requests")
+        self.execute(unrelated_run=True, unavailable_logs=True, log_error_type=requests.HTTPError)
+        self.assertTrue(self.merged())
+
+    def test_newer_failed_attempt_blocks_an_older_verified_pass(self):
+        with self.assertRaises(RuntimeError):
+            self.execute(unrelated_run="same", newer_failed_rerun=True, ci="failure")
+        self.assertFalse(self.merged())
+
+    def test_dispatch_failure_still_consumes_retry_budget(self):
+        with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(
+                review, "github", side_effect=OSError("timed out")) as github, patch.object(
+                review.time, "monotonic", side_effect=[0, 1]):
+            with self.assertRaises(OSError):
+                review.dispatch_snapshot("base", "merge")
+            review.dispatch_snapshot("base", "merge")
+        self.assertEqual(github.call_count, 1)
 
     def test_description_edit_before_publication_cancels_verdict(self):
         self.execute(edited_description=True)

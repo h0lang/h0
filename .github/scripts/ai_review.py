@@ -78,10 +78,10 @@ def dispatch_snapshot(base_sha, merge_sha):
     attempts = [moment for moment in DISPATCHES.get(key, []) if now - moment < 1800]
     if len(attempts) >= 3 or (attempts and now - attempts[-1] < 60):
         return
+    DISPATCHES[key] = attempts + [now]
     github("/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST", {
         "ref": TARGET_BRANCH, "inputs": {"merge_sha": merge_sha},
     })
-    DISPATCHES[key] = attempts + [now]
 
 
 def workflow_identity(revision):
@@ -211,8 +211,10 @@ def main():
         ]
         if not matching and merge_sha:
             dispatch_snapshot(base_sha, merge_sha)
-        for run in sorted({item["id"]: item for item in matching}.values(), key=lambda item: item["id"], reverse=True):
-            jobs = github("/actions/runs/" + str(run["id"]) + "/jobs?per_page=100")["jobs"]
+        for run in sorted({item["id"]: item for item in matching}.values(),
+                          key=lambda item: (item.get("updated_at", ""), item["id"], item.get("run_attempt", 1)), reverse=True):
+            jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
+                          + str(run.get("run_attempt", 1)) + "/jobs?per_page=100")["jobs"]
             passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
             expected = {
                 "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
@@ -226,6 +228,7 @@ def main():
                             log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
                             checked_out.append(checked_out_commit(log) == merge_sha)
                         except (OSError, KeyError, ValueError):
+                            # requests.HTTPError inherits OSError in the local adapter.
                             checked_out.append(False)
                 if len(checked_out) != len(expected) or not all(checked_out):
                     continue
