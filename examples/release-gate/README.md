@@ -1,6 +1,6 @@
 # H0 Release Gate
 
-[Open the live demo](https://hae.so/project-h0/byte-lab/). Flip one byte in the sample release manifest and compare the result with its original checksum. The local-file mode processes up to 128 MiB and accepts a separately recorded eight-digit CRC-32.
+[Open the live demo](https://hae.so/project-h0/release-gate/). Flip one byte in the sample release manifest and compare the result with its original checksum. The local-file mode processes up to 128 MiB and accepts a separately recorded eight-digit CRC-32.
 
 `integrity.h0` calls the CRC-32/ISO-HDLC routine in the standard H0 byte module. The browser builds the exact reachable C definitions emitted by H0, plus a small C adapter for a 64 KiB transfer buffer. JavaScript reads the file and renders the result. CRC-32 detects accidental changes. Authenticity requires a separately verified signature.
 
