@@ -70,6 +70,8 @@ def ci_signature(runs):
 
 def verified_snapshot_run(runs, merge_sha):
     selected, selected_time = None, None
+    if any(run["status"] != "completed" for run in runs):
+        return None
     for run in sorted({item["id"]: item for item in runs}.values(),
                       key=lambda item: (item.get("updated_at", ""), item["id"]), reverse=True):
         if selected and run.get("updated_at", "") < selected_time:
@@ -93,7 +95,10 @@ def verified_snapshot_run(runs, merge_sha):
                 # Missing logs cannot invalidate a failure that was verified on
                 # an earlier poll. Hold integration and request fresh evidence.
                 return None
-            if checked_out_commit(log) != merge_sha:
+            checkout = checked_out_commit(log)
+            if checkout is None:
+                return None
+            if checkout != merge_sha:
                 continue
             checked_out.add(name)
             if job["conclusion"] != "success":
@@ -353,7 +358,7 @@ def main():
         if not matching and merge_sha:
             dispatch_snapshot(base_sha, merge_sha)
         verified = verified_snapshot_run(matching, merge_sha)
-        if matching and not verified:
+        if matching and not verified and all(run["status"] == "completed" for run in matching):
             dispatch_snapshot(base_sha, merge_sha)
         if verified:
             if workflow_identity(base_sha) != workflow_identity(merge_sha):

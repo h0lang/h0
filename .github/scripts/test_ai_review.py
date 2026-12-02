@@ -565,6 +565,18 @@ class ReviewTests(unittest.TestCase):
             self.execute(unrelated_run="same", unverified_failed=True, unavailable_logs=True)
         self.assertFalse(self.merged())
 
+    def test_active_snapshot_run_waits_without_dispatching_a_duplicate(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(ci_status="in_progress")
+        self.assertFalse(self.merged())
+        self.assertFalse(any(path.endswith("/dispatches") for path, _, _ in self.writes))
+
+    def test_unparseable_checkout_evidence_does_not_fall_back_to_older_pass(self):
+        with patch.object(review, "checked_out_commit", return_value=None), patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(unrelated_run=True)
+        self.assertFalse(self.merged())
+        self.assertTrue(any(path.endswith("/dispatches") for path, _, _ in self.writes))
+
     def test_git_refresh_advances_expected_head_and_rejects_concurrent_reset(self):
         import shutil
         import subprocess
