@@ -21,7 +21,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -40,10 +40,14 @@ class ReviewTests(unittest.TestCase):
                 return {"sha": "refresh", "object": {"sha": "merge"}}
             self.api_reads.append(path)
             if path.startswith("/compare/"):
-                return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only else {"patch": patch_text}),
-                         "additions": 0 if metadata_only else 1, "deletions": 0}]}
+                return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only or file_transition else {"patch": patch_text}),
+                         "additions": 0 if metadata_only or file_transition else 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
-                return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}, {"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]}
+                tree = [{"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]
+                present = not file_transition or (file_transition == "add") == ("/head?" in path)
+                if present:
+                    tree.append({"path": "test.h0", "mode": "100644" if file_transition else "120000" if "/head?" in path else "100644", "type": "blob", "sha": review.EMPTY_BLOB if file_transition and empty_content else "same-object"})
+                return {"truncated": False, "tree": tree}
             if "/check-runs?" in path:
                 native_reads += 1
                 return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "check_suite": {"id": 900}, "conclusion": "success" if native_checks and not (native_results_changed and native_reads > 1) else "failure"} for name in review.REQUIRED_CHECKS]}
@@ -272,6 +276,23 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len(self.refresh_calls), 1)
         pr, merge, base = self.refresh_calls[0].args
         self.assertEqual((pr["head"]["sha"], merge, base), ("head", "merge", "base"))
+
+    def test_empty_file_addition_and_deletion_are_reviewable_without_patch(self):
+        import subprocess
+        actual = subprocess.run(["git", "hash-object", "--stdin"], input="", text=True,
+                                capture_output=True, check=True).stdout.strip()
+        self.assertEqual(actual, review.EMPTY_BLOB)
+        for transition in ("add", "delete"):
+            with self.subTest(transition=transition):
+                self.execute(file_transition=transition, review_only=True)
+                self.assertEqual(self.model_calls, 1)
+                self.assertEqual(self.reviewed_files[0]["patch"], "")
+                self.assertIn(review.EMPTY_BLOB, (self.reviewed_files[0]["old_object"], self.reviewed_files[0]["new_object"]))
+
+    def test_nonempty_added_object_without_patch_remains_unreviewable(self):
+        with self.assertRaises(ValueError):
+            self.execute(file_transition="add", empty_content=False, review_only=True)
+        self.assertEqual(self.writes, [])
 
     def test_metadata_only_change_is_reviewable_with_identical_objects(self):
         self.execute(metadata_only=True, review_only=True)

@@ -22,6 +22,7 @@ REQUIRED_CHECKS = {
     "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
     "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
 }
+EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
 
 def review_context_id(pr):
@@ -230,7 +231,10 @@ def main():
         file["old_mode"], file["old_type"] = old.get("mode"), old.get("type")
         file["new_mode"], file["new_type"] = new.get("mode"), new.get("type")
         file["old_object"], file["new_object"] = old.get("sha"), new.get("sha")
-        if ("patch" not in file and old.get("sha") and old.get("sha") == new.get("sha")
+        same_content = old.get("sha") and old.get("sha") == new.get("sha")
+        empty_transition = ((not old and new.get("sha") == EMPTY_BLOB)
+                            or (not new and old.get("sha") == EMPTY_BLOB))
+        if ("patch" not in file and (same_content or empty_transition)
                 and file["additions"] == file["deletions"] == 0):
             file["patch"] = ""
     if any("patch" not in file for file in files):
