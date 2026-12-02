@@ -1,0 +1,34 @@
+[tools."http:h0-grep"]
+version = "0.2.0"
+
+[tools."http:h0-grep".platforms]
+linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/h0-grep-linux-x64", checksum = "sha256:ceb7db58dcb6a415e930fdc940f8df41af62461b5f0eb61231a4e80f5b65d4a8", bin = "h0-grep" }
+windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/h0-grep-windows-x64.exe", checksum = "sha256:c05887832c253090b6e653bb78420cd20acafdc4a13c4749694ac852f9b9ccaa", bin = "h0-grep.exe" }
+
+[tools."http:h0-jq"]
+version = "0.2.0"
+
+[tools."http:h0-jq".platforms]
+linux-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.0/h0-jq-linux-x64", checksum = "sha256:51e38bd9a796640f172a2514cb83a567f929cc76cdd4d62b143a4adb71705618", bin = "h0-jq" }
+windows-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.0/h0-jq-windows-x64.exe", checksum = "sha256:74a124d01a2ef11363ce6bab276471b5e93a99a594d495c4bf93d89507d1455a", bin = "h0-jq.exe" }
+
+[tools."http:h0-mcp"]
+version = "0.1.1"
+
+[tools."http:h0-mcp".platforms]
+linux-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.1/h0-mcp-linux-x64", checksum = "sha256:69d1e325ceaa4b49588b798302ba50594794fee0301a4a6ab43ca2e341fb9421", bin = "h0-mcp" }
+windows-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.1/h0-mcp-windows-x64.exe", checksum = "sha256:444a2aaec0d013dc9a0292710c1d04762b06ca7e2ba5aff5b9414874170a2fe1", bin = "h0-mcp.exe" }
+
+[tools."http:h0-md"]
+version = "0.1.2"
+
+[tools."http:h0-md".platforms]
+linux-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.2/h0-md-linux-x64", checksum = "sha256:5f5f167cbb2858dc61f98ea21cd7c4b02e5011ec443b51935eb764835f0ad390", bin = "h0-md" }
+windows-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.2/h0-md-windows-x64.exe", checksum = "sha256:ffe0c9af2487546a0cdf6e07aedbedc798878ff14a81d4d8011fad5c22bd3dd6", bin = "h0-md.exe" }
+
+[tools."http:h0-redis"]
+version = "0.2.0"
+
+[tools."http:h0-redis".platforms]
+linux-x64 = { url = "https://github.com/h0lang/h0-redis/releases/download/v0.2.0/h0-redis-linux-x64", checksum = "sha256:342e2004ef066107be6757081a9f4342d12798888e3ab072b7bcfdb4b9726e90", bin = "h0-redis" }
+windows-x64 = { url = "https://github.com/h0lang/h0-redis/releases/download/v0.2.0/h0-redis-windows-x64.exe", checksum = "sha256:a3881f054a922a0779b205ab25874248c9112f9682104a69fa58989ab143216e", bin = "h0-redis.exe" }

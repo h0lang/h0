@@ -66,4 +66,6 @@ The example prints the same HTML on both systems. To save it, append `> ci-repor
 
 ## Pin tool versions in a project
 
+[Install all five tools with mise](packaging/mise/) on Linux x64 or Windows x64. The configuration pins each released binary by version and SHA-256.
+
 The [aqua configuration](packaging/aqua/) pins all five tools and verifies release checksums on Linux and Windows x64.
