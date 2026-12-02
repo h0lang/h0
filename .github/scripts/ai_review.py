@@ -32,6 +32,13 @@ def github(path, method="GET", body=None):
     return request("https://api.github.com/repos/" + REPO + path, method, body)
 
 
+def head_github(pr, path, method="GET", body=None):
+    repository = pr["head"]["repo"]["full_name"]
+    if repository == REPO:
+        return github(path, method, body)
+    return request("https://api.github.com/repos/" + repository + path, method, body)
+
+
 def review_changes(pr, files):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
 
@@ -69,6 +76,10 @@ def main():
         new = trees[1].get(file["filename"], {})
         file["old_mode"], file["old_type"] = old.get("mode"), old.get("type")
         file["new_mode"], file["new_type"] = new.get("mode"), new.get("type")
+        file["old_object"], file["new_object"] = old.get("sha"), new.get("sha")
+        if ("patch" not in file and old.get("sha") and old.get("sha") == new.get("sha")
+                and file["additions"] == file["deletions"] == 0):
+            file["patch"] = ""
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
     for file in files:
@@ -80,7 +91,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=8 context=" + review_context_id(pr) + " -->")
+              + " policy=9 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -127,16 +138,22 @@ def main():
         # Match CI to the current PR merge commit, including its base revision.
         merge_sha = current["merge_commit_sha"]
         if current.get("mergeable_state") == "behind":
-            github(path + "/update-branch", "PUT", {"expected_head_sha": sha})
+            merge = github("/git/commits/" + merge_sha)
+            if [parent["sha"] for parent in merge["parents"]] != [base_sha, sha]:
+                return
+            refreshed = head_github(pr, "/git/commits", "POST", {
+                "message": "Merge fixed main snapshot " + base_sha + " for automated validation",
+                "tree": merge["tree"]["sha"], "parents": [sha, base_sha],
+            })
+            head_github(pr, "/git/refs/heads/" + quote(pr["head"]["ref"], safe=""), "PATCH", {
+                "sha": refreshed["sha"], "force": False,
+            })
             return
         runs = []
         for revision in {sha, merge_sha} - {None}:
             runs.extend(github("/actions/workflows/ci.yml/runs?event=pull_request&per_page=100&head_sha=" + revision)["workflow_runs"])
         matching = [
-            run for run in runs if run["head_sha"] == merge_sha
-            or (run["head_sha"] == sha and any(
-                item["number"] == NUMBER and item["head"]["sha"] == sha
-                for item in run["pull_requests"]))
+            run for run in runs if run["head_sha"] in (merge_sha, sha)
         ]
         if matching:
             run = max(matching, key=lambda item: item["id"])

@@ -15,12 +15,12 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False):
         self.writes = []
         reads = 0
         pr = {
             "state": "open", "draft": False, "title": "Change",
-            "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head"},
+            "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
             "base": {"sha": "base", "ref": initial_target}, "merge_commit_sha": "merge",
         }
 
@@ -28,12 +28,12 @@ class ReviewTests(unittest.TestCase):
             nonlocal reads
             if method != "GET":
                 self.writes.append((path, method, body))
-                return {"object": {"sha": "merge"}}
+                return {"sha": "refresh", "object": {"sha": "merge"}}
             if path.startswith("/compare/"):
-                return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", "patch": patch_text,
-                         "additions": 1, "deletions": 0}]}
+                return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only else {"patch": patch_text}),
+                         "additions": 0 if metadata_only else 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
-                return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob"}]}
+                return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}]}
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
             if path.endswith("/protection"):
@@ -45,12 +45,12 @@ class ReviewTests(unittest.TestCase):
             if path.startswith("/contents/"):
                 return {"sha": "changed" if changed_workflow and path.endswith("ref=merge") else "workflow"}
             if path.startswith("/git/commits/"):
-                return {"parents": [{"sha": "base"}, {"sha": "head"}]}
+                return {"tree": {"sha": "tree"}, "parents": [{"sha": "base"}, {"sha": "head"}]}
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
                 return {"workflow_runs": [{
-                    "id": 1, "head_sha": "merge" if fork_run else "head", "status": ci_status,
+                    "id": 1, "head_sha": "merge" if fork_run is True else "head", "status": ci_status,
                     "conclusion": ci,
                     "pull_requests": [] if fork_run else [{"number": review.NUMBER, "base": {"sha": "base"}, "head": {"sha": "head"}}],
                 }]}
@@ -83,7 +83,7 @@ class ReviewTests(unittest.TestCase):
             self.reviewed_files = model.call_args.args[1] if model.call_args else []
 
     def merged(self):
-        return any(method == "PATCH" for _, method, _ in self.writes)
+        return any(path == "/git/refs/heads/main" and method == "PATCH" for path, method, _ in self.writes)
 
     def test_approved_current_head_and_successful_ci_merge(self):
         self.execute()
@@ -126,7 +126,7 @@ class ReviewTests(unittest.TestCase):
     def test_retry_reuses_trusted_review(self):
         self.execute(previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",
-            "body": "<!-- h0-ai-review head=head base=base policy=8 context=none -->\nReview\nDecision: approve",
+            "body": "<!-- h0-ai-review head=head base=base policy=9 context=none -->\nReview\nDecision: approve",
         }])
         self.assertEqual(self.model_calls, 0)
         self.assertEqual(len(self.writes), 2)
@@ -135,14 +135,14 @@ class ReviewTests(unittest.TestCase):
     def test_contributor_cannot_forge_cached_review(self):
         self.execute(previous=[{
             "user": {"login": "contributor"}, "commit_id": "head",
-            "body": "<!-- h0-ai-review head=head base=base policy=8 context=none -->\nReview\nDecision: approve",
+            "body": "<!-- h0-ai-review head=head base=base policy=9 context=none -->\nReview\nDecision: approve",
         }])
         self.assertEqual(self.model_calls, 1)
 
     def test_old_base_review_is_not_reused(self):
         self.execute(previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",
-            "body": "<!-- h0-ai-review head=head base=old policy=8 context=none -->\nReview\nDecision: approve",
+            "body": "<!-- h0-ai-review head=head base=old policy=9 context=none -->\nReview\nDecision: approve",
         }])
         self.assertEqual(self.model_calls, 1)
 
@@ -178,7 +178,7 @@ class ReviewTests(unittest.TestCase):
             output.write_text(json.dumps({
                 "decision": "approve", "summary": "ok", "findings": []}), encoding="utf-8")
         pr = {"number": 9, "title": "", "body": "",
-              "head": {"sha": "head"}, "base": {"sha": "base"}}
+              "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}}, "base": {"sha": "base"}}
         with tempfile.TemporaryDirectory(dir=scratch) as directory, patch.object(
                 adapter.subprocess, "run", invoke), patch.dict(
                     os.environ, GITHUB_TOKEN="private-fixture", OPENAI_API_KEY="fixture"):
@@ -203,7 +203,7 @@ class ReviewTests(unittest.TestCase):
         scratch = Path(__file__).resolve().parents[2] / "build" / "review-tests"
         scratch.mkdir(parents=True, exist_ok=True)
         pr = {"number": 9, "title": "", "body": "",
-              "head": {"sha": "head"}, "base": {"sha": "base"}}
+              "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}}, "base": {"sha": "base"}}
         calls = []
         def invoke(command, **kwargs):
             output = Path(command[command.index("-o") + 1])
@@ -231,7 +231,7 @@ class ReviewTests(unittest.TestCase):
     def test_new_evidence_reconsiders_previous_rejection(self):
         self.execute(context="new-evidence", previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",
-            "body": "<!-- h0-ai-review head=head base=base policy=8 context=none -->\nReview\nDecision: reject",
+            "body": "<!-- h0-ai-review head=head base=base policy=9 context=none -->\nReview\nDecision: reject",
         }])
         self.assertEqual(self.model_calls, 1)
         self.assertTrue(self.merged())
@@ -247,9 +247,18 @@ class ReviewTests(unittest.TestCase):
 
     def test_behind_branch_is_updated_with_expected_head_before_integration(self):
         self.execute(behind=True)
-        self.assertFalse(self.merged())
-        self.assertEqual(self.writes[-1], (
-            "/pulls/" + str(review.NUMBER) + "/update-branch", "PUT", {"expected_head_sha": "head"}))
+        self.assertEqual(self.writes[-2], ("/git/commits", "POST", {"message": "Merge fixed main snapshot base for automated validation", "tree": "tree", "parents": ["head", "base"]}))
+        self.assertEqual(self.writes[-1], ("/git/refs/heads/feature", "PATCH", {"sha": "refresh", "force": False}))
+
+    def test_metadata_only_change_is_reviewable_with_identical_objects(self):
+        self.execute(metadata_only=True, review_only=True)
+        self.assertEqual(self.model_calls, 1)
+        self.assertEqual(self.reviewed_files[0]["patch"], "")
+        self.assertEqual(self.reviewed_files[0]["old_object"], self.reviewed_files[0]["new_object"])
+
+    def test_unassociated_fork_head_run_requires_exact_checkout(self):
+        self.execute(fork_run="head")
+        self.assertTrue(self.merged())
 
     def test_file_type_transition_is_included_in_review(self):
         self.execute(review_only=True)
