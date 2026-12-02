@@ -1,0 +1,101 @@
+packages:
+  - type: github_release
+    repo_owner: h0lang
+    repo_name: h0-grep
+    description: Fixed-string search CLI
+    asset: h0-grep-linux-x64
+    format: raw
+    overrides:
+      - goos: windows
+        asset: h0-grep-windows-x64.exe
+    supported_envs:
+      - linux/amd64
+      - windows/amd64
+    checksum:
+      type: github_release
+      asset: SHA256SUMS.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([A-Fa-f0-9]{64})'
+        file: '^[A-Fa-f0-9]{64}\s+(\S+)$'
+  - type: github_release
+    repo_owner: h0lang
+    repo_name: h0-jq
+    description: Standalone JSON processor
+    asset: h0-jq-linux-x64
+    format: raw
+    overrides:
+      - goos: windows
+        asset: h0-jq-windows-x64.exe
+    supported_envs:
+      - linux/amd64
+      - windows/amd64
+    checksum:
+      type: github_release
+      asset: SHA256SUMS.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([A-Fa-f0-9]{64})'
+        file: '^[A-Fa-f0-9]{64}\s+(\S+)$'
+  - type: github_release
+    repo_owner: h0lang
+    repo_name: h0-mcp
+    description: Local MCP tool server over stdio
+    asset: h0-mcp-linux-x64
+    format: raw
+    overrides:
+      - goos: windows
+        asset: h0-mcp-windows-x64.exe
+    supported_envs:
+      - linux/amd64
+      - windows/amd64
+    checksum:
+      type: github_release
+      asset: SHA256SUMS.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([A-Fa-f0-9]{64})'
+        file: '^[A-Fa-f0-9]{64}\s+(\S+)$'
+  - type: github_release
+    repo_owner: h0lang
+    repo_name: h0-md
+    description: Markdown to HTML converter
+    asset: h0-md-linux-x64
+    format: raw
+    overrides:
+      - goos: windows
+        asset: h0-md-windows-x64.exe
+    supported_envs:
+      - linux/amd64
+      - windows/amd64
+    checksum:
+      type: github_release
+      asset: SHA256SUMS.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([A-Fa-f0-9]{64})'
+        file: '^[A-Fa-f0-9]{64}\s+(\S+)$'
+  - type: github_release
+    repo_owner: h0lang
+    repo_name: h0-redis
+    description: Loopback RESP2 key-value server
+    asset: h0-redis-linux-x64
+    format: raw
+    overrides:
+      - goos: windows
+        asset: h0-redis-windows-x64.exe
+    supported_envs:
+      - linux/amd64
+      - windows/amd64
+    checksum:
+      type: github_release
+      asset: SHA256SUMS.txt
+      algorithm: sha256
+      file_format: regexp
+      pattern:
+        checksum: '^([A-Fa-f0-9]{64})'
+        file: '^[A-Fa-f0-9]{64}\s+(\S+)$'

@@ -1,0 +1,21 @@
+checksum:
+  enabled: true
+  require_checksum: true
+  supported_envs:
+    - linux/amd64
+    - windows/amd64
+registries:
+  - name: h0-tools
+    type: local
+    path: registry.yaml
+packages:
+  - name: h0lang/h0-grep@v0.1.1
+    registry: h0-tools
+  - name: h0lang/h0-jq@v0.2.0
+    registry: h0-tools
+  - name: h0lang/h0-mcp@v0.1.1
+    registry: h0-tools
+  - name: h0lang/h0-md@v0.1.1
+    registry: h0-tools
+  - name: h0lang/h0-redis@v0.1.1
+    registry: h0-tools

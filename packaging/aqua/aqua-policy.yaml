@@ -1,0 +1,15 @@
+registries:
+  - name: h0-tools
+    type: local
+    path: registry.yaml
+packages:
+  - name: h0lang/h0-grep
+    registry: h0-tools
+  - name: h0lang/h0-jq
+    registry: h0-tools
+  - name: h0lang/h0-mcp
+    registry: h0-tools
+  - name: h0lang/h0-md
+    registry: h0-tools
+  - name: h0lang/h0-redis
+    registry: h0-tools
