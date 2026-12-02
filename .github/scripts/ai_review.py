@@ -59,7 +59,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=5 context=" + review_context_id(pr) + " -->")
+              + " policy=6 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -82,7 +82,11 @@ def main():
             or current["state"] != "open" or current["draft"]):
         return
     if decision is not None:
-        body = marker + "\nAI review of " + sha + "\n\n" + decision["summary"]
+        body = (marker + "\nAI review of " + sha
+                + "\nTarget branch: " + pr["base"]["ref"]
+                + "\nReviewed base: " + base_sha
+                + "\nThis verdict applies only to this head and target snapshot."
+                + "\n\n" + decision["summary"])
         if decision["findings"]:
             body += "\n\n" + "\n".join("- " + item for item in decision["findings"])
         # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
