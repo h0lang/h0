@@ -294,8 +294,6 @@ def parse_args(argv=None):
 
 
 def main():
-    import requests
-
     args = parse_args()
     runtime = args.runtime.resolve()
     (runtime / "tmp").mkdir(parents=True, exist_ok=True)
