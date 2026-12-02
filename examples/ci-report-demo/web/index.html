@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Run three H0 release binaries to turn a CI failure into an incident report.">
+  <title>H0 Live Demo | CI incident report</title>
+  <link rel="stylesheet" href="demo.css?v=1">
+  <script src="demo.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top shell">
+    <a href="https://h0lang.com/" class="brand"><b>H0</b> <span data-i="brand">Live demo</span></a>
+    <nav aria-label="Project"><a href="https://github.com/h0lang/h0/blob/main/TOOLS-QUICKSTART.md" data-i="local">Run locally</a><button id="language" type="button" lang="ko">한국어</button></nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <h1 id="title" data-i="title">From a CI failure
+to an incident report.</h1>
+      <p data-i="intro">Pick a CI failure. Three released H0 tools find the failed job, pull the relevant log lines, and generate the report.</p>
+      <div class="facts"><p><b>515,728 B</b><span data-i="bytes">combined Linux x64 executable size</span></p><p><b data-i="release">Release builds</b><span data-i="where">run on the server for each request</span></p></div>
+    </section>
+    <section class="workbench" aria-labelledby="input-label">
+      <div class="toolbar">
+        <label id="input-label" for="incident" data-i="scenario">Sample CI incident</label>
+        <select id="incident">
+          <option value="tests" data-i="tests">API test returned 503</option>
+          <option value="build" data-i="build">Release build failed to link</option>
+          <option value="deploy" data-i="deploy">Deploy health check timed out</option>
+        </select>
+        <button id="run" type="button" data-i="run" disabled>Run pipeline <span aria-hidden="true">↗</span></button>
+      </div>
+      <p id="status" role="status" data-state="loading" data-i="loading">Running the release binaries…</p>
+      <div class="columns">
+        <div class="steps">
+          <article>
+            <div><a href="https://github.com/h0lang/h0-jq/releases/tag/v0.2.0"><code>h0-jq</code></a><span data-i="jq">Find the failed job</span></div>
+            <pre id="job">—</pre>
+            <details><summary data-i="json">Inspect input JSON</summary><pre id="json-source"></pre></details>
+          </article>
+          <article>
+            <div><a href="https://github.com/h0lang/h0-grep/releases/tag/v0.1.1"><code>h0-grep</code></a><span data-i="grep">Extract matching log lines</span></div>
+            <pre id="matches">—</pre>
+            <details><summary data-i="log">Inspect raw CI log</summary><pre id="log-source"></pre></details>
+          </article>
+          <article>
+            <div><a href="https://github.com/h0lang/h0-md/releases/tag/v0.1.2"><code>h0-md</code></a><span data-i="md">Render the incident report</span></div>
+            <details><summary data-i="markdown">Inspect generated Markdown</summary><pre id="markdown-source"></pre></details>
+          </article>
+        </div>
+        <section class="result" aria-labelledby="report-title">
+          <h2 id="report-title" data-i="report">Generated report</h2>
+          <iframe id="report" title="Generated report" sandbox referrerpolicy="no-referrer"></iframe>
+        </section>
+      </div>
+      <noscript>This demo requires JavaScript to display native tool output.</noscript>
+    </section>
+    <section class="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title" data-i="evidence">How the report renderer got here</h2>
+      <p data-i="fix">Every run feeds a UTF-8 signature into h0-md. An AI agent fixed a bug that turned the report heading into plain text. A separate AI reviewer caught an edge case, then the corrected patch passed Windows and Linux checks and merged automatically.</p>
+      <div class="links">
+        <a href="https://hae.so/project-h0/workflow-demo/" data-i="replay">Run the original and fixed binaries <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/h0lang/h0-md/pull/3/files" data-i="patch">Read the patch and tests <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/h0lang/h0-md/pull/3#issuecomment-7347127511" data-i="merge">See the automatic merge record <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
