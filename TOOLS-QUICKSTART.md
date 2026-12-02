@@ -2,6 +2,8 @@
 
 In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` finds its error line, and `h0-md` renders a short report as HTML. The inputs are sample data. Run the commands in a fresh working directory on Linux x64 or Windows x64.
 
+The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
+
 The December 2, 2026 bundle includes prebuilt executables for all five tools. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-02.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-SHA256SUMS.txt) before extraction.
 
 ## Linux x64
