@@ -56,6 +56,7 @@ class ReviewTests(unittest.TestCase):
                 extra = [{"name": name, "head_sha": "head", "app": {"id": 15368}, "check_suite": {"id": 901}, "conclusion": "failure"} for name in review.REQUIRED_CHECKS] if newer_native_failure else []
                 result = {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "check_suite": {"id": 900}, "conclusion": "success" if native_checks and not (native_results_changed and native_reads > 1) else "failure"} for name in review.REQUIRED_CHECKS]}
                 result["check_runs"].extend(extra)
+                result["check_runs"].append({"name": "unrelated", "check_suite": None, "head_sha": "head", "app": {"id": 1}})
                 return result
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
@@ -780,6 +781,36 @@ class ReviewTests(unittest.TestCase):
                  for number in (1, 2)]
         self.assertEqual(adapter.process_pulls(controller, pulls), [1])
         self.assertEqual(seen, [1, 2])
+
+    def test_review_results_are_transient_and_missing_output_cannot_reuse_a_verdict(self):
+        import json
+        import tempfile
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        scratch = Path(__file__).resolve().parents[2] / "build" / "review-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        pr = {"number": 1, "head": {"sha": "head"}, "base": {"sha": "base"}, "title": "Change", "body": ""}
+        outputs = []
+        def invoke(command, **kwargs):
+            output = Path(command[command.index("-o") + 1])
+            outputs.append(output)
+            output.write_text(json.dumps({"decision": "approve", "summary": "Reviewed", "findings": []}), encoding="utf-8")
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            (runtime / "tmp").mkdir()
+            with patch.object(adapter.subprocess, "run", invoke), patch.object(adapter.uuid, "uuid4", return_value=types.SimpleNamespace(int=0)):
+                for _ in range(20):
+                    self.assertEqual(adapter.codex_review(pr, [], runtime)["decision"], "approve")
+            self.assertEqual(len(list(runtime.glob("*.log"))), 2)
+            self.assertEqual(len(set(outputs)), 20)
+            self.assertTrue(all(not output.exists() for output in outputs))
+            with patch.object(adapter.subprocess, "run"):
+                with self.assertRaises(FileNotFoundError):
+                    adapter.codex_review(pr, [], runtime)
+            self.assertEqual(list((runtime / "tmp").iterdir()), [])
 
     def test_watch_lists_all_pr_pages(self):
         adapter_spec = importlib.util.spec_from_file_location(

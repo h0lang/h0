@@ -194,7 +194,7 @@ def native_checks_passed(sha):
     while True:
         checks = github("/commits/" + sha + "/check-runs?filter=latest&per_page=100&page=" + str(page))["check_runs"]
         for check in checks:
-            suite = check.get("check_suite", {}).get("id")
+            suite = (check.get("check_suite") or {}).get("id")
             if (check["name"] in REQUIRED_CHECKS and check["head_sha"] == sha
                     and check.get("app", {}).get("id") == 15368 and suite is not None):
                 suites.setdefault(suite, []).append(check)
