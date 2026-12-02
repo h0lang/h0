@@ -13,17 +13,25 @@ Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.
 
-To load the [H0 Tape skill](skills/h0-tape/SKILL.md) in a project with the Agent Skills CLI, run:
+### Install the H0 Tape skill
+
+The [H0 Tape skill](skills/h0-tape/SKILL.md) gives coding agents the native editing and verification workflow for `.h0` files. Choose the install commands for your client.
+
+**Codex CLI**
+
+With Git and Codex CLI installed, add the Project H0 marketplace and install the plugin.
 
 ```sh
-npx skills add h0lang/h0 --skill h0-tape
+codex plugin marketplace add h0lang/h0 --sparse .claude-plugin --sparse skills --sparse assets
+codex plugin add h0@h0lang
+codex plugin list --marketplace h0lang
 ```
 
-The skill gives coding agents the native editing and verification workflow for `.h0` files.
+Start a new Codex session in your project. Use `/skills` to select H0 Tape and give Codex the file or change you want to work on.
 
 **Claude Code plugin**
 
-In a terminal with Claude Code installed, add the Project H0 marketplace and install its H0 plugin.
+With Git and Claude Code installed, add the Project H0 marketplace and install the plugin.
 
 ```sh
 claude plugin marketplace add h0lang/h0 --sparse .claude-plugin skills
@@ -31,7 +39,15 @@ claude plugin install h0@h0lang
 claude plugin list
 ```
 
-Open a Claude Code session in your project and invoke `/h0:h0-tape` with the file or change you want the agent to work on. The plugin loads the H0 Tape skill. The native downloads below provide the compiler used by the skill on Windows and Linux x64.
+Open a Claude Code session in your project and invoke `/h0:h0-tape` with the file or change you want the agent to work on.
+
+**Agent Skills CLI**
+
+```sh
+npx skills add h0lang/h0 --skill h0-tape
+```
+
+### Native toolchain
 
 Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. A Git checkout or separate compiler toolchain is optional.
 
