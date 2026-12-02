@@ -57,7 +57,9 @@ H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,1
 
 The source-token comparison below covers the two displayed kernels. It does not measure a complete coding-agent session, including prompts, reasoning, tool calls and retries. Runtime and memory results describe the listed workloads and test environment. They do not establish general application performance, full API compatibility or improved accuracy for small on-device models.
 
-Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernels (6 warmups, 9 samples; `Clang 20.1.2 -O3 -march=native`, `rustc 1.100 -O3 -C target-cpu=native`, `Go 1.27`, `Java 21`, `Node.js 24`, `Python 3.10`):
+The source-token row recounts the displayed H0, Rust and C++17 snippets. The timing harness used a multi-line Rust `sum` function and an extra blank line, which counted 75 tokens. The Python and Go counts come from the harness.
+
+The timing benchmark used the same `sum` and `sad` byte-reduction tasks across seven languages. The native Windows x64 timings used DLLs built for the harness, including H0's library backend. The suite used 6 warmups and 9 samples with Clang 20.1.2, rustc 1.100, Go 1.27, Java 21, Node.js 24 and Python 3.10. Clang used `-O3 -march=native`. Rust used `-O3 -C target-cpu=native`.
 
 | Metric | **H0 (Native)** | Python 3 | Rust (`-O3`) | Go | C++17 (`-O3`) |
 | --- | --- | --- | --- | --- | --- |
