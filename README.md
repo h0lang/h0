@@ -6,6 +6,28 @@
 [![Website](https://img.shields.io/badge/website-h0lang.com-ff4e7f)](https://h0lang.com)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
+
+## Download and run
+
+Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. A Git checkout or separate compiler toolchain is optional.
+
+Extract the archive and open a terminal in its `h0` directory.
+
+**Windows PowerShell**
+
+```powershell
+.\h0.cmd run examples\calendar.h0 -- 2026
+```
+
+**Linux x64**
+
+```sh
+./h0 run examples/calendar.h0 -- 2026
+```
+
+The calendar starts with `2026-01`. Download integrity hashes are published in [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
+
+
 H0 replaces human-oriented syntax boilerplate with positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`, 3 bytes / ~1 token per glyph) as a dense single-token instruction and macro encoding space. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
