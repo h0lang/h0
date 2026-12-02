@@ -14,6 +14,10 @@ MERGE_ENABLED = True
 TARGET_BRANCH = "main"
 WAIT_FOR_CI = True
 DISPATCHES = {}
+REQUIRED_CHECKS = {
+    "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+    "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+}
 
 
 def review_context_id(pr):
@@ -93,6 +97,23 @@ def workflow_identity(revision):
     if not entry or entry["mode"] != "100644" or entry["type"] != "blob":
         raise RuntimeError("Snapshot workflow must be a regular file")
     return entry["sha"], entry["mode"], entry["type"]
+
+
+def native_checks_passed(sha):
+    passed = set()
+    page = 1
+    while True:
+        checks = github("/commits/" + sha + "/check-runs?filter=latest&per_page=100&page=" + str(page))["check_runs"]
+        for check in checks:
+            if (check["name"] in REQUIRED_CHECKS and check["head_sha"] == sha
+                    and check.get("app", {}).get("id") == 15368
+                    and check["conclusion"] == "success"):
+                passed.add(check["name"])
+        if REQUIRED_CHECKS.issubset(passed):
+            return True
+        if len(checks) < 100:
+            return False
+        page += 1
 
 
 def checked_out_commit(log):
@@ -197,11 +218,13 @@ def main():
         # Match CI to the current PR merge commit, including its base revision.
         merge_sha = current["merge_commit_sha"]
         if current.get("mergeable_state") == "behind":
-            merge = github("/git/commits/" + merge_sha)
-            if [parent["sha"] for parent in merge["parents"]] != [base_sha, sha]:
-                return
             refresh_branch(pr, merge_sha, base_sha)
             return
+        if not native_checks_passed(sha):
+            if not WAIT_FOR_CI:
+                return
+            time.sleep(20)
+            continue
         runs = snapshot_runs(base_sha)
         matching = [
             run for run in runs if run["head_sha"] == base_sha
@@ -213,13 +236,22 @@ def main():
             dispatch_snapshot(base_sha, merge_sha)
         for run in sorted({item["id"]: item for item in matching}.values(),
                           key=lambda item: (item.get("updated_at", ""), item["id"], item.get("run_attempt", 1)), reverse=True):
-            jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
-                          + str(run.get("run_attempt", 1)) + "/jobs?per_page=100")["jobs"]
+            if run["status"] != "completed":
+                continue
+            if run["conclusion"] != "success":
+                raise RuntimeError("Latest trusted snapshot CI did not pass")
+            latest_jobs = {}
+            for attempt in range(run.get("run_attempt", 1), 0, -1):
+                attempt_jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
+                                      + str(attempt) + "/jobs?per_page=100")["jobs"]
+                for job in attempt_jobs:
+                    if job["name"] in REQUIRED_CHECKS:
+                        latest_jobs.setdefault(job["name"], job)
+                if REQUIRED_CHECKS.issubset(latest_jobs):
+                    break
+            jobs = list(latest_jobs.values())
             passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
-            expected = {
-                "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
-                "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
-            }
+            expected = REQUIRED_CHECKS
             if run["status"] == "completed":
                 checked_out = []
                 for job in jobs:

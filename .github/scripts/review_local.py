@@ -72,9 +72,9 @@ def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
         git("init", "--bare", str(repository))
     source = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + ".git"
     depth = ["--unshallow"] if (repository / "shallow").exists() else []
-    git("--git-dir=" + str(repository), "fetch", "--no-tags", *depth, source, merge_sha)
-    tree = git("--git-dir=" + str(repository), "rev-parse", merge_sha + "^{tree}")
     head_sha = pr["head"]["sha"]
+    git("--git-dir=" + str(repository), "fetch", "--no-tags", *depth, source, head_sha, base_sha)
+    tree = git("--git-dir=" + str(repository), "merge-tree", "--write-tree", head_sha, base_sha).splitlines()[0]
     refreshed = git("--git-dir=" + str(repository), "commit-tree", tree,
                     "-p", head_sha, "-p", base_sha,
                     input="Merge fixed main snapshot " + base_sha + " for automated validation\n")

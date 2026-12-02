@@ -16,8 +16,9 @@ DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False):
         self.writes = []
+        self.api_reads = []
         reads = 0
         pr = {
             "state": "open", "draft": False, "title": "Change",
@@ -30,11 +31,14 @@ class ReviewTests(unittest.TestCase):
             if method != "GET":
                 self.writes.append((path, method, body))
                 return {"sha": "refresh", "object": {"sha": "merge"}}
+            self.api_reads.append(path)
             if path.startswith("/compare/"):
                 return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only else {"patch": patch_text}),
                          "additions": 0 if metadata_only else 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
                 return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}, {"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]}
+            if "/check-runs?" in path:
+                return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "conclusion": "success" if native_checks else "failure"} for name in review.REQUIRED_CHECKS]}
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
             if path.endswith("/protection"):
@@ -60,6 +64,8 @@ class ReviewTests(unittest.TestCase):
                     raise log_error_type("logs unavailable")
                 return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
             if "/jobs?" in path:
+                if partial_attempt and "/attempts/2/" in path:
+                    return {"jobs": [{"id": 102, "name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)", "conclusion": job}]}
                 return {"jobs": [
                     {"id": 201 if "/runs/2/" in path else 101, "name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                      "conclusion": job},
@@ -284,6 +290,11 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
         self.assertEqual(self.writes[-1][0], "/actions/workflows/ai-snapshot-ci.yml/dispatches")
 
+    def test_native_protection_checks_remain_an_explicit_dependency(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(native_checks=False)
+        self.assertFalse(self.merged())
+
     def test_real_adapter_http_error_allows_other_candidate_evidence(self):
         try:
             import requests
@@ -294,8 +305,13 @@ class ReviewTests(unittest.TestCase):
 
     def test_newer_failed_attempt_blocks_an_older_verified_pass(self):
         with self.assertRaises(RuntimeError):
-            self.execute(unrelated_run="same", newer_failed_rerun=True, ci="failure")
+            self.execute(unrelated_run="same", newer_failed_rerun=True, ci="failure", partial_attempt=True)
         self.assertFalse(self.merged())
+
+    def test_partial_rerun_carries_forward_the_unrerun_required_job(self):
+        self.execute(newer_failed_rerun=True, partial_attempt=True)
+        self.assertTrue(self.merged())
+        self.assertTrue(any("/attempts/1/jobs" in path for path in self.api_reads))
 
     def test_dispatch_failure_still_consumes_retry_budget(self):
         with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(
