@@ -183,14 +183,18 @@ For local MCP tools, the standalone [h0-mcp release](https://github.com/h0lang/h
 
 ## Toolchain and Documentation
 
-- **Benchmarked Standalone Ecosystem Repositories (Pure H0, prebuilt releases)**:
-  | Repository | Binary (Linux ELF) | Verified Benchmark & True `vfork` RSS (Debian Linux x86-64) |
-  | --- | ---: | --- |
-  | [h0lang/h0-jq](https://github.com/h0lang/h0-jq) | **43.8 KB** | Zero-DOM 64-bit SWAR JSON engine — **up to 6.0× faster than `jq 1.7.1`** (`78.7 ms` validate, `0.23 ms` cold start, `6.89 MB` peak RSS on 6.81 MiB JSON vs `42.4 MB` in `jq`) |
-  | [h0lang/h0-redis](https://github.com/h0lang/h0-redis) | **41.3 KB** | RESP2 KV server (`PING/SET/GET/DEL/INCR/EXPIRE/TTL`, `[PORT]`) — **71× smaller than `redis-server 7.4.2`**, matches Redis at `223.8k GET/s` (P=16) & `21.5 µs` p50 with `4–88 KB` idle RAM |
-  | [h0lang/h0-mcp](https://github.com/h0lang/h0-mcp) | **45.7 KB** | Native JSON-RPC 2.0 MCP server — **`0.51 ms`** cold-start session (**443× faster than Node.js**), **`564 KB`** peak RSS (**82.9× less RAM than Node.js**) |
-  | [h0lang/h0-grep](https://github.com/h0lang/h0-grep) | **18.8 KB** | 12-line literal fixed-string CLI (`-Fn`) — **`0.30 ms`** cold start (**3.8× faster than GNU `grep`**), **`564 KB`** peak RSS (`10.5×` smaller than GNU `grep`, `270×` less RAM than Node.js) |
-  | [h0lang/h0-md](https://github.com/h0lang/h0-md) | **141.2 KB** | CommonMark → HTML (`[FILE]`/stdin) — **609/652 (93.4%)** official CommonMark 0.31.2 spec, **`0.32 ms`** start (**2× faster than C `cmark`**), **`2.48 MB`** RSS on 2.2 MiB (**14× less RAM than `cmark`**) |
+Five standalone tools written in H0 ship prebuilt executables. The table shows exact download sizes for the linked releases. Each repository documents its own benchmark workloads and results.
+
+| Project | Release | Linux x64 bytes | Windows x64 bytes | What it does |
+| --- | --- | ---: | ---: | --- |
+| [h0-jq](https://github.com/h0lang/h0-jq) | [v0.2.0](https://github.com/h0lang/h0-jq/releases/tag/v0.2.0) | 348,122 | 345,088 | JSON filters, recursive functions and regular expressions |
+| [h0-redis](https://github.com/h0lang/h0-redis) | [v0.1.1](https://github.com/h0lang/h0-redis/releases/tag/v0.1.1) | 44,811 | 59,392 | RESP2 key-value server |
+| [h0-mcp](https://github.com/h0lang/h0-mcp) | [v0.1.1](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.1) | 47,647 | 49,152 | Four local tools over MCP stdio |
+| [h0-grep](https://github.com/h0lang/h0-grep) | [v0.1.1](https://github.com/h0lang/h0-grep/releases/tag/v0.1.1) | 19,290 | 30,720 | Fixed-string search CLI |
+| [h0-md](https://github.com/h0lang/h0-md) | [v0.1.1](https://github.com/h0lang/h0-md/releases/tag/v0.1.1) | 147,862 | 159,744 | Markdown-to-HTML conversion |
+
+Find direct downloads, checksums and the optional MCP packages in the [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md), verified on 2026-12-02.
+
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt), [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1), [bootstrap/rebuild.sh](bootstrap/rebuild.sh), [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md), [CORE.md](CORE.md), [AGENTS.md](AGENTS.md), [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
 - **Libraries & Examples**: [Standard library](std/) (131 modules), [Examples](examples/) (106 programs)
