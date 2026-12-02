@@ -25,6 +25,36 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+CHECK_PROFILES = {
+    "h0": frozenset({
+        "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+        "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+    }),
+    "h0-mcp": frozenset({
+        "Linux x64 (Build + Protocol Tests + Benchmark)",
+        "Windows x64 (Build + Protocol Tests)",
+    }),
+}
+
+
+def configure_profile(controller, profile="h0", evidence=None, review_only=False):
+    """Select trusted local policy; PR data cannot choose a profile or check names."""
+    required_checks = CHECK_PROFILES[profile]
+    controller.REQUIRED_CHECKS = set(required_checks)
+    controller.MERGE_ENABLED = not review_only
+
+    def context_id(pr):
+        matched = matching_evidence(pr, evidence)
+        # Preserve the compiler worker's existing policy-13 cache namespace.
+        # Only the fixed h0 profile may reuse legacy context=none/evidence hashes.
+        if profile == "h0":
+            return hashlib.sha256(json.dumps(matched, sort_keys=True).encode()).hexdigest() if matched else "none"
+        context = {"profile": profile, "required_checks": sorted(required_checks),
+                   "evidence": matched}
+        return hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()
+
+    controller.review_context_id = context_id
+
 
 class BearerAuth:
     def __init__(self, token):
@@ -249,17 +279,23 @@ def process_pulls(controller, pulls, fail_fast=False):
     return failed
 
 
-def main():
-    import requests
-
+def parse_args(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default="h0lang/h0")
+    parser.add_argument("--profile", choices=tuple(CHECK_PROFILES), default="h0",
+                        help="Trusted required-check policy (default: h0); independent of --repo")
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--pr", type=int)
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--review-only", action="store_true")
     parser.add_argument("--evidence", type=Path)
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main():
+    import requests
+
+    args = parse_args()
     runtime = args.runtime.resolve()
     (runtime / "tmp").mkdir(parents=True, exist_ok=True)
     # Keep the descriptor alive for the process lifetime. OS locks release on exit.
@@ -281,11 +317,9 @@ def main():
     api = ConditionalGitHubAPI(session)
 
     controller.request = api
-    controller.MERGE_ENABLED = not args.review_only
     controller.WAIT_FOR_CI = not args.watch
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
-    controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
-        matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
+    configure_profile(controller, args.profile, evidence, args.review_only)
     controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
