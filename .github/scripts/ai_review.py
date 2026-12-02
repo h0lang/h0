@@ -302,6 +302,17 @@ def main():
                             or (not new and old.get("sha") == EMPTY_BLOB))
         if ("patch" not in file and (same_content or empty_transition)
                 and file["additions"] == file["deletions"] == 0):
+            if same_content and new.get("sha") != EMPTY_BLOB:
+                size = new.get("size")
+                if new.get("type") != "blob" or not isinstance(size, int) or not 0 <= size <= 100000:
+                    raise ValueError("Unreviewable metadata-only content")
+                blob = github("/git/blobs/" + new["sha"])
+                if blob.get("encoding") != "base64" or blob.get("sha") != new["sha"]:
+                    raise ValueError("Invalid immutable metadata-only blob")
+                raw = base64.b64decode("".join(blob["content"].split()), validate=True)
+                if len(raw) != size:
+                    raise ValueError("Incomplete metadata-only content")
+                file["unchanged_content"] = raw.decode("utf-8")
             file["patch"] = ""
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
@@ -314,7 +325,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=12 description=" + description_id(pr)
+              + " policy=13 description=" + description_id(pr)
               + " context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
