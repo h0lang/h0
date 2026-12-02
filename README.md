@@ -9,7 +9,7 @@
 
 ## Download and run
 
-Start with [H0 Byte Lab](https://hae.so/project-h0/byte-lab/) to run two H0 benchmark functions in your browser. Compare two UTF-8 inputs and see their byte sums and absolute differences. [Source and build instructions](examples/byte-lab/)
+Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the same Markdown through the original and fixed `h0-md` binaries, then follow the H0 code change through review, CI, and automatic merge. [Demo source and reproduction](examples/agent-workflow/)
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.
 
@@ -56,6 +56,8 @@ H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,1
 ---
 
 ## Published benchmark examples
+
+[H0 Byte Lab](https://hae.so/project-h0/byte-lab/) runs the two byte-processing functions below. [Source and build instructions](examples/byte-lab/)
 
 The source-token comparison below covers the two displayed kernels. It does not measure a complete coding-agent session, including prompts, reasoning, tool calls and retries. Runtime and memory results describe the listed workloads and test environment. They do not establish general application performance, full API compatibility or improved accuracy for small on-device models.
 

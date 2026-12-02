@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Run an actual H0 fix before and after, then inspect its source, tests and AI review.">
+  <title>H0 Engineering Demo | Markdown regression</title>
+  <link rel="stylesheet" href="demo.css?v=3">
+  <script defer src="demo.js?v=2"></script>
+</head>
+<body>
+  <header class="top">
+    <nav class="wrap" aria-label="Project">
+      <a class="wordmark" href="https://h0lang.com">H0 <span>Engineering demo</span></a>
+      <div class="nav-actions">
+        <a href="https://github.com/h0lang/h0-md/pull/3" data-copy="pull">View pull request</a>
+        <button type="button" id="language" lang="ko">한국어</button>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <p class="project"><a href="https://github.com/h0lang/h0-md">h0-md</a><span aria-hidden="true">/</span><span data-copy="regression">Markdown regression</span></p>
+      <h1 id="title" data-copy="title">A heading disappeared from the release notes.</h1>
+      <p class="lede" data-copy="intro">A UTF-8 signature made h0-md render a Markdown heading as a paragraph. An AI agent reproduced the bug, changed the H0 source, and submitted a regression test.</p>
+      <a class="primary" href="#verification" data-copy="jump">Run the verification <span aria-hidden="true">↓</span></a>
+    </section>
+    <section id="verification" class="bench" aria-labelledby="verify-title">
+      <div class="bench-head">
+        <div>
+          <h2 id="verify-title" data-copy="verify">Compare the actual binaries</h2>
+          <p data-copy="instructions">Select a fixture to feed the same Markdown into both Linux x64 builds.</p>
+        </div>
+        <button type="button" class="primary" id="run" data-copy="run" disabled>Run both builds</button>
+      </div>
+      <div class="options">
+        <label for="fixture" data-copy="fixture">Input fixture</label>
+        <select id="fixture">
+          <option value="release" data-copy="release">Release notes with a UTF-8 signature</option>
+          <option value="plain" data-copy="plain">The same file without a signature</option>
+          <option value="signature" data-copy="signature">Signature and no Markdown</option>
+          <option value="interior" data-copy="interior">U+FEFF inside a paragraph</option>
+        </select>
+        <p id="status" role="status" data-copy="waiting">Loading build evidence…</p>
+      </div>
+      <div class="comparison">
+        <article class="output">
+          <header><h3 data-copy="before">Before the fix</h3><code id="base"></code></header>
+          <iframe id="before-view" title="Output before the fix" data-copy-title="before-view" sandbox></iframe>
+          <details><summary data-copy="html">HTML output</summary><pre id="before-source"></pre></details>
+        </article>
+        <article class="output fixed">
+          <header><h3 data-copy="after">After the fix</h3><code id="head"></code></header>
+          <iframe id="after-view" title="Output after the fix" data-copy-title="after-view" sandbox></iframe>
+          <details><summary data-copy="html">HTML output</summary><pre id="after-source"></pre></details>
+        </article>
+      </div>
+      <details class="input-details"><summary data-copy="input">View input bytes and expected output</summary><pre id="input-source"></pre><pre id="expected-source"></pre></details>
+      <noscript>JavaScript is needed to run the comparison. The pull request contains the source and review.</noscript>
+    </section>
+    <section class="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title" data-copy="evidence">Follow the change in GitHub</h2>
+      <p data-copy="solution">The patch removes one complete UTF-8 signature at the beginning of the input. The Markdown renderer still receives every character inside the document.</p>
+      <ol class="timeline">
+        <li>
+          <strong data-copy="first">The first patch missed an edge case.</strong>
+          <span data-copy="first-description">A file containing only the signature still rendered as a paragraph.</span>
+          <a href="https://github.com/h0lang/h0-md/commit/23003b8363f7e1481e87a0d6afe7c9a32289e211" data-copy="fix">See the follow-up fix</a>
+        </li>
+        <li>
+          <strong data-copy="validated">A separate AI reviewer approved the revision.</strong>
+          <span data-copy="validated-description">Windows and Linux passed the required checks for the exact merge commit.</span>
+          <a href="https://github.com/h0lang/h0-md/pull/3#pullrequestreview-6151798652" data-copy="verdict">Read the verdict</a>
+          <a href="https://github.com/h0lang/h0-md/actions/runs/46893014769" data-copy="tests">Open the CI run</a>
+        </li>
+      </ol>
+      <div class="evidence-links">
+        <a href="https://github.com/h0lang/h0-md/pull/3/files"><strong data-copy="patch">H0 source and tests</strong><span data-copy="patch-description">Read the exact patch and the regression cases.</span></a>
+        <a href="https://github.com/h0lang/h0-md/pull/3#issuecomment-7347127511"><strong data-copy="review">Automatic merge record</strong><span data-copy="review-description">See the tested commit that entered main.</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://h0lang.com">Project H0</a>
+    <a href="https://github.com/h0lang/h0-md">h0-md on GitHub</a>
+  </footer>
+</body>
+</html>
