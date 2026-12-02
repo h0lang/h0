@@ -1,0 +1,98 @@
+name: Native Release Packages
+on:
+  push:
+    branches: [codex/native-release-packages]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package and run the extracted distribution
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import subprocess
+          import tarfile
+          import zipfile
+
+          windows = os.name == "nt"
+          root = Path.cwd()
+          scratch = root / "build" / "release-check"
+          scratch.mkdir(parents=True, exist_ok=True)
+          os.environ["TEMP"] = str(scratch)
+          os.environ["TMP"] = str(scratch)
+          os.environ["TMPDIR"] = str(scratch)
+          output = root / "dist"
+          output.mkdir(exist_ok=True)
+          name = "h0-native-windows-x64.zip" if windows else "h0-native-linux-x64.tar.gz"
+          archive = output / name
+          kind = "zip" if windows else "tar.gz"
+          subprocess.run(["git", "archive", "--format=" + kind, "--prefix=h0/",
+                          "-o", str(archive), "HEAD"], check=True)
+          # Exercise a directory containing spaces, as users commonly extract there.
+          extracted = scratch / "extracted H0 package"
+          extracted.mkdir(exist_ok=True)
+          if windows:
+              with zipfile.ZipFile(archive) as source:
+                  source.extractall(extracted)
+          else:
+              with tarfile.open(archive) as source:
+                  source.extractall(extracted, filter="data")
+          os.chdir(extracted / "h0")
+          cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
+          subprocess.run(cli + ["check", "examples/calendar.h0"], check=True)
+          result = subprocess.run(cli + ["run", "examples/calendar.h0", "--", "2026"],
+                                  check=True, capture_output=True)
+          assert b"2026-01" in result.stdout, result.stdout
+          subprocess.run(cli + ["test"], check=True)
+          subprocess.run(cli + ["mcp", "--build", "-o", "smoke-mcp.exe" if windows else "smoke-mcp"],
+                         check=True)
+          executable = str(Path("smoke-mcp.exe" if windows else "smoke-mcp").resolve())
+          ping = b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n'
+          result = subprocess.run([executable], input=ping, capture_output=True, check=True, timeout=10)
+          assert b'"result":{}' in result.stdout.replace(b" ", b""), result.stdout
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          (output / (name + ".sha256")).write_text(digest + "  " + name + "\n", encoding="utf-8")
+          print(name, archive.stat().st_size, digest)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: dist
+      - name: Verify checksums and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          cat *.sha256 > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release create "$RELEASE_TAG" --verify-tag             --title "H0 $RELEASE_TAG native toolchain"             --notes "Download and extract the archive for your OS. The h0 directory contains the native seed compiler, CLI, source and runnable examples. No separate language toolchain is needed. On Linux run ./h0 run examples/calendar.h0 -- 2026. On Windows run .\h0.cmd run examples\calendar.h0 -- 2026. Verify downloads with SHA256SUMS. Both archives are tested after extraction on their target OS."             h0-native-windows-x64.zip h0-native-linux-x64.tar.gz SHA256SUMS
