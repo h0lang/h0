@@ -432,7 +432,7 @@ def main():
             github("/issues/" + str(NUMBER) + "/comments", "POST", {
                 "body": "Automatically integrated AI-approved snapshot " + merge_sha
                 + " into " + TARGET_BRANCH + ". Reviewed head: " + sha
-                + ". Reviewed base: " + base_sha + ". Both required CI jobs passed.",
+                + ". Reviewed base: " + base_sha + ". All required CI jobs passed.",
             })
             return
         if matching and not any(run["status"] != "completed" for run in matching):
