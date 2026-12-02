@@ -1,0 +1,72 @@
+name: H0 compiler OCI image
+
+on:
+  pull_request:
+    paths:
+      - '.github/container/compiler/**'
+      - '.github/workflows/compiler-container.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified compiler image to GitHub Container Registry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/h0lang/h0-compiler:0.1.1
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify the Linux x64 toolchain archive
+        shell: bash
+        run: |
+          mkdir staging
+          curl -fsSL --retry 3 --output h0-native-linux-x64.tar.gz https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz
+          echo '6c98a53c9d5a4a6ec0917dc347a0e58fcddde963845ff6746e72c23bfb008237  h0-native-linux-x64.tar.gz' | sha256sum -c
+          tar -xzf h0-native-linux-x64.tar.gz -C staging
+      - name: Build and test the compiler image
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 --network none --tag "$IMAGE" --file .github/container/compiler/Dockerfile staging
+          sh .github/container/compiler/smoke.sh "$IMAGE" staging/h0/examples/calendar.h0
+      - name: Save the tested image
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        run: docker save "$IMAGE" --output h0-compiler-image.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        with:
+          name: h0-compiler-tested-image
+          path: h0-compiler-image.tar
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && github.repository == 'h0lang/h0'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: h0-compiler-tested-image
+      - name: Publish the tested compiler image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load --input h0-compiler-image.tar
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker logout ghcr.io
