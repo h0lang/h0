@@ -228,6 +228,24 @@ def codex_review(pr, files, runtime, evidence=None):
     return decision
 
 
+def process_pulls(controller, pulls, fail_fast=False):
+    failed = []
+    for pr in pulls:
+        if pr["draft"] or pr["state"] != "open":
+            continue
+        controller.NUMBER = pr["number"]
+        try:
+            print("Reviewing PR", pr["number"], pr["head"]["sha"], flush=True)
+            controller.main()
+            print("Finished PR", pr["number"], flush=True)
+        except Exception as error:
+            print("PR", pr["number"], "stopped:", type(error).__name__, flush=True)
+            if fail_fast:
+                raise
+            failed.append(pr["number"])
+    return failed
+
+
 def main():
     import requests
 
@@ -275,18 +293,9 @@ def main():
             controller.REVIEWER_LOGIN = identity["login"]
             controller.POLL_CYCLE += 1
             pulls = open_pulls(controller, args.pr)
-            for pr in pulls:
-                if pr["draft"] or pr["state"] != "open":
-                    continue
-                controller.NUMBER = pr["number"]
-                try:
-                    print("Reviewing PR", pr["number"], pr["head"]["sha"], flush=True)
-                    controller.main()
-                    print("Finished PR", pr["number"], flush=True)
-                except Exception as error:
-                    print("PR", pr["number"], "stopped:", type(error).__name__, flush=True)
-                    if not args.watch:
-                        raise
+            failed = process_pulls(controller, pulls, fail_fast=not args.watch and args.pr is not None)
+            if failed and not args.watch:
+                raise RuntimeError("PR batch failures: " + ", ".join(map(str, failed)))
         except Exception as error:
             print("Controller stopped:", type(error).__name__, flush=True)
             if not args.watch:

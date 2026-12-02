@@ -748,6 +748,24 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(list(adapter.open_pulls(review, 501)), [{"number": 501}])
             github.assert_called_once_with("/pulls/501")
 
+    def test_one_bad_pr_does_not_prevent_the_next_batch_review(self):
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        seen = []
+        controller = types.SimpleNamespace(NUMBER=0)
+        def process():
+            seen.append(controller.NUMBER)
+            if controller.NUMBER == 1:
+                raise ValueError("Unreviewable patch")
+        controller.main = process
+        pulls = [{"number": number, "draft": False, "state": "open", "head": {"sha": "head"}}
+                 for number in (1, 2)]
+        self.assertEqual(adapter.process_pulls(controller, pulls), [1])
+        self.assertEqual(seen, [1, 2])
+
     def test_watch_lists_all_pr_pages(self):
         adapter_spec = importlib.util.spec_from_file_location(
             "review_local", Path(__file__).with_name("review_local.py"))
