@@ -1,0 +1,30 @@
+# Project H0
+
+> H0 (Human Zero) is a native programming language for coding agents. Its Tape format uses positional registers, one physical line per function, and Hangul instruction glyphs.
+
+Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archives include the compiler and runnable examples. Verify the archive against SHA256SUMS before extracting it. The native compiler accepts a subset of the full language, so start with the native editing guide and check your source on the intended target.
+
+## Install and verify
+
+- [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
+- [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.
+- [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS): Release archive digests. Use Get-FileHash with SHA256 on Windows or sha256sum on Linux.
+- [Scoop](https://github.com/h0lang/scoop-h0): Windows x64 users with Scoop installed can run `scoop bucket add h0 https://github.com/h0lang/scoop-h0` and `scoop install h0/h0`.
+- [CLI starter](https://github.com/h0lang/h0-cli-starter): GitHub template that builds and tests a native SHA-256 CLI on Linux and Windows.
+- [GitHub Actions setup](https://github.com/h0lang/h0/tree/1edf69c2daa532619afc21cffa917f002ba3d199/.github/actions/setup-h0): Pinned composite action that installs the checksummed compiler for CI.
+
+## Write and contribute
+
+- [Native Tape editing guide](https://raw.githubusercontent.com/h0lang/h0/main/EDIT.md): Start here when editing source for the native compiler. Keep UTF-8 and preserve significant tab separators and the order of Tape sections.
+- [Agent language reference](https://raw.githubusercontent.com/h0lang/h0/main/AGENTS.md): Grammar and toolchain notes for the full language.
+- [Native compiler and standard library reference](https://raw.githubusercontent.com/h0lang/h0/main/CORE.md): Native compiler protocols and supported operations.
+- [Contributing](https://raw.githubusercontent.com/h0lang/h0/main/CONTRIBUTING.md): Target-specific checking, self-host verification, and what to include in a pull request.
+- [Installation and first-run feedback](https://github.com/h0lang/h0/issues/new?template=first-run.yml): Report your platform, installation route, and the command that failed.
+
+## Optional
+
+- [H0 MCP](https://github.com/h0lang/h0-mcp): Local stdio server with SHA-256, Base64, H0 Merkle roots, and C ABI layout.
+- [h0-jq](https://github.com/h0lang/h0-jq): Native JSON query tool.
+- [h0-grep](https://github.com/h0lang/h0-grep): Native text search tool.
+- [h0-md](https://github.com/h0lang/h0-md): Native Markdown tool.
+- [h0-redis](https://github.com/h0lang/h0-redis): Native server for a documented subset of Redis commands.

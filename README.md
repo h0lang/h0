@@ -9,6 +9,8 @@
 
 ## Download and run
 
+For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.
+
 Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. A Git checkout or separate compiler toolchain is optional.
 
 Extract the archive and open a terminal in its `h0` directory.
