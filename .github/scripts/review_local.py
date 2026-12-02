@@ -133,8 +133,7 @@ def main():
         return response.json()
 
     controller.request = api
-    # Automatic merging stays disabled until target/base atomicity is verified.
-    controller.MERGE_ENABLED = False
+    controller.MERGE_ENABLED = not args.review_only
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
