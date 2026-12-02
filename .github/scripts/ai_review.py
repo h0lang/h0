@@ -8,8 +8,6 @@ REPO = os.environ["GITHUB_REPOSITORY"]
 NUMBER = int(os.environ["PR_NUMBER"])
 TOKEN = os.environ["GITHUB_TOKEN"]
 
-
-
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method=method, headers=headers or {
@@ -51,7 +49,8 @@ def review_changes(pr, files):
         "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
     raw = "".join(block.get("text", "") for block in result["content"])
     decision = json.loads(raw)
-    if (decision.get("decision") not in ("approve", "reject")
+    if (not isinstance(decision, dict)
+            or decision.get("decision") not in ("approve", "reject")
             or not isinstance(decision.get("summary"), str)
             or not isinstance(decision.get("findings"), list)
             or not all(isinstance(item, str) for item in decision["findings"])):
@@ -67,6 +66,7 @@ def main():
     if pr["state"] != "open" or pr["draft"]:
         return
     sha = pr["head"]["sha"]
+    base_sha = pr["base"]["sha"]
     files = []
     for page in range(1, 32):
         batch = github(path + "/files?per_page=100&page=" + str(page))
@@ -77,12 +77,19 @@ def main():
         raise ValueError("Incomplete change inventory")
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
+    for file in files:
+        lines = file["patch"].splitlines()
+        additions = sum(line.startswith("+") for line in lines)
+        deletions = sum(line.startswith("-") for line in lines)
+        if (additions, deletions) != (file["additions"], file["deletions"]):
+            raise ValueError("Incomplete patch for " + file["filename"])
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     # The event always uses the script from the protected base branch.
     decision = review_changes(pr, files)
     current = github(path)
-    if current["head"]["sha"] != sha or current["state"] != "open":
+    if (current["head"]["sha"] != sha or current["base"]["sha"] != base_sha
+            or current["state"] != "open" or current["draft"]):
         return
     body = "AI review of " + sha + "\n\n" + decision["summary"]
     if decision["findings"]:
@@ -97,7 +104,8 @@ def main():
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         current = github(path)
-        if current["head"]["sha"] != sha or current["state"] != "open":
+        if (current["head"]["sha"] != sha or current["base"]["sha"] != base_sha
+                or current["state"] != "open" or current["draft"]):
             return
         # Match CI to the current PR merge commit, including its base revision.
         merge_sha = current["merge_commit_sha"]
@@ -109,13 +117,13 @@ def main():
         if matching:
             run = max(matching, key=lambda item: item["id"])
             jobs = github("/actions/runs/" + str(run["id"]) + "/jobs?per_page=100")["jobs"]
-            names = {job["name"] for job in jobs}
+            passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
             expected = {
                 "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                 "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
             }
             if run["status"] == "completed":
-                if run["conclusion"] != "success" or not expected.issubset(names):
+                if run["conclusion"] != "success" or not expected.issubset(passed):
                     raise RuntimeError("Required CI did not pass")
                 # GitHub atomically rejects this merge if the PR head changed.
                 result = github(path + "/merge", "PUT", {
@@ -130,4 +138,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
