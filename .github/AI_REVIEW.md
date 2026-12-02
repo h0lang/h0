@@ -1,0 +1,19 @@
+# Automated PR review
+
+The local controller uses an existing Codex ChatGPT login and saved GitHub credentials. It reads PR patches through the API and runs Codex with shell tools, agent delegation and web search disabled. Review output is validated against a JSON schema. GitHub writes stay in the controller process.
+
+Run from the repository on the trusted branch. Install requests into your local Python environment, then use a dedicated runtime directory for temporary files and logs.
+
+```powershell
+python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime --watch
+```
+
+Use `--pr NUMBER` without `--watch` to review one PR. Optional `--evidence FILE.json` includes independently collected validation results. Keep that file specific to the PR under review.
+
+The controller records approve or reject as a PR review comment. Rejections leave the PR open for revision. Approved changes merge only when the matching head/base revision has successful Windows and Linux self-hosting CI. A head or base change, draft conversion, incomplete patch, model failure or invalid response stops that attempt. Polling retries after 30 seconds. Verdicts are reused only for the same revision and trusted reviewer identity. The runtime lock prevents two workers using the same directory.
+
+The local process must remain running on a connected computer. It can use the signed-in account's Codex quota and GitHub authority. Its logs and schema live under the runtime directory. It does not copy the ChatGPT credential to GitHub.
+
+For a cloud worker, add the Actions secret `ANTHROPIC_API_KEY`, set `H0_REVIEW_MODEL` to an available Anthropic model and set `H0_REVIEW_BACKEND=anthropic`. The cloud workflow stays disabled until that backend is explicitly selected. Run one backend for each repository. The local backend has been exercised on a real documentation PR. Cloud inference still needs live verification.
+
+Run controller regressions with `python -B .github/scripts/test_ai_review.py`.

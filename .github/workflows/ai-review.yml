@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   review:
+    if: vars.H0_REVIEW_BACKEND == 'anthropic'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
