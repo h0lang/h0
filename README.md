@@ -43,17 +43,17 @@ Open a Claude Code session in your project and invoke `/h0:h0-tape` with the fil
 
 **GitHub Copilot CLI**
 
-Install the instructions from the [versioned skill release](https://github.com/h0lang/h0/releases/tag/h0-tape-v0.1.0), then check the skill list.
+Install the instructions from the [versioned skill release](https://github.com/h0lang/h0/releases/tag/h0-tape-v0.1.1), then check the skill list.
 
 ```sh
-copilot skill add https://raw.githubusercontent.com/h0lang/h0/h0-tape-v0.1.0/skills/h0-tape/SKILL.md
+copilot skill add https://raw.githubusercontent.com/h0lang/h0/h0-tape-v0.1.1/skills/h0-tape/SKILL.md
 copilot skill list
 ```
 
 On GitHub CLI versions with `gh skill`, the equivalent install from the same tag is:
 
 ```sh
-gh skill install h0lang/h0 h0-tape@h0-tape-v0.1.0 --agent github-copilot --scope user
+gh skill install h0lang/h0 h0-tape@h0-tape-v0.1.1 --agent github-copilot --scope user
 ```
 
 **Gemini CLI**
