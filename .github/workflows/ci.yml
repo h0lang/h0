@@ -15,6 +15,7 @@ jobs:
       - name: Run full H0 self-hosted verification suite
         run: sh bootstrap/verify.sh
       - name: Verify zero-dependency CLI wrapper
+        shell: bash
         run: |
           chmod +x h0
           ./h0 check examples/hello.h0
