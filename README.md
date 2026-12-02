@@ -26,7 +26,7 @@ The skill gives coding agents the native editing and verification workflow for `
 In a terminal with Claude Code installed, add the Project H0 marketplace and install its H0 plugin.
 
 ```sh
-claude plugin marketplace add h0lang/h0
+claude plugin marketplace add h0lang/h0 --sparse .claude-plugin skills
 claude plugin install h0@h0lang
 claude plugin list
 ```
