@@ -21,10 +21,11 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False):
         self.writes = []
         self.api_reads = []
         reads = 0
+        history_reads = 0
         pr = {
             "state": "open", "draft": False, "title": "Change",
             "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
@@ -32,7 +33,7 @@ class ReviewTests(unittest.TestCase):
         }
 
         def github(path, method="GET", body=None):
-            nonlocal reads
+            nonlocal reads, history_reads
             if method != "GET":
                 self.writes.append((path, method, body))
                 return {"sha": "refresh", "object": {"sha": "merge"}}
@@ -59,9 +60,10 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
-                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
+                history_reads += 1
+                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:02Z" if tied_failure else "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
                     "id": 1, "updated_at": "2026-12-02T00:00:02Z" if newer_failed_rerun else "2026-12-02T00:00:00Z", "run_attempt": 2 if newer_failed_rerun else 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
-                    "conclusion": ci,
+                    "conclusion": "failure" if ci_revision_changed and history_reads > 1 else ci,
                     "pull_requests": [],
                 }]}
             if path.endswith("/logs"):
@@ -368,6 +370,16 @@ class ReviewTests(unittest.TestCase):
             review.POLL_CYCLE += 1
             self.assertEqual(list(review.snapshot_runs("base"))[0]["conclusion"], "failure")
         self.assertEqual(github.call_count, 2)
+
+    def test_equal_time_verified_failure_blocks_a_passing_run(self):
+        with self.assertRaises(RuntimeError):
+            self.execute(unrelated_run="same", newer_failed_rerun=True,
+                         tied_failure=True, ci="failure")
+        self.assertFalse(self.merged())
+
+    def test_ci_change_during_final_preflight_cancels_integration(self):
+        self.execute(ci_revision_changed=True)
+        self.assertFalse(self.merged())
 
     def test_conditional_api_preserves_freshness_identity_and_mutation_isolation(self):
         import types

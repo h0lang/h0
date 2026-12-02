@@ -36,9 +36,9 @@ def same_description(pr, current):
     return (pr["title"], pr["body"]) == (current["title"], current["body"])
 
 
-def snapshot_runs(base_sha):
+def snapshot_runs(base_sha, force=False):
     global HISTORY_CYCLE, HISTORY_UPDATED, HISTORY_RUNS
-    if HISTORY_CYCLE != POLL_CYCLE or time.monotonic() - HISTORY_UPDATED >= 30:
+    if force or HISTORY_CYCLE != POLL_CYCLE or time.monotonic() - HISTORY_UPDATED >= 30:
         page, history = 1, []
         while True:
             # Unfiltered listing avoids GitHub's 1,000-result search cap. The
@@ -53,6 +53,55 @@ def snapshot_runs(base_sha):
         HISTORY_CYCLE, HISTORY_UPDATED = POLL_CYCLE, time.monotonic()
     yield from (run for run in HISTORY_RUNS if run["head_sha"] == base_sha
                 and run.get("event") == "workflow_dispatch")
+
+
+def matching_snapshot_runs(base_sha, merge_sha, force=False):
+    return [run for run in snapshot_runs(base_sha, force)
+            if run.get("display_title") == "H0 snapshot " + str(merge_sha)
+            and run.get("path", "").split("@")[0] == ".github/workflows/ai-snapshot-ci.yml"]
+
+
+def ci_signature(runs):
+    return sorted((run["id"], run.get("run_attempt", 1), run["status"],
+                   run["conclusion"], run.get("updated_at", "")) for run in runs)
+
+
+def verified_snapshot_run(runs, merge_sha):
+    selected, selected_time = None, None
+    for run in sorted({item["id"]: item for item in runs}.values(),
+                      key=lambda item: (item.get("updated_at", ""), item["id"]), reverse=True):
+        if selected and run.get("updated_at", "") < selected_time:
+            break
+        if run["status"] != "completed":
+            continue
+        latest_jobs = {}
+        for attempt in range(run.get("run_attempt", 1), 0, -1):
+            jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
+                          + str(attempt) + "/jobs?per_page=100")["jobs"]
+            for job in jobs:
+                if job["name"] in REQUIRED_CHECKS:
+                    latest_jobs.setdefault(job["name"], job)
+            if REQUIRED_CHECKS.issubset(latest_jobs):
+                break
+        checked_out, passed = set(), set()
+        for name, job in latest_jobs.items():
+            try:
+                log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
+            except (OSError, KeyError, ValueError):
+                continue
+            if checked_out_commit(log) != merge_sha:
+                continue
+            checked_out.add(name)
+            if job["conclusion"] != "success":
+                raise RuntimeError("Latest verified required snapshot job did not pass")
+            passed.add(name)
+        if not REQUIRED_CHECKS.issubset(checked_out):
+            continue
+        if run["conclusion"] != "success" or not REQUIRED_CHECKS.issubset(passed):
+            raise RuntimeError("Required CI did not pass")
+        # Examine every equally recent result before accepting a pass.
+        selected, selected_time = run, run.get("updated_at", "")
+    return selected
 
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
@@ -243,82 +292,44 @@ def main():
                 return
             time.sleep(20)
             continue
-        runs = snapshot_runs(base_sha)
-        matching = [
-            run for run in runs if run["head_sha"] == base_sha
-            and run.get("event") == "workflow_dispatch"
-            and run.get("display_title") == "H0 snapshot " + str(merge_sha)
-            and run.get("path", "").split("@")[0] == ".github/workflows/ai-snapshot-ci.yml"
-        ]
+        matching = matching_snapshot_runs(base_sha, merge_sha)
         if not matching and merge_sha:
             dispatch_snapshot(base_sha, merge_sha)
-        for run in sorted({item["id"]: item for item in matching}.values(),
-                          key=lambda item: (item.get("updated_at", ""), item["id"], item.get("run_attempt", 1)), reverse=True):
-            if run["status"] != "completed":
-                continue
-            latest_jobs = {}
-            for attempt in range(run.get("run_attempt", 1), 0, -1):
-                attempt_jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
-                                      + str(attempt) + "/jobs?per_page=100")["jobs"]
-                for job in attempt_jobs:
-                    if job["name"] in REQUIRED_CHECKS:
-                        latest_jobs.setdefault(job["name"], job)
-                if REQUIRED_CHECKS.issubset(latest_jobs):
-                    break
-            jobs = list(latest_jobs.values())
-            passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
-            expected = REQUIRED_CHECKS
-            if run["status"] == "completed":
-                checked_out = []
-                verified_failure = False
-                for job in jobs:
-                    if job["name"] in expected:
-                        try:
-                            log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
-                            checked_out.append(checked_out_commit(log) == merge_sha)
-                            if checked_out[-1] and job["conclusion"] != "success":
-                                verified_failure = True
-                        except (OSError, KeyError, ValueError):
-                            # requests.HTTPError inherits OSError in the local adapter.
-                            checked_out.append(False)
-                if verified_failure:
-                    raise RuntimeError("Latest verified required snapshot job did not pass")
-                if len(checked_out) != len(expected) or not all(checked_out):
-                    continue
-                if run["conclusion"] != "success" or not expected.issubset(passed):
-                    raise RuntimeError("Required CI did not pass")
-                if workflow_identity(base_sha) != workflow_identity(merge_sha):
-                    raise RuntimeError("Trusted snapshot CI changed and needs independent validation")
-                protection = github("/branches/" + branch + "/protection")
-                checks = protection.get("required_status_checks", {})
-                trusted = {item["context"] for item in checks.get("checks", [])
-                           if item.get("app_id") == 15368}
-                if (not checks.get("strict") or not expected.issubset(trusted)
-                        or not protection.get("enforce_admins", {}).get("enabled")
-                        or protection.get("allow_force_pushes", {}).get("enabled")
-                        or protection.get("allow_deletions", {}).get("enabled")):
-                    raise RuntimeError("Strict trusted CI protection must be enforced for admins")
-                current = github(path)
-                if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
-                        or current["head"]["sha"] != sha
-                        or current["base"]["ref"] != TARGET_BRANCH
-                        or current["merge_commit_sha"] != merge_sha
-                        or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha):
-                    return
-                # Integrate the immutable, tested snapshot into the configured target.
-                # Concurrent PR retargeting cannot redirect this write. A competing
-                # main update is not an ancestor of this merge and cannot be overwritten.
-                result = github("/git/refs/heads/" + branch, "PATCH", {
-                    "sha": merge_sha, "force": False,
-                })
-                if result.get("object", {}).get("sha") != merge_sha:
-                    raise RuntimeError("GitHub did not confirm the tested snapshot")
-                github("/issues/" + str(NUMBER) + "/comments", "POST", {
-                    "body": "Automatically integrated AI-approved snapshot " + merge_sha
-                    + " into " + TARGET_BRANCH + ". Reviewed head: " + sha
-                    + ". Reviewed base: " + base_sha + ". Both required CI jobs passed.",
-                })
+        if verified_snapshot_run(matching, merge_sha):
+            if workflow_identity(base_sha) != workflow_identity(merge_sha):
+                raise RuntimeError("Trusted snapshot CI changed and needs independent validation")
+            protection = github("/branches/" + branch + "/protection")
+            checks = protection.get("required_status_checks", {})
+            trusted = {item["context"] for item in checks.get("checks", [])
+                       if item.get("app_id") == 15368}
+            if (not checks.get("strict") or not REQUIRED_CHECKS.issubset(trusted)
+                    or not protection.get("enforce_admins", {}).get("enabled")
+                    or protection.get("allow_force_pushes", {}).get("enabled")
+                    or protection.get("allow_deletions", {}).get("enabled")):
+                raise RuntimeError("Strict trusted CI protection must be enforced for admins")
+            current = github(path)
+            if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
+                    or current["head"]["sha"] != sha
+                    or current["base"]["ref"] != TARGET_BRANCH
+                    or current["merge_commit_sha"] != merge_sha
+                    or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha):
                 return
+            if ci_signature(matching_snapshot_runs(base_sha, merge_sha, force=True)) != ci_signature(matching):
+                return
+            # Integrate the immutable, tested snapshot into the configured target.
+            # Concurrent PR retargeting cannot redirect this write. A competing
+            # main update is not an ancestor of this merge and cannot be overwritten.
+            result = github("/git/refs/heads/" + branch, "PATCH", {
+                "sha": merge_sha, "force": False,
+            })
+            if result.get("object", {}).get("sha") != merge_sha:
+                raise RuntimeError("GitHub did not confirm the tested snapshot")
+            github("/issues/" + str(NUMBER) + "/comments", "POST", {
+                "body": "Automatically integrated AI-approved snapshot " + merge_sha
+                + " into " + TARGET_BRANCH + ". Reviewed head: " + sha
+                + ". Reviewed base: " + base_sha + ". Both required CI jobs passed.",
+            })
+            return
         if matching and not any(run["status"] != "completed" for run in matching):
             dispatch_snapshot(base_sha, merge_sha)
         if not WAIT_FOR_CI:
