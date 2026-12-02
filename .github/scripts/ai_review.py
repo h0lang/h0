@@ -35,9 +35,11 @@ def same_description(pr, current):
 def snapshot_runs(base_sha):
     page = 1
     while True:
-        batch = github("/actions/workflows/ai-snapshot-ci.yml/runs?event=workflow_dispatch&per_page=100&head_sha="
-                       + base_sha + "&page=" + str(page))["workflow_runs"]
-        yield from batch
+        # Unfiltered listing avoids GitHub's 1,000-result search cap. Filter locally.
+        batch = github("/actions/workflows/ai-snapshot-ci.yml/runs?per_page=100&page="
+                       + str(page))["workflow_runs"]
+        yield from (run for run in batch if run["head_sha"] == base_sha
+                    and run.get("event") == "workflow_dispatch")
         if len(batch) < 100:
             return
         page += 1

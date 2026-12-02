@@ -332,10 +332,20 @@ class ReviewTests(unittest.TestCase):
 
     def test_snapshot_run_lookup_reads_beyond_first_page(self):
         with patch.object(review, "github", side_effect=[
-                {"workflow_runs": [{"id": i} for i in range(100)]},
-                {"workflow_runs": [{"id": 101}]}]) as github:
+                {"workflow_runs": [{"id": i, "head_sha": "base", "event": "workflow_dispatch"} for i in range(100)]},
+                {"workflow_runs": [{"id": 101, "head_sha": "base", "event": "workflow_dispatch"}]}]) as github:
             self.assertEqual(len(list(review.snapshot_runs("base"))), 101)
         self.assertTrue(github.call_args.args[0].endswith("&page=2"))
+
+    def test_unfiltered_lookup_exceeds_the_filtered_search_cap(self):
+        pages = [{"workflow_runs": [{"id": page * 100 + i,
+                  "head_sha": "base", "event": "workflow_dispatch"}
+                  for i in range(100)]} for page in range(10)]
+        pages.append({"workflow_runs": [{"id": 1001, "head_sha": "base", "event": "workflow_dispatch"}]})
+        with patch.object(review, "github", side_effect=pages) as github:
+            self.assertEqual(len(list(review.snapshot_runs("base"))), 1001)
+        self.assertTrue(all("head_sha=" not in call.args[0] and "event=" not in call.args[0]
+                            for call in github.call_args_list))
 
     def test_snapshot_dispatch_retries_are_bounded_and_recover_after_cooldown(self):
         with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(
