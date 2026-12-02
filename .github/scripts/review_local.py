@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import time
 
-import requests
 
 SCHEMA = {
     "type": "object",
@@ -33,6 +32,8 @@ def credential():
 
 
 def codex_review(pr, files, runtime, evidence=None):
+    if evidence and (evidence.get("pr_number"), evidence.get("head_sha"), evidence.get("base_sha")) != (pr["number"], pr["head"]["sha"], pr["base"]["sha"]):
+        evidence = None
     identifier = str(pr["number"]) + "-" + pr["head"]["sha"][:12] + "-" + pr["base"]["sha"][:12]
     schema = runtime / "schema.json"
     schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
@@ -78,6 +79,8 @@ def codex_review(pr, files, runtime, evidence=None):
 
 
 def main():
+    import requests
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default="h0lang/h0")
     parser.add_argument("--runtime", type=Path, required=True)

@@ -3,6 +3,7 @@ import json
 import os
 import time
 import urllib.request
+from urllib.parse import quote
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 NUMBER = int(os.environ["PR_NUMBER"])
@@ -67,13 +68,12 @@ def main():
     if pr["state"] != "open" or pr["draft"]:
         return
     sha = pr["head"]["sha"]
-    base_sha = pr["base"]["sha"]
-    files = []
-    for page in range(1, 32):
-        batch = github(path + "/files?per_page=100&page=" + str(page))
-        files.extend(batch)
-        if len(batch) < 100:
-            break
+    branch = quote(pr["base"]["ref"], safe="")
+    base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
+    pr["base"]["sha"] = base_sha
+    # GitHub comparison patches are bound to immutable commit identifiers.
+    comparison = github("/compare/" + base_sha + "..." + sha)
+    files = comparison["files"]
     if len(files) != pr["changed_files"]:
         raise ValueError("Incomplete change inventory")
     if any("patch" not in file for file in files):
@@ -86,7 +86,7 @@ def main():
             raise ValueError("Incomplete patch for " + file["filename"])
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
-    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " policy=2 -->"
+    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " policy=3 -->"
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -104,7 +104,8 @@ def main():
         decision = review_changes(pr, files)
         verdict = decision["decision"]
     current = github(path)
-    if (current["head"]["sha"] != sha or current["base"]["sha"] != base_sha
+    if (current["head"]["sha"] != sha
+            or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
         return
     if decision is not None:
@@ -118,18 +119,24 @@ def main():
         })
     if verdict == "reject":
         return
+    workflow = "/contents/.github/workflows/ci.yml?ref="
+    if github(workflow + base_sha)["sha"] != github(workflow + sha)["sha"]:
+        raise RuntimeError("Required CI definition changed and needs independent validation")
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         current = github(path)
-        if (current["head"]["sha"] != sha or current["base"]["sha"] != base_sha
+        if (current["head"]["sha"] != sha
+                or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
                 or current["state"] != "open" or current["draft"]):
             return
         # Match CI to the current PR merge commit, including its base revision.
         merge_sha = current["merge_commit_sha"]
         runs = github("/actions/workflows/ci.yml/runs?event=pull_request&per_page=100")["workflow_runs"]
         matching = [
-            run for run in runs if run["head_sha"] in (sha, merge_sha)
-            and any(item["number"] == NUMBER and item["base"]["sha"] == current["base"]["sha"] for item in run["pull_requests"])
+            run for run in runs if run["head_sha"] == merge_sha
+            or (run["head_sha"] == sha and any(
+                item["number"] == NUMBER and item["head"]["sha"] == sha
+                and item["base"]["sha"] == base_sha for item in run["pull_requests"]))
         ]
         if matching:
             run = max(matching, key=lambda item: item["id"])
@@ -142,12 +149,14 @@ def main():
             if run["status"] == "completed":
                 if run["conclusion"] != "success" or not expected.issubset(passed):
                     raise RuntimeError("Required CI did not pass")
-                # GitHub atomically rejects this merge if the PR head changed.
-                result = github(path + "/merge", "PUT", {
-                    "sha": sha, "merge_method": "squash",
+                commit = github("/git/commits/" + merge_sha)
+                if [parent["sha"] for parent in commit["parents"]] != [base_sha, sha]:
+                    raise RuntimeError("CI merge revision has unexpected parents")
+                # Advance to the tested merge commit, preserving its exact tree.
+                # force=False atomically rejects a divergent target-branch advance.
+                github("/git/refs/heads/" + branch, "PATCH", {
+                    "sha": merge_sha, "force": False,
                 })
-                if not result.get("merged"):
-                    raise RuntimeError("GitHub declined merge")
                 return
         time.sleep(20)
     raise TimeoutError("CI did not finish within 30 minutes")

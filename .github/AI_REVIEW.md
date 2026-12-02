@@ -8,9 +8,9 @@ Run from the repository on the trusted branch. Install requests into your local 
 python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime --watch
 ```
 
-Use `--pr NUMBER` without `--watch` to review one PR. Optional `--evidence FILE.json` includes independently collected validation results. Keep that file specific to the PR under review.
+Use `--pr NUMBER` without `--watch` to review one PR. Optional `--evidence FILE.json` includes independently collected validation results. Evidence must include matching `pr_number`, full `head_sha` and full `base_sha` fields. It is omitted when those identifiers differ.
 
-The controller records approve or reject as a PR review comment. Rejections leave the PR open for revision. Approved changes merge only when the matching head/base revision has successful Windows and Linux self-hosting CI. A head or base change, draft conversion, incomplete patch, model failure or invalid response stops that attempt. Polling retries after 30 seconds. Verdicts are reused only for the same revision and trusted reviewer identity. The runtime lock prevents two workers using the same directory.
+The controller records approve or reject as a PR review comment. Rejections leave the PR open for revision. Approved changes merge only when the matching head/base revision has successful Windows and Linux self-hosting CI. A head or base change, draft conversion, incomplete patch, model failure or invalid response stops that attempt. Polling retries after 30 seconds. Verdicts are reused only for the same revision, policy version and trusted reviewer identity. The reviewed patches come from an immutable commit comparison. Changes to the required CI definition need independent validation before this controller can authorize them. Fork CI is accepted when its run names the exact tested merge revision, or when its PR association identifies the exact head and base. Missing revision evidence stops automatic merging. The runtime lock prevents two workers using the same directory.
 
 The local process must remain running on a connected computer. It can use the signed-in account's Codex quota and GitHub authority. Its logs and schema live under the runtime directory. It does not copy the ChatGPT credential to GitHub.
 
