@@ -274,15 +274,11 @@ def checked_out_commit(log):
     return None
 
 
-def main():
-    path = "/pulls/" + str(NUMBER)
-    pr = github(path)
-    if pr["state"] != "open" or pr["draft"] or pr["base"]["ref"] != TARGET_BRANCH:
-        return
-    sha = pr["head"]["sha"]
-    branch = quote(pr["base"]["ref"], safe="")
-    base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
-    pr["base"]["sha"] = base_sha
+class ReviewCoverageError(ValueError):
+    """The immutable change exceeds the controller's available review evidence."""
+
+
+def reviewable_files(pr, base_sha, sha):
     # GitHub comparison patches are bound to immutable commit identifiers.
     comparison = github("/compare/" + base_sha + "..." + sha)
     files = comparison["files"]
@@ -292,7 +288,7 @@ def main():
     for revision in (comparison["merge_base_commit"]["sha"], sha):
         tree = github("/git/trees/" + revision + "?recursive=1")
         if tree.get("truncated"):
-            raise ValueError("Incomplete Git tree inventory")
+            raise ReviewCoverageError("GitHub did not provide a complete Git tree.")
         trees.append({item["path"]: item for item in tree["tree"]})
     for file in files:
         old = trees[0].get(file.get("previous_filename", file["filename"]), {})
@@ -321,18 +317,20 @@ def main():
                         if new.get("mode") == "120000" else raw.decode("utf-8"))
             file["patch"] = ""
     if any("patch" not in file for file in files):
-        raise ValueError("Unreviewable binary or truncated change")
+        raise ReviewCoverageError("At least one changed file has no text patch. "
+                                  "This can happen with binary files or truncated diffs.")
     for file in files:
         lines = file["patch"].split("\n")
         additions = sum(line.startswith("+") for line in lines)
         deletions = sum(line.startswith("-") for line in lines)
         if (additions, deletions) != (file["additions"], file["deletions"]):
-            raise ValueError("Incomplete patch for " + file["filename"])
+            raise ReviewCoverageError("At least one text patch is incomplete.")
     if len(json.dumps(files).encode()) > 150000:
-        raise ValueError("Diff exceeds review budget")
-    marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=13 description=" + description_id(pr)
-              + " context=" + review_context_id(pr) + " -->")
+        raise ReviewCoverageError("The text patch exceeds the automated review size limit.")
+    return files
+
+
+def previous_verdict(path, sha, marker):
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -343,16 +341,49 @@ def main():
                 if item.get("user", {}).get("login") == REVIEWER_LOGIN
                 and item.get("commit_id") == sha
                 and item.get("body", "").startswith(marker + "\n")]
+    return recorded[-1]["body"].rsplit("Decision: ", 1)[-1].strip() if recorded else None
+
+
+def main():
+    path = "/pulls/" + str(NUMBER)
+    pr = github(path)
+    if pr["state"] != "open" or pr["draft"] or pr["base"]["ref"] != TARGET_BRANCH:
+        return
+    sha = pr["head"]["sha"]
+    branch = quote(pr["base"]["ref"], safe="")
+    base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
+    pr["base"]["sha"] = base_sha
+    marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
+              + " policy=13 description=" + description_id(pr)
+              + " context=" + review_context_id(pr) + " -->")
     # Reuse a verdict only for this exact head/base pair and the trusted bot.
-    verdict = recorded[-1]["body"].rsplit("Decision: ", 1)[-1].strip() if recorded else None
+    verdict = previous_verdict(path, sha, marker)
+    if verdict == "coverage-blocked":
+        return
     decision = None
-    if verdict not in ("approve", "reject"):
+    notice = None
+    try:
+        files = reviewable_files(pr, base_sha, sha)
+    except ReviewCoverageError as error:
+        notice = str(error)
+        verdict = "coverage-blocked"
+    if notice is None and verdict not in ("approve", "reject"):
         decision = review_changes(pr, files)
         verdict = decision["decision"]
     current = github(path)
     if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
             or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
+        return
+    if notice is not None:
+        github(path + "/reviews", "POST", {
+            "commit_id": sha, "event": "COMMENT",
+            "body": (marker + "\nAutomated review paused for " + sha + "\n\n"
+                     + notice + " The controller did not send this change to the AI reviewer. "
+                     "Split large text changes into smaller pull requests. "
+                     "Ask a maintainer to review changes that require binary files."
+                     "\n\nDecision: coverage-blocked"),
+        })
         return
     if decision is not None:
         body = (marker + "\nAI review of " + sha
