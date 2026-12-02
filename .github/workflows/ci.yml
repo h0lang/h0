@@ -11,7 +11,7 @@ on:
 jobs:
   verify-linux:
     if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
-    name: Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    name: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.base.ref != 'main' && 'Out-of-scope review Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
 
   verify-windows:
     if: github.event_name != 'pull_request_review' || github.event.pull_request.base.ref == 'main'
-    name: Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    name: ${{ github.event_name == 'pull_request_review' && github.event.pull_request.base.ref != 'main' && 'Out-of-scope review Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' || 'Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
