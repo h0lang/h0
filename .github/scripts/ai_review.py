@@ -191,13 +191,19 @@ def native_checks_passed(sha):
         if len(checks) < 100:
             break
         page += 1
-    for suite in suites:
-        candidates = github("/actions/workflows/ci.yml/runs?check_suite_id="
-                            + str(suite) + "&per_page=100")["workflow_runs"]
+    # A queued run may not have created any jobs yet. Inventory runs independently
+    # of check records, without search filters that impose a 1,000-result limit.
+    page = 1
+    while True:
+        candidates = github("/actions/workflows/ci.yml/runs?per_page=100&page="
+                            + str(page))["workflow_runs"]
         for run in candidates:
-            if (run["head_sha"] == sha and run.get("check_suite_id") == suite
+            if (run["head_sha"] == sha
                     and run.get("path", "").split("@")[0] == ".github/workflows/ci.yml"):
                 runs[run["id"]] = run
+        if len(candidates) < 100:
+            break
+        page += 1
     if not runs:
         return False
     latest = max(run.get("updated_at", "") for run in runs.values())
@@ -206,7 +212,7 @@ def native_checks_passed(sha):
             continue
         if run["status"] != "completed" or run["conclusion"] != "success":
             return False
-        checks = suites[run["check_suite_id"]]
+        checks = suites.get(run.get("check_suite_id"), [])
         if (not REQUIRED_CHECKS.issubset({check["name"] for check in checks})
                 or any(check["conclusion"] != "success" for check in checks)):
             return False

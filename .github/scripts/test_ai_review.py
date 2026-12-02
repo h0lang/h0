@@ -21,7 +21,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -70,12 +70,12 @@ class ReviewTests(unittest.TestCase):
                 return {"tree": {"sha": "tree"}, "parents": [{"sha": "old-base" if stale_merge else "base"}, {"sha": "head"}]}
             if "/reviews?" in path:
                 return previous or []
-            if "/actions/workflows/ci.yml/runs?check_suite_id=" in path:
-                suite = int(path.split("check_suite_id=", 1)[1].split("&", 1)[0])
+            if "/actions/workflows/ci.yml/runs?" in path:
                 return {"workflow_runs": [{"id": suite, "head_sha": "head", "check_suite_id": suite,
                     "updated_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
                     "path": ".github/workflows/other.yml" if wrong_native_workflow else ".github/workflows/ci.yml",
-                    "status": "completed", "conclusion": "failure" if suite == 901 else "success"}]}
+                    "status": "queued" if newer_native_queued and suite == 901 else "completed", "conclusion": None if newer_native_queued and suite == 901 else "failure" if suite == 901 else "success"}
+                    for suite in ([900, 901] if newer_native_failure or newer_native_queued else [900])]}
             if "/workflows/" in path:
                 history_reads += 1
                 return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:02Z" if tied_failure else "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
@@ -290,6 +290,11 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(len(self.refresh_calls), 1)
         pr, merge, base = self.refresh_calls[0].args
         self.assertEqual((pr["head"]["sha"], merge, base), ("head", "merge", "base"))
+
+    def test_queued_native_run_without_jobs_blocks_an_older_pass(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(newer_native_queued=True)
+        self.assertFalse(self.merged())
 
     def test_newer_native_failure_supersedes_older_successful_suite(self):
         with patch.object(review, "WAIT_FOR_CI", False):
