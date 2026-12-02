@@ -21,7 +21,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -84,7 +84,7 @@ class ReviewTests(unittest.TestCase):
             reads += 1
             result = dict(pr)
             if reads > 1:
-                if edited_description or (edited_during_ci_refresh and history_reads > 1):
+                if edited_description or (edited_during_ci_refresh and history_reads > 1) or (edited_during_native_refresh and native_reads > 1):
                     result["body"] = "Updated review context"
                 result["head"] = {"sha": head}
                 result["base"] = {"sha": base, "ref": target}
@@ -377,6 +377,10 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.execute(unrelated_run="same", newer_failed_rerun=True,
                          tied_failure=True, ci="failure")
+        self.assertFalse(self.merged())
+
+    def test_pr_edit_during_final_native_lookup_cancels_integration(self):
+        self.execute(edited_during_native_refresh=True)
         self.assertFalse(self.merged())
 
     def test_native_result_superseded_during_preflight_cancels_integration(self):

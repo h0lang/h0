@@ -309,6 +309,8 @@ def main():
                 raise RuntimeError("Strict trusted CI protection must be enforced for admins")
             if ci_signature(matching_snapshot_runs(base_sha, merge_sha, force=True)) != ci_signature(matching):
                 return
+            if not native_checks_passed(sha):
+                return
             current = github(path)
             if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
                     or current["head"]["sha"] != sha
@@ -319,8 +321,6 @@ def main():
             # Integrate the immutable, tested snapshot into the configured target.
             # Concurrent PR retargeting cannot redirect this write. A competing
             # main update is not an ancestor of this merge and cannot be overwritten.
-            if not native_checks_passed(sha):
-                return
             result = github("/git/refs/heads/" + branch, "PATCH", {
                 "sha": merge_sha, "force": False,
             })
