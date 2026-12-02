@@ -50,12 +50,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     echo '{"error":"Method not allowed."}';
     exit;
 }
-$id = $_GET['fixture'] ?? null;
-if (count($_GET) !== 1 || !is_string($id) || !isset($cases[$id])) {
+$query = $_SERVER['QUERY_STRING'] ?? '';
+if (!preg_match('/\Afixture=([a-z]+)\z/', $query, $match) || !isset($cases[$match[1]])) {
     http_response_code(400);
     echo '{"error":"Unknown fixture."}';
     exit;
 }
+$id = $match[1];
 
 try {
     $directory = '/home/bitnami/h0-workflow-23003b8';
