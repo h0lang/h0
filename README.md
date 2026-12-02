@@ -109,6 +109,10 @@ H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,1
 
 ---
 
+## Run H0 in your browser
+
+In the [release file checker](https://hae.so/project-h0/release-gate/), change one byte in a sample manifest and see whether its checksum matches the recorded value. The 363-byte H0 WebAssembly module can also check a local file directly in the browser. [Source and build instructions](examples/release-gate/)
+
 ## Published benchmark examples
 
 [H0 Byte Lab](https://hae.so/project-h0/byte-lab/) runs the two byte-processing functions below. [Source and build instructions](examples/byte-lab/)
