@@ -23,6 +23,7 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Optional
 
+- [Standalone tools quickstart](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md): Verify a tool bundle archive and build an HTML report from a sample CI summary and log.
 - [H0 MCP](https://github.com/h0lang/h0-mcp): Local stdio server with SHA-256, Base64, H0 Merkle roots, and C ABI layout.
 - [h0-jq](https://github.com/h0lang/h0-jq): Native JSON query tool.
 - [h0-grep](https://github.com/h0lang/h0-grep): Native text search tool.

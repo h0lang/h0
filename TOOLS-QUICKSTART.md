@@ -1,0 +1,63 @@
+# Try the standalone H0 tools
+
+In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` finds its error line, and `h0-md` renders a short report as HTML. The inputs are sample data. Run the commands in a fresh working directory on Linux x64 or Windows x64.
+
+The December 2, 2026 bundle includes prebuilt executables for all five tools. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-02.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-SHA256SUMS.txt) before extraction.
+
+## Linux x64
+
+```sh
+base=https://github.com/h0lang/h0/releases/download/v0.1.1
+archive=h0-tools-linux-x64-2026-12-02.tar.gz
+curl -fL "$base/$archive" -o "$archive" &&
+  curl -fL "$base/h0-tools-bundle-SHA256SUMS.txt" -o h0-tools-bundle-SHA256SUMS.txt &&
+  sha256sum --check --ignore-missing h0-tools-bundle-SHA256SUMS.txt &&
+  tar -xzf "$archive"
+```
+
+```sh
+printf '%s\n' 'INFO build passed' 'ERROR tests failed' > ci.log
+failed_job=$(printf '%s\n' '{"jobs":[{"name":"build","exit_code":0},{"name":"tests","exit_code":1}]}' |
+  ./h0-tools/bin/h0-jq -r '.jobs[] | select(.exit_code != 0) | .name')
+error_line=$(./h0-tools/bin/h0-grep -Fn ERROR ci.log)
+printf '# CI report\n\nFailed job: `%s`\n\nLog: `%s`\n' "$failed_job" "$error_line" > ci-report.md
+./h0-tools/bin/h0-md ci-report.md
+```
+
+## Windows x64 PowerShell
+
+```powershell
+$base = 'https://github.com/h0lang/h0/releases/download/v0.1.1'
+$archive = 'h0-tools-windows-x64-2026-12-02.zip'
+curl.exe -fL "$base/$archive" -o $archive
+if ($LASTEXITCODE -ne 0) { throw 'Archive download failed' }
+curl.exe -fL "$base/h0-tools-bundle-SHA256SUMS.txt" -o h0-tools-bundle-SHA256SUMS.txt
+if ($LASTEXITCODE -ne 0) { throw 'Checksum download failed' }
+$record = Get-Content .\h0-tools-bundle-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive }
+$expected = ($record -split '\s+')[0]
+if ($expected -ne (Get-FileHash $archive -Algorithm SHA256).Hash) { throw 'Archive checksum mismatch' }
+Expand-Archive -LiteralPath $archive -DestinationPath .
+```
+
+```powershell
+'INFO build passed', 'ERROR tests failed' | Set-Content -Encoding ascii ci.log
+$failedJob = '{"jobs":[{"name":"build","exit_code":0},{"name":"tests","exit_code":1}]}' |
+    .\h0-tools\bin\h0-jq.exe -r '.jobs[] | select(.exit_code != 0) | .name'
+$errorLine = .\h0-tools\bin\h0-grep.exe -Fn ERROR .\ci.log
+@('# CI report', '', ('Failed job: `{0}`' -f $failedJob), '', ('Log: `{0}`' -f $errorLine)) |
+    Set-Content -Encoding ascii ci-report.md
+.\h0-tools\bin\h0-md.exe .\ci-report.md
+```
+
+The example prints the same HTML on both systems. To save it, append `> ci-report.html` on Linux or `| Set-Content -Encoding utf8 ci-report.html` in PowerShell.
+
+```html
+<h1>CI report</h1>
+<p>Failed job: <code>tests</code></p>
+<p>Log: <code>2:ERROR tests failed</code></p>
+```
+
+## Try the bundled local servers
+
+- **h0-mcp** runs over local stdio. Use the absolute path to the executable in `h0-tools/bin` when you [connect an MCP client](https://github.com/h0lang/h0-mcp#connect-an-mcp-client). The server exposes SHA-256, Base64, H0 source Merkle roots, and C ABI layout.
+- **h0-redis** starts a loopback RESP2 server and prints its assigned port when you run `./h0-tools/bin/h0-redis` on Linux or `.\h0-tools\bin\h0-redis.exe` on Windows. Send `PING` to `127.0.0.1` on that port with a RESP2 client. The server replies `PONG`. Stop it with Ctrl+C. [Supported commands](https://github.com/h0lang/h0-redis#supported-resp2-commands)
