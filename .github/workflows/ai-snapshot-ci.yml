@@ -1,0 +1,95 @@
+name: H0 Snapshot CI
+run-name: H0 snapshot ${{ inputs.merge_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      merge_sha:
+        description: Exact immutable merge commit to test
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  verify-linux:
+    name: Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate immutable commit input
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ($env:H0_SNAPSHOT_SHA -cnotmatch '\A[0-9a-fA-F]{40}\z') {
+            throw 'merge_sha must be a full hexadecimal commit SHA'
+          }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.merge_sha }}
+          persist-credentials: false
+      - name: Verify checked-out snapshot
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ((git rev-parse HEAD) -ine $env:H0_SNAPSHOT_SHA) {
+            throw 'Checked-out commit differs from merge_sha'
+          }
+      - name: Run full H0 self-hosted verification suite
+        run: sh bootstrap/verify.sh
+      - name: Verify zero-dependency CLI wrapper
+        shell: bash
+        run: |
+          chmod +x h0
+          ./h0 check examples/hello.h0
+          ./h0 check examples/lox.h0
+          ./h0 check examples/git-repository.h0
+          ./h0 run examples/hello.h0
+          ./h0 run examples/ffi-linux.h0
+          ./h0 test
+          ./h0 mcp --build -o /tmp/h0-mcp-ci
+          printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | /tmp/h0-mcp-ci | grep -q '"result":{}'
+          ./h0 index examples/sha256.h0
+          ./h0 coach examples/hello.h0
+          ./h0 corpus std/c-abi.h0 | wc -l
+
+  verify-windows:
+    name: Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)
+    runs-on: windows-latest
+    steps:
+      - name: Validate immutable commit input
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ($env:H0_SNAPSHOT_SHA -cnotmatch '\A[0-9a-fA-F]{40}\z') {
+            throw 'merge_sha must be a full hexadecimal commit SHA'
+          }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.merge_sha }}
+          persist-credentials: false
+      - name: Verify checked-out snapshot
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ((git rev-parse HEAD) -ine $env:H0_SNAPSHOT_SHA) {
+            throw 'Checked-out commit differs from merge_sha'
+          }
+      - name: Run full H0 self-hosted verification suite
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap\verify.ps1
+      - name: Verify zero-dependency CLI wrapper
+        shell: cmd
+        run: |
+          call .\h0.cmd check examples\hello.h0 || exit /b 1
+          call .\h0.cmd check examples\lox.h0 || exit /b 1
+          call .\h0.cmd check examples\git-repository.h0 || exit /b 1
+          call .\h0.cmd run examples\hello.h0 || exit /b 1
+          call .\h0.cmd run examples\ffi-cabi.h0 || exit /b 1
+          call .\h0.cmd test || exit /b 1
+          call .\h0.cmd mcp --build -o %TEMP%\h0-mcp-ci.exe || exit /b 1
+          call .\h0.cmd index examples\sha256.h0 || exit /b 1
+          call .\h0.cmd coach examples\hello.h0 || exit /b 1
+          call .\h0.cmd corpus std\c-abi.h0 > nul || exit /b 1
