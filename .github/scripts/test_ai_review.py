@@ -571,6 +571,13 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
         self.assertFalse(any(path.endswith("/dispatches") for path, _, _ in self.writes))
 
+    def test_snapshot_failure_without_required_jobs_holds_older_pass(self):
+        runs = [{"id": 2, "updated_at": "2026-12-02T00:00:02Z", "status": "completed", "conclusion": "failure"},
+                {"id": 1, "updated_at": "2026-12-02T00:00:01Z", "status": "completed", "conclusion": "success"}]
+        with patch.object(review, "github", return_value={"jobs": []}) as github:
+            self.assertIsNone(review.verified_snapshot_run(runs, "merge"))
+        self.assertEqual(github.call_count, 1)
+
     def test_unparseable_checkout_evidence_does_not_fall_back_to_older_pass(self):
         with patch.object(review, "checked_out_commit", return_value=None), patch.object(review, "WAIT_FOR_CI", False):
             self.execute(unrelated_run=True)

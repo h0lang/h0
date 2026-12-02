@@ -87,6 +87,8 @@ def verified_snapshot_run(runs, merge_sha):
                     latest_jobs.setdefault(job["name"], job)
             if REQUIRED_CHECKS.issubset(latest_jobs):
                 break
+        if not REQUIRED_CHECKS.issubset(latest_jobs):
+            return None
         checked_out, passed = set(), set()
         for name, job in latest_jobs.items():
             try:
