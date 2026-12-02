@@ -1,10 +1,10 @@
 >+135
-# Pure-H0 Self-Distilling SFT/LoRA Corpus Generator CLI:
-# Reads an H0 source file from stdin and emits one JSONL training record per section to stdout.
+# Pure-H0 Section JSONL Exporter CLI:
+# Reads an H0 source file from stdin and emits one JSONL record per section to stdout.
 
 0 aM262144 b0 W<bZa( c0 Kab	1 c:들	e ?>c-Zab.1 ?!c' +bc ) Y:cg_run	Va0b 0
 
-1-cg_jstr'a Y:wr	\b"\"" b0 W<bZa( c=b W<cZa( dBac ?OO<d32Ed34Ed92 ' +c1 ) ?>cb Y:wr	Vabc b=c ?<bZa( dBab ?Ec34( Y:wr	\b"\\\"" +b1 ` ) ?Ec92( Y:wr	\b"\\\\" +b1 ` ) ?Ec9( Y:wr	\b"\\t" +b1 ` ) ?Ec10( Y:wr	\b"\\n" +b1 ` ) ?Ec13( Y:wr	\b"\\r" +b1 ` ) eM6 \Q4e0\s"\\u00" f\b"0123456789abcdef" Xe4BfTd4 Xe5Bf&d15 Y:wr	Ve0	6 +b1 ) ) Y:wr	\b"\"" 0
+1-cg_jstr'a Y:wr	\b"\"" b0 W<bZa( c=b W<cZa( dBac ?OO<d32Ed34Ed92 ' +c1 ) ?>cb Y:wr	Vabc b=c ?<bZa( dBab ?Ed34( Y:wr	\b"\\\"" +b1 ` ) ?Ed92( Y:wr	\b"\\\\" +b1 ` ) ?Ed9( Y:wr	\b"\\t" +b1 ` ) ?Ed10( Y:wr	\b"\\n" +b1 ` ) ?Ed13( Y:wr	\b"\\r" +b1 ` ) eM6 \Q4e0\s"\\u00" f\b"0123456789abcdef" Xe4BfTd4 Xe5Bf&d15 Y:wr	Ve0	6 +b1 ) ) Y:wr	\b"\"" 0
 1-cg_trim'a bZa Wb( cBa-b1 ?OOOEc13Ec10Ec32Ec9( -b1 ` ) ' ) b
 1-cg_sig_end'a b0 W<bZa( cBab ?OEc32Ec9.b +b1 ) Za
 1-cg_arity'a b0 c0 W<bZa( dBab ?O<d48>d57.c c+*c10-d48 +b1 ) c

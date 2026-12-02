@@ -1,8 +1,8 @@
-# Pure-H0 Native SFT/LoRA Training Corpus & Few-Shot Exemplar Generator (requires >+135).
+# Pure-H0 Section JSONL Exporter (requires >+135).
 # Streams any H0 source and emits one JSONL record per section with:
 #   ordinal, arity, byte length, signature, SHA-256("H0SEC\0"||code), leading doc-comment, and JSON-escaped Tape code.
 
-1-cg_jstr'a Y:wr	\b"\"" b0 W<bZa( c=b W<cZa( dBac ?OO<d32Ed34Ed92 ' +c1 ) ?>cb Y:wr	Vabc b=c ?<bZa( dBab ?Ec34( Y:wr	\b"\\\"" +b1 ` ) ?Ec92( Y:wr	\b"\\\\" +b1 ` ) ?Ec9( Y:wr	\b"\\t" +b1 ` ) ?Ec10( Y:wr	\b"\\n" +b1 ` ) ?Ec13( Y:wr	\b"\\r" +b1 ` ) eM6 \Q4e0\s"\\u00" f\b"0123456789abcdef" Xe4BfTd4 Xe5Bf&d15 Y:wr	Ve0	6 +b1 ) ) Y:wr	\b"\"" 0
+1-cg_jstr'a Y:wr	\b"\"" b0 W<bZa( c=b W<cZa( dBac ?OO<d32Ed34Ed92 ' +c1 ) ?>cb Y:wr	Vabc b=c ?<bZa( dBab ?Ed34( Y:wr	\b"\\\"" +b1 ` ) ?Ed92( Y:wr	\b"\\\\" +b1 ` ) ?Ed9( Y:wr	\b"\\t" +b1 ` ) ?Ed10( Y:wr	\b"\\n" +b1 ` ) ?Ed13( Y:wr	\b"\\r" +b1 ` ) eM6 \Q4e0\s"\\u00" f\b"0123456789abcdef" Xe4BfTd4 Xe5Bf&d15 Y:wr	Ve0	6 +b1 ) ) Y:wr	\b"\"" 0
 
 1-cg_trim'a bZa Wb( cBa-b1 ?OOOEc13Ec10Ec32Ec9( -b1 ` ) ' ) b
 
