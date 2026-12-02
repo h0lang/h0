@@ -160,10 +160,10 @@ class ProfileTests(unittest.TestCase):
             runtime = Path(directory)
             (runtime / "tmp").mkdir()
             with patch.object(self.adapter.subprocess, "run", invoke):
-                for profile in ("h0", "h0-mcp", "h0-jq"):
+                for profile in ("h0", "h0-mcp", "h0-jq", "h0-grep"):
                     self.adapter.codex_review(pr, [], runtime, profile=profile)
-        self.assertEqual(len(captured), 3)
-        for profile, payload in zip(("h0", "h0-mcp", "h0-jq"), captured):
+        self.assertEqual(len(captured), 4)
+        for profile, payload in zip(("h0", "h0-mcp", "h0-jq", "h0-grep"), captured):
             policy = payload["integration_policy"]
             self.assertEqual(policy["profile"], profile)
             self.assertEqual(set(policy["required_checks"]), self.adapter.CHECK_PROFILES[profile])

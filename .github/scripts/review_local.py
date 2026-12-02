@@ -39,6 +39,10 @@ CHECK_PROFILES = {
         "Linux x64 (Build + 73 Equivalence Tests vs jq + Benchmark)",
         "Windows x64 (Build + Full jq Functional Tests)",
     }),
+    "h0-grep": frozenset({
+        "Linux x64 (Build + Equivalence vs GNU grep + Benchmark)",
+        "Windows x64 (Build + Functional Tests)",
+    }),
 }
 
 
