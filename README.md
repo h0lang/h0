@@ -27,7 +27,6 @@ Extract the archive and open a terminal in its `h0` directory.
 
 The calendar starts with `2026-01`. Download integrity hashes are published in [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
 
-
 H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`) as an instruction and macro encoding space. Each Hangul syllable occupies 3 UTF-8 bytes. Token counts depend on the tokenizer and surrounding text; a glyph is not guaranteed to be one token. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
@@ -153,6 +152,16 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
 - **Pure-H0 Unit Testing & Auto-Bundled CLI** ([std/test.h0](std/test.h0), [examples/test-suite.h0](examples/test-suite.h0)): Built-in assertion harness (`h0 test`) plus automatic `# Append` / `# Bundle` and `--with` resolution so multi-module systems (`lox.h0`, `sql-subset.h0`, `git-repository.h0`, `markdown.h0`) run in one command.
 - **Agent Protocol, Diagnostic Hints & Pure-H0 SFT Corpus** ([std/corpus-gen.h0](std/corpus-gen.h0), [examples/corpus-gen.h0](examples/corpus-gen.h0)): Actionable `[hint: ...]` diagnostics (`E101..E136`), one-shot `h0 coach`, scoped `h0 guide`, call-graph queries, and `h0 corpus` generating 2,056+ verified SFT/LoRA JSONL pairs with zero Python.
 - **Native x64 Backend Optimizations** ([examples/opt-bench.h0](examples/opt-bench.h0)): SSE2 vectorization, 1-cycle `LEA` strength reduction (`*3`/`*5`/`*9`), `xor eax, eax` zero-idioms, 3-byte `inc`/`dec rax`, and macro-fused `test rax, rax` — verified across 4-stage bit-for-bit fixed-point convergence.
+
+## Contribute with a coding agent
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), choose a compiler fix, example, tool improvement or reproducible benchmark, and open a runnable PR targeting `main`.
+
+The [Codex review-and-merge controller](.github/AI_REVIEW.md) reviews immutable changes and records an approval or actionable rejection. Approved changes can merge automatically after Windows and Linux CI and a separate check of the exact merge snapshot pass. A rejection leaves the PR open for a revised commit. Review timing depends on the connected worker and available Codex quota.
+
+The controller's own source completed this path in [PR #9](https://github.com/h0lang/h0/pull/9). [PR #15](https://github.com/h0lang/h0/pull/15) also demonstrates an AI-authored branch refresh followed by CI and automatic integration.
+
+For local MCP tools, the standalone [h0-mcp release](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.1) includes Windows and Linux x64 binaries and an experimental MCPB bundle. It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.h0lang%2Fh0-mcp/versions/0.1.1). The bundle's schema and extracted Windows command have been tested; desktop extension installation remains unverified.
 
 ## Toolchain and Documentation
 
