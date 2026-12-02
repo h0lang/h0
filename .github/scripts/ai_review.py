@@ -59,7 +59,7 @@ def main():
     if len(files) != pr["changed_files"]:
         raise ValueError("Incomplete change inventory")
     trees = []
-    for revision in (base_sha, sha):
+    for revision in (comparison["merge_base_commit"]["sha"], sha):
         tree = github("/git/trees/" + revision + "?recursive=1")
         if tree.get("truncated"):
             raise ValueError("Incomplete Git tree inventory")

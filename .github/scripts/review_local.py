@@ -84,7 +84,7 @@ def codex_review(pr, files, runtime, evidence=None):
     ]
     with (runtime / (identifier + ".stdout.log")).open("w", encoding="utf-8") as stdout, (
             runtime / (identifier + ".stderr.log")).open("w", encoding="utf-8") as stderr:
-        subprocess.run(command, input=prompt, text=True, env=env, stdout=stdout,
+        subprocess.run(command, input=prompt, text=True, encoding="utf-8", cwd=runtime, env=env, stdout=stdout,
                        stderr=stderr, check=True, timeout=900)
     decision = json.loads(output.read_text(encoding="utf-8-sig"))
     if (not isinstance(decision, dict)

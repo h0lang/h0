@@ -30,7 +30,7 @@ class ReviewTests(unittest.TestCase):
                 self.writes.append((path, method, body))
                 return {"object": {"sha": "merge"}}
             if path.startswith("/compare/"):
-                return {"files": [{"filename": "test.h0", "patch": patch_text,
+                return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", "patch": patch_text,
                          "additions": 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
                 return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob"}]}
