@@ -205,5 +205,26 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
 
 
+
+    def test_explicit_pr_fetches_by_number(self):
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        with patch.object(review, "github", return_value={"number": 501}) as github:
+            self.assertEqual(list(adapter.open_pulls(review, 501)), [{"number": 501}])
+            github.assert_called_once_with("/pulls/501")
+
+    def test_watch_lists_all_pr_pages(self):
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        with patch.object(review, "github", side_effect=[
+                [{"number": i} for i in range(100)], [{"number": 101}]]) as github:
+            self.assertEqual(len(list(adapter.open_pulls(review))), 101)
+            self.assertEqual(github.call_args.args[0], "/pulls?state=open&per_page=100&page=2")
+
+
 if __name__ == "__main__":
     unittest.main()

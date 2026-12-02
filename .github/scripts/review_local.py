@@ -32,6 +32,19 @@ def credential():
     return fields["password"]
 
 
+def open_pulls(controller, number=None):
+    if number is not None:
+        yield controller.github("/pulls/" + str(number))
+        return
+    page = 1
+    while True:
+        batch = controller.github("/pulls?state=open&per_page=100&page=" + str(page))
+        yield from batch
+        if len(batch) < 100:
+            return
+        page += 1
+
+
 def matching_evidence(pr, evidence):
     if evidence and (evidence.get("pr_number"), evidence.get("head_sha"), evidence.get("base_sha")) == (pr["number"], pr["head"]["sha"], pr["base"]["sha"]):
         return evidence
@@ -119,7 +132,8 @@ def main():
         return response.json()
 
     controller.request = api
-    controller.MERGE_ENABLED = not args.review_only
+    # Automatic merging stays disabled until target/base atomicity is verified.
+    controller.MERGE_ENABLED = False
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
@@ -129,9 +143,9 @@ def main():
             session.headers["Authorization"] = "Bearer " + credential()
             identity = api("https://api.github.com/user")
             controller.REVIEWER_LOGIN = identity["login"]
-            pulls = controller.github("/pulls?state=open&per_page=100")
+            pulls = open_pulls(controller, args.pr)
             for pr in pulls:
-                if pr["draft"] or (args.pr and pr["number"] != args.pr):
+                if pr["draft"] or pr["state"] != "open":
                     continue
                 controller.NUMBER = pr["number"]
                 try:
