@@ -238,8 +238,6 @@ def main():
                           key=lambda item: (item.get("updated_at", ""), item["id"], item.get("run_attempt", 1)), reverse=True):
             if run["status"] != "completed":
                 continue
-            if run["conclusion"] != "success":
-                raise RuntimeError("Latest trusted snapshot CI did not pass")
             latest_jobs = {}
             for attempt in range(run.get("run_attempt", 1), 0, -1):
                 attempt_jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
@@ -254,14 +252,19 @@ def main():
             expected = REQUIRED_CHECKS
             if run["status"] == "completed":
                 checked_out = []
+                verified_failure = False
                 for job in jobs:
                     if job["name"] in expected:
                         try:
                             log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
                             checked_out.append(checked_out_commit(log) == merge_sha)
+                            if checked_out[-1] and job["conclusion"] != "success":
+                                verified_failure = True
                         except (OSError, KeyError, ValueError):
                             # requests.HTTPError inherits OSError in the local adapter.
                             checked_out.append(False)
+                if verified_failure:
+                    raise RuntimeError("Latest verified required snapshot job did not pass")
                 if len(checked_out) != len(expected) or not all(checked_out):
                     continue
                 if run["conclusion"] != "success" or not expected.issubset(passed):

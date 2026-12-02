@@ -16,7 +16,7 @@ DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -54,7 +54,7 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
-                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "success", "pull_requests": []}] if unrelated_run else []) + [{
+                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
                     "id": 1, "updated_at": "2026-12-02T00:00:02Z" if newer_failed_rerun else "2026-12-02T00:00:00Z", "run_attempt": 2 if newer_failed_rerun else 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
                     "conclusion": ci,
                     "pull_requests": [],
@@ -289,6 +289,10 @@ class ReviewTests(unittest.TestCase):
             self.execute(checkout_sha="unverified")
         self.assertFalse(self.merged())
         self.assertEqual(self.writes[-1][0], "/actions/workflows/ai-snapshot-ci.yml/dispatches")
+
+    def test_unverified_failed_run_does_not_block_older_verified_evidence(self):
+        self.execute(unrelated_run=True, unavailable_logs=True, unverified_failed=True)
+        self.assertTrue(self.merged())
 
     def test_native_protection_checks_remain_an_explicit_dependency(self):
         with patch.object(review, "WAIT_FOR_CI", False):
