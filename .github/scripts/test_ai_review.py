@@ -344,9 +344,30 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
 
     def test_truncated_patch_stops_before_ai_review(self):
-        with self.assertRaises(ValueError):
-            self.execute(patch_text="")
+        self.execute(patch_text="")
+        self.assertEqual(self.model_calls, 0)
+        self.assertFalse(self.merged())
+        self.assertEqual(len(self.writes), 1)
+        self.assertIn("text patch is incomplete", self.writes[0][2]["body"])
+        self.assertTrue(self.writes[0][2]["body"].endswith("Decision: coverage-blocked"))
+
+    def test_coverage_notice_stops_on_concurrent_head_change(self):
+        self.execute(patch_text="", head="new-head")
+        self.assertEqual(self.model_calls, 0)
         self.assertEqual(self.writes, [])
+
+    def test_retry_reuses_notice_only_for_trusted_matching_review(self):
+        self.execute(patch_text="")
+        posted = self.writes[0][2]
+        notice = dict(posted, user={"login": review.REVIEWER_LOGIN})
+        self.execute(patch_text="", previous=[notice])
+        self.assertEqual(self.model_calls, 0)
+        self.assertEqual(self.writes, [])
+        self.assertFalse(any(path.startswith("/compare/") for path in self.api_reads))
+        self.execute(previous=[notice], context="revised", review_only=True)
+        self.assertEqual(self.model_calls, 1)
+        self.execute(previous=[dict(notice, user={"login": "contributor"})], review_only=True)
+        self.assertEqual(self.model_calls, 1)
 
     def test_unicode_separators_inside_patch_are_not_diff_boundaries(self):
         self.execute(patch_text='+text\u2028+still text\u000c-more text', review_only=True)
@@ -598,9 +619,11 @@ class ReviewTests(unittest.TestCase):
                 self.assertIn(review.EMPTY_BLOB, (self.reviewed_files[0]["old_object"], self.reviewed_files[0]["new_object"]))
 
     def test_nonempty_added_object_without_patch_remains_unreviewable(self):
-        with self.assertRaises(ValueError):
-            self.execute(file_transition="add", empty_content=False, review_only=True)
-        self.assertEqual(self.writes, [])
+        self.execute(file_transition="add", empty_content=False, review_only=True)
+        self.assertEqual(self.model_calls, 0)
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(self.writes[0][2]["commit_id"], "head")
+        self.assertIn("binary files or truncated diffs", self.writes[0][2]["body"])
 
     def test_metadata_only_change_is_reviewable_with_identical_objects(self):
         self.execute(metadata_only=True, review_only=True)

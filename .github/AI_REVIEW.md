@@ -2,6 +2,8 @@
 
 The local controller uses an existing Codex ChatGPT login and saved GitHub credentials. It reads immutable PR patches and Git file modes through the API and runs Codex with shell tools, agent delegation and web search disabled. Review output is validated against a JSON schema. GitHub writes stay in the controller process. Symlink changes include bounded immutable target bytes and their readable UTF-8 view, including metadata-only transitions.
 
+When GitHub omits a text patch, provides a truncated tree or patch, or the change exceeds the controller's review limit, the controller records `coverage-blocked` on the exact revision. The AI reviewer receives no incomplete input and automatic integration stays paused for that revision. The controller re-evaluates when the review snapshot changes. Split large changes or ask a maintainer to review necessary binary files.
+
 Run this from a trusted checkout with requests available in Python. The runtime directory stores logs, temporary files and a process lock.
 
 ```powershell
