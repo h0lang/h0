@@ -162,6 +162,40 @@ chmod +x "$OUT/corpus-jstr"
 cmp "$ROOT/bootstrap/fixtures/corpus-jstr.json" "$OUT/corpus-jstr.json"
 echo "  [PASS] corpus escaping preserves controls, quotes, backslashes, UTF-8, source metadata and hashes"
 
+# Exercise the CLI from a minimal distribution in a path containing spaces.
+corpus_root="$OUT/corpus path fixture"
+mkdir -p "$corpus_root/bootstrap/seed" "$corpus_root/std" "$corpus_root/examples"
+cp "$ROOT/h0" "$corpus_root/h0"
+cp "$COMPILER" "$corpus_root/bootstrap/seed/h0-linux-x64"
+cp "$ROOT/examples/corpus-gen.h0" "$corpus_root/examples/corpus-gen.h0"
+cp "$ROOT"/std/*.h0 "$corpus_root/std/"
+printf '0 7\n' > "$corpus_root/std/a file.h0"
+printf '0 9\n' > "$corpus_root/std/b [literal]*.h0"
+chmod +x "$corpus_root/h0" "$corpus_root/bootstrap/seed/h0-linux-x64"
+{
+    for corpus_file in "$corpus_root/std"/*.h0 "$corpus_root/examples"/*.h0; do
+        "$cg" < "$corpus_file"
+    done
+} > "$OUT/corpus-paths.expected.jsonl"
+"$corpus_root/h0" corpus -o "$OUT/corpus default.jsonl"
+cmp "$OUT/corpus-paths.expected.jsonl" "$OUT/corpus default.jsonl"
+"$corpus_root/h0" corpus "$corpus_root/std" --output "$OUT/corpus dirs.jsonl" "$corpus_root/examples"
+cmp "$OUT/corpus-paths.expected.jsonl" "$OUT/corpus dirs.jsonl"
+{
+    "$cg" < "$corpus_root/std/b [literal]*.h0"
+    "$cg" < "$corpus_root/std/a file.h0"
+} > "$OUT/corpus-files.expected.jsonl"
+"$corpus_root/h0" corpus "$corpus_root/std/b [literal]*.h0" "$corpus_root/std/a file.h0" > "$OUT/corpus files.jsonl"
+cmp "$OUT/corpus-files.expected.jsonl" "$OUT/corpus files.jsonl"
+if "$corpus_root/h0" corpus "$corpus_root/std" -o > "$OUT/corpus-missing-option.out" 2> "$OUT/corpus-missing-option.err"; then
+    echo "corpus accepted an output option without a value" >&2
+    exit 1
+else
+    corpus_status=$?
+    [ "$corpus_status" -eq 2 ] || { echo "unexpected corpus option status: $corpus_status" >&2; exit 1; }
+fi
+echo "  [PASS] corpus paths preserve spaces, literal glob characters, input order and output options"
+
 ffil=$(build_bin examples/ffi-linux.h0 ffi-linux)
 ffil_out=$("$ffil")
 printf '%s\n' "$ffil_out" | grep -q "strlen=18 abs=42 pow2_10_bits=4652218415073722368 pid=" || { echo "ffi-linux mismatch: $ffil_out" >&2; exit 1; }
