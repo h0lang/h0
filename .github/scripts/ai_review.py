@@ -11,6 +11,7 @@ TOKEN = os.environ["GITHUB_TOKEN"]
 REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "github-actions[bot]")
 MERGE_ENABLED = True
 TARGET_BRANCH = "main"
+WAIT_FOR_CI = True
 
 
 def review_context_id(pr):
@@ -33,6 +34,14 @@ def github(path, method="GET", body=None):
 
 def review_changes(pr, files):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
+
+
+def checked_out_commit(log):
+    lines = log.split("\n")
+    for index, line in enumerate(lines[:-1]):
+        if "[command]" in line and line.rstrip().endswith(" log -1 --format=%H"):
+            return lines[index + 1].partition(" ")[2].strip()
+    return None
 
 
 def main():
@@ -130,6 +139,11 @@ def main():
                 workflow = "/contents/.github/workflows/ci.yml?ref="
                 if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
                     raise RuntimeError("Required CI definition changed and needs independent validation")
+                for job in jobs:
+                    if job["name"] in expected:
+                        log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
+                        if checked_out_commit(log) != merge_sha:
+                            raise RuntimeError("Required CI did not check out the tested merge snapshot")
                 protection = github("/branches/" + branch + "/protection")
                 checks = protection.get("required_status_checks", {})
                 trusted = {item["context"] for item in checks.get("checks", [])
@@ -160,6 +174,8 @@ def main():
                     + ". Reviewed base: " + base_sha + ". Both required CI jobs passed.",
                 })
                 return
+        if not WAIT_FOR_CI:
+            return
         time.sleep(20)
     raise TimeoutError("CI did not finish within 30 minutes")
 

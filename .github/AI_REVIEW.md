@@ -8,11 +8,11 @@ Run this from a trusted checkout with requests available in Python. The runtime 
 python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime --watch
 ```
 
-The worker polls every 30 seconds. It reviews open, non-draft PRs targeting main. An AI rejection leaves the PR open with actionable findings. An approval waits for the existing Windows and Linux self-hosting CI jobs. Use --review-only to publish verdicts without integrating changes. Use --pr NUMBER without --watch to process one PR.
+The worker enumerates PRs every 30 seconds after the previous pass. Pending CI is checked once per pass so it does not block later PRs. AI inference and API latency can extend the interval. It reviews open, non-draft PRs targeting main. An AI rejection leaves the PR open with actionable findings. An approval waits for the existing Windows and Linux self-hosting CI jobs. Use --review-only to publish verdicts without integrating changes. Use --pr NUMBER without --watch to process one PR.
 
 ## Snapshot integration
 
-The destination is the configured main branch, never a mutable PR target selected at write time. An accepted integration job consists of the reviewed head SHA, main base SHA and tested two-parent merge commit. The controller validates the merge parents, CI run association, unchanged required CI definition and strict GitHub Actions branch protection, including administrator enforcement and disabled force pushes and deletions.
+The destination is the configured main branch, never a mutable PR target selected at write time. An accepted integration job consists of the reviewed head SHA, main base SHA and tested two-parent merge commit. The controller validates the merge parents, the checked-out full commit SHA recorded by the trusted checkout step in both required job logs, CI run association, unchanged required CI definition and strict GitHub Actions branch protection, including administrator enforcement and disabled force pushes and deletions.
 
 It rechecks the PR head, target, open state and main tip immediately before submission. It then advances the fixed main reference to the tested merge commit with force=false. If main has advanced along a competing history, GitHub rejects the non-fast-forward update and the next poll reviews the new snapshot. No branch protection is removed or bypassed.
 

@@ -15,7 +15,7 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge"):
         self.writes = []
         reads = 0
         pr = {
@@ -48,15 +48,17 @@ class ReviewTests(unittest.TestCase):
                 return previous or []
             if "/workflows/" in path:
                 return {"workflow_runs": [{
-                    "id": 1, "head_sha": "merge" if fork_run else "head", "status": "completed",
+                    "id": 1, "head_sha": "merge" if fork_run else "head", "status": ci_status,
                     "conclusion": ci,
                     "pull_requests": [] if fork_run else [{"number": review.NUMBER, "base": {"sha": "base"}, "head": {"sha": "head"}}],
                 }]}
+            if path.endswith("/logs"):
+                return {"text": "2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + checkout_sha + "\n"}
             if "/jobs?" in path:
                 return {"jobs": [
-                    {"name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+                    {"id": 101, "name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                      "conclusion": job},
-                    {"name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+                    {"id": 102, "name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                      "conclusion": "success"},
                 ]}
             reads += 1
@@ -239,6 +241,17 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
 
 
+
+    def test_ci_for_another_checkout_cannot_authorize_snapshot(self):
+        with self.assertRaises(RuntimeError):
+            self.execute(checkout_sha="head")
+        self.assertFalse(self.merged())
+
+    def test_watch_pending_ci_returns_without_waiting(self):
+        with patch.object(review, "WAIT_FOR_CI", False), patch.object(review.time, "sleep") as sleep:
+            self.execute(ci_status="in_progress")
+        sleep.assert_not_called()
+        self.assertFalse(self.merged())
 
     def test_non_main_pr_cannot_enter_review_or_merge(self):
         self.execute(initial_target="release")

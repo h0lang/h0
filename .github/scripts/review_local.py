@@ -130,10 +130,13 @@ def main():
     def api(url, method="GET", body=None, headers=None):
         response = session.request(method, url, json=body, timeout=90)
         response.raise_for_status()
+        if url.endswith("/logs"):
+            return {"text": response.text}
         return response.json()
 
     controller.request = api
     controller.MERGE_ENABLED = not args.review_only
+    controller.WAIT_FOR_CI = not args.watch
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
