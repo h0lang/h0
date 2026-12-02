@@ -104,7 +104,7 @@ Build a standalone JSON-RPC 2.0 MCP server (`h0_sha256`, `h0_base64`, `h0_merkle
 .\h0.cmd mcp --build -o h0-mcp.exe
 ```
 
-Drop it straight into Claude Desktop, Cursor, Codex, or Antigravity (`mcp_config.json`):
+Connect the built executable as a local stdio MCP server. The configuration format depends on the client. For clients using the `mcpServers` JSON format, merge this fragment into their existing server settings:
 
 ```json
 {
@@ -115,6 +115,24 @@ Drop it straight into Claude Desktop, Cursor, Codex, or Antigravity (`mcp_config
   }
 }
 ```
+
+On Windows, use an absolute, JSON-escaped executable path such as `"D:\\Tools\\h0\\h0-mcp.exe"`.
+
+For **Codex CLI**, register the executable with its MCP command instead of using the JSON fragment:
+
+```sh
+# Linux x64: replace the path with the executable you built above.
+codex mcp add h0-native -- /absolute/path/to/h0-mcp
+codex mcp get h0-native
+```
+
+```powershell
+# Windows x64: run from the directory containing h0-mcp.exe.
+codex mcp add h0-native -- (Resolve-Path .\h0-mcp.exe).Path
+codex mcp get h0-native
+```
+
+These commands save and inspect the launch configuration; they do not prove a client session has connected. In a connected client, confirm that all four tools are listed. Starting the executable in a terminal waits for MCP messages on stdin; it does not open a browser or listen on a network port. See [Codex MCP configuration](https://developers.openai.com/codex/mcp) and the standalone server's [release installation instructions](https://github.com/h0lang/h0-mcp#install-a-released-executable).
 
 ---
 
