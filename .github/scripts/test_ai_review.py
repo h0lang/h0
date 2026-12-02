@@ -15,7 +15,7 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False):
         self.writes = []
         reads = 0
         pr = {
@@ -49,18 +49,18 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
-                return {"workflow_runs": [{
+                return {"workflow_runs": ([{"id": 2, "head_sha": "head", "status": "completed", "conclusion": "success", "pull_requests": []}] if unrelated_run else []) + [{
                     "id": 1, "head_sha": "merge" if fork_run is True else "head", "status": ci_status,
                     "conclusion": ci,
                     "pull_requests": [] if fork_run else [{"number": review.NUMBER, "base": {"sha": "base"}, "head": {"sha": "head"}}],
                 }]}
             if path.endswith("/logs"):
-                return {"text": "2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + checkout_sha + "\n"}
+                return {"text": "2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if "/201/" in path or "/202/" in path else checkout_sha) + "\n"}
             if "/jobs?" in path:
                 return {"jobs": [
-                    {"id": 101, "name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+                    {"id": 201 if "/runs/2/" in path else 101, "name": "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                      "conclusion": job},
-                    {"id": 102, "name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
+                    {"id": 202 if "/runs/2/" in path else 102, "name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
                      "conclusion": "success"},
                 ]}
             reads += 1
@@ -77,9 +77,10 @@ class ReviewTests(unittest.TestCase):
                 review, "review_changes",
                 return_value={"decision": decision, "summary": "Review", "findings": []}) as model, patch.object(
                     review, "review_context_id", return_value=context), patch.object(
-                        review, "MERGE_ENABLED", not review_only):
+                        review, "MERGE_ENABLED", not review_only), patch.object(review, "refresh_branch") as refresh:
             review.main()
             self.model_calls = model.call_count
+            self.refresh_calls = refresh.call_args_list
             self.reviewed_files = model.call_args.args[1] if model.call_args else []
 
     def merged(self):
@@ -245,10 +246,12 @@ class ReviewTests(unittest.TestCase):
 
 
 
-    def test_behind_branch_is_updated_with_expected_head_before_integration(self):
+    def test_behind_branch_refresh_binds_the_reviewed_head_base_and_merge(self):
         self.execute(behind=True)
-        self.assertEqual(self.writes[-2], ("/git/commits", "POST", {"message": "Merge fixed main snapshot base for automated validation", "tree": "tree", "parents": ["head", "base"]}))
-        self.assertEqual(self.writes[-1], ("/git/refs/heads/feature", "PATCH", {"sha": "refresh", "force": False}))
+        self.assertFalse(self.merged())
+        self.assertEqual(len(self.refresh_calls), 1)
+        pr, merge, base = self.refresh_calls[0].args
+        self.assertEqual((pr["head"]["sha"], merge, base), ("head", "merge", "base"))
 
     def test_metadata_only_change_is_reviewable_with_identical_objects(self):
         self.execute(metadata_only=True, review_only=True)
@@ -265,8 +268,60 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.reviewed_files[0]["old_mode"], "100644")
         self.assertEqual(self.reviewed_files[0]["new_mode"], "120000")
 
+    def test_unrelated_newer_run_does_not_mask_the_tested_snapshot(self):
+        self.execute(unrelated_run=True)
+        self.assertTrue(self.merged())
+
+    def test_git_refresh_advances_expected_head_and_rejects_concurrent_reset(self):
+        import shutil
+        import subprocess
+        import tempfile
+        if not shutil.which("git"):
+            self.skipTest("Git is required for the real transport regression")
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        scratch = Path(__file__).resolve().parents[2] / "build" / "review-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        actual_run = subprocess.run
+        env = dict(os.environ, GIT_AUTHOR_NAME="Fixture", GIT_COMMITTER_NAME="Fixture",
+                   GIT_AUTHOR_EMAIL="fixture@example.invalid", GIT_COMMITTER_EMAIL="fixture@example.invalid")
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            root = Path(directory)
+            remote = root / "remote.git"
+            def git(*args, input=None):
+                return actual_run(["git", "--git-dir=" + str(remote), *args], input=input,
+                                  env=env, capture_output=True, text=True, check=True).stdout.strip()
+            actual_run(["git", "init", "--bare", str(remote)], capture_output=True, check=True)
+            tree = git("mktree", input="")
+            ancestor = git("commit-tree", tree, input="ancestor\n")
+            head = git("commit-tree", tree, "-p", ancestor, input="head\n")
+            base = git("commit-tree", tree, "-p", ancestor, input="base\n")
+            merge = git("commit-tree", tree, "-p", base, "-p", head, input="merge\n")
+            git("update-ref", "refs/pull/9/merge", merge)
+            pr = {"head": {"sha": head, "ref": "feature", "repo": {"full_name": "h0lang/h0"}}}
+            for race in (False, True):
+                git("update-ref", "refs/heads/feature", head)
+                runtime = root / str(race)
+                (runtime / "tmp").mkdir(parents=True)
+                def invoke(command, **kwargs):
+                    command = [str(remote) if item == "https://github.com/h0lang/h0.git" else item for item in command]
+                    if race and "push" in command:
+                        git("update-ref", "refs/heads/feature", ancestor)
+                    return actual_run(command, **kwargs)
+                with patch.object(adapter.subprocess, "run", invoke):
+                    if race:
+                        with self.assertRaises(subprocess.CalledProcessError):
+                            adapter.refresh_branch(pr, merge, base, runtime)
+                        self.assertEqual(git("rev-parse", "refs/heads/feature"), ancestor)
+                    else:
+                        result = adapter.refresh_branch(pr, merge, base, runtime)
+                        self.assertEqual(git("rev-parse", "refs/heads/feature"), result)
+                        self.assertEqual(git("show", "-s", "--format=%P", result), head + " " + base)
+
     def test_ci_for_another_checkout_cannot_authorize_snapshot(self):
-        with self.assertRaises(RuntimeError):
+        with patch.object(review, "WAIT_FOR_CI", False):
             self.execute(checkout_sha="head")
         self.assertFalse(self.merged())
 

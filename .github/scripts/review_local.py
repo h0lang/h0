@@ -52,6 +52,40 @@ def matching_evidence(pr, evidence):
     return None
 
 
+def refresh_branch(pr, merge_sha, base_sha, runtime):
+    """Add the fixed base to a head, using Git transport's expected-old ref update."""
+    repository = runtime / "refresh.git"
+    hooks = runtime / "empty-hooks"
+    hooks.mkdir(exist_ok=True)
+    env = dict(os.environ, GCM_INTERACTIVE="Never", GIT_TERMINAL_PROMPT="0",
+               TEMP=str(runtime / "tmp"), TMP=str(runtime / "tmp"),
+               GIT_AUTHOR_NAME="H0 AI Reviewer", GIT_COMMITTER_NAME="H0 AI Reviewer",
+               GIT_AUTHOR_EMAIL="296946767+h0lang@users.noreply.github.com",
+               GIT_COMMITTER_EMAIL="296946767+h0lang@users.noreply.github.com")
+    prefix = ["git", "-c", "core.hooksPath=" + str(hooks), "-c", "gc.auto=0"]
+    def git(*arguments, input=None):
+        result = subprocess.run(prefix + list(arguments), input=input, cwd=runtime,
+                                env=env, capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", check=True, timeout=180)
+        return result.stdout.strip()
+    if not repository.exists():
+        git("init", "--bare", str(repository))
+    source = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + ".git"
+    git("--git-dir=" + str(repository), "fetch", "--no-tags", "--depth=2", source, merge_sha)
+    tree = git("--git-dir=" + str(repository), "rev-parse", merge_sha + "^{tree}")
+    head_sha = pr["head"]["sha"]
+    refreshed = git("--git-dir=" + str(repository), "commit-tree", tree,
+                    "-p", head_sha, "-p", base_sha,
+                    input="Merge fixed main snapshot " + base_sha + " for automated validation\n")
+    target = "https://github.com/" + pr["head"]["repo"]["full_name"] + ".git"
+    ref = "refs/heads/" + pr["head"]["ref"]
+    # The constructed commit retains the expected head as its first parent. This
+    # push is a fast-forward with an explicit lease, never a history rewrite.
+    git("--git-dir=" + str(repository), "push", "--force-with-lease=" + ref + ":" + head_sha,
+        target, refreshed + ":" + ref)
+    return refreshed
+
+
 def codex_review(pr, files, runtime, evidence=None):
     evidence = matching_evidence(pr, evidence)
     identifier = str(pr["number"]) + "-" + pr["head"]["sha"][:12] + "-" + pr["base"]["sha"][:12]
@@ -141,6 +175,7 @@ def main():
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
     controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence)
+    controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(pr, merge_sha, base_sha, runtime)
     while True:
         try:
             session.headers["Authorization"] = "Bearer " + credential()

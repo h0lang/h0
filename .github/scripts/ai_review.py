@@ -32,11 +32,8 @@ def github(path, method="GET", body=None):
     return request("https://api.github.com/repos/" + REPO + path, method, body)
 
 
-def head_github(pr, path, method="GET", body=None):
-    repository = pr["head"]["repo"]["full_name"]
-    if repository == REPO:
-        return github(path, method, body)
-    return request("https://api.github.com/repos/" + repository + path, method, body)
+def refresh_branch(pr, merge_sha, base_sha):
+    raise RuntimeError("Configure the local Git snapshot refresh adapter")
 
 
 def review_changes(pr, files):
@@ -141,13 +138,7 @@ def main():
             merge = github("/git/commits/" + merge_sha)
             if [parent["sha"] for parent in merge["parents"]] != [base_sha, sha]:
                 return
-            refreshed = head_github(pr, "/git/commits", "POST", {
-                "message": "Merge fixed main snapshot " + base_sha + " for automated validation",
-                "tree": merge["tree"]["sha"], "parents": [sha, base_sha],
-            })
-            head_github(pr, "/git/refs/heads/" + quote(pr["head"]["ref"], safe=""), "PATCH", {
-                "sha": refreshed["sha"], "force": False,
-            })
+            refresh_branch(pr, merge_sha, base_sha)
             return
         runs = []
         for revision in {sha, merge_sha} - {None}:
@@ -155,8 +146,7 @@ def main():
         matching = [
             run for run in runs if run["head_sha"] in (merge_sha, sha)
         ]
-        if matching:
-            run = max(matching, key=lambda item: item["id"])
+        for run in sorted({item["id"]: item for item in matching}.values(), key=lambda item: item["id"], reverse=True):
             jobs = github("/actions/runs/" + str(run["id"]) + "/jobs?per_page=100")["jobs"]
             passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
             expected = {
@@ -164,6 +154,13 @@ def main():
                 "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
             }
             if run["status"] == "completed":
+                checked_out = []
+                for job in jobs:
+                    if job["name"] in expected:
+                        log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
+                        checked_out.append(checked_out_commit(log) == merge_sha)
+                if len(checked_out) != len(expected) or not all(checked_out):
+                    continue
                 if run["conclusion"] != "success" or not expected.issubset(passed):
                     raise RuntimeError("Required CI did not pass")
                 commit = github("/git/commits/" + merge_sha)
@@ -172,11 +169,6 @@ def main():
                 workflow = "/contents/.github/workflows/ci.yml?ref="
                 if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
                     raise RuntimeError("Required CI definition changed and needs independent validation")
-                for job in jobs:
-                    if job["name"] in expected:
-                        log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
-                        if checked_out_commit(log) != merge_sha:
-                            raise RuntimeError("Required CI did not check out the tested merge snapshot")
                 protection = github("/branches/" + branch + "/protection")
                 checks = protection.get("required_status_checks", {})
                 trusted = {item["context"] for item in checks.get("checks", [])
