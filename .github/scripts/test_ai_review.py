@@ -398,22 +398,24 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
         self.assertEqual(self.writes[-1][0], "/actions/workflows/ai-snapshot-ci.yml/dispatches")
 
-    def test_unverified_failed_run_does_not_block_older_verified_evidence(self):
-        self.execute(unrelated_run=True, unavailable_logs=True, unverified_failed=True)
-        self.assertTrue(self.merged())
+    def test_unavailable_failed_run_holds_older_verified_evidence(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(unrelated_run=True, unavailable_logs=True, unverified_failed=True)
+        self.assertFalse(self.merged())
 
     def test_native_protection_checks_remain_an_explicit_dependency(self):
         with patch.object(review, "WAIT_FOR_CI", False):
             self.execute(native_checks=False)
         self.assertFalse(self.merged())
 
-    def test_real_adapter_http_error_allows_other_candidate_evidence(self):
+    def test_real_adapter_http_error_holds_integration(self):
         try:
             import requests
         except ImportError:
             self.skipTest("The local adapter requires requests")
-        self.execute(unrelated_run=True, unavailable_logs=True, log_error_type=requests.HTTPError)
-        self.assertTrue(self.merged())
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(unrelated_run=True, unavailable_logs=True, log_error_type=requests.HTTPError)
+        self.assertFalse(self.merged())
 
     def test_newer_failed_attempt_blocks_an_older_verified_pass(self):
         with self.assertRaises(RuntimeError):
@@ -550,9 +552,18 @@ class ReviewTests(unittest.TestCase):
         self.execute(unrelated_run=True)
         self.assertTrue(self.merged())
 
-    def test_unavailable_unrelated_logs_do_not_hide_valid_evidence(self):
-        self.execute(unrelated_run=True, unavailable_logs=True)
-        self.assertTrue(self.merged())
+    def test_unavailable_newer_logs_hold_integration_and_request_evidence(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(unrelated_run=True, unavailable_logs=True)
+        self.assertFalse(self.merged())
+        self.assertTrue(any(path.endswith("/dispatches") for path, _, _ in self.writes))
+
+    def test_verified_failure_cannot_turn_into_an_older_pass_after_log_error(self):
+        with self.assertRaises(RuntimeError):
+            self.execute(unrelated_run="same", unverified_failed=True)
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(unrelated_run="same", unverified_failed=True, unavailable_logs=True)
+        self.assertFalse(self.merged())
 
     def test_git_refresh_advances_expected_head_and_rejects_concurrent_reset(self):
         import shutil

@@ -90,7 +90,9 @@ def verified_snapshot_run(runs, merge_sha):
             try:
                 log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
             except (OSError, KeyError, ValueError):
-                continue
+                # Missing logs cannot invalidate a failure that was verified on
+                # an earlier poll. Hold integration and request fresh evidence.
+                return None
             if checked_out_commit(log) != merge_sha:
                 continue
             checked_out.add(name)
@@ -350,7 +352,10 @@ def main():
         matching = matching_snapshot_runs(base_sha, merge_sha)
         if not matching and merge_sha:
             dispatch_snapshot(base_sha, merge_sha)
-        if verified_snapshot_run(matching, merge_sha):
+        verified = verified_snapshot_run(matching, merge_sha)
+        if matching and not verified:
+            dispatch_snapshot(base_sha, merge_sha)
+        if verified:
             if workflow_identity(base_sha) != workflow_identity(merge_sha):
                 raise RuntimeError("Trusted snapshot CI changed and needs independent validation")
             protection = github("/branches/" + branch + "/protection")
