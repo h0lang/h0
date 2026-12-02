@@ -16,7 +16,7 @@ DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -50,7 +50,7 @@ class ReviewTests(unittest.TestCase):
             if path.startswith("/contents/"):
                 return {"sha": "changed" if changed_workflow and path.endswith("ref=merge") else "workflow"}
             if path.startswith("/git/commits/"):
-                return {"tree": {"sha": "tree"}, "parents": [{"sha": "base"}, {"sha": "head"}]}
+                return {"tree": {"sha": "tree"}, "parents": [{"sha": "old-base" if stale_merge else "base"}, {"sha": "head"}]}
             if "/reviews?" in path:
                 return previous or []
             if "/workflows/" in path:
@@ -336,6 +336,12 @@ class ReviewTests(unittest.TestCase):
                 {"workflow_runs": [{"id": 101, "head_sha": "base", "event": "workflow_dispatch"}]}]) as github:
             self.assertEqual(len(list(review.snapshot_runs("base"))), 101)
         self.assertTrue(github.call_args.args[0].endswith("&page=2"))
+
+    def test_stale_merge_snapshot_is_not_dispatched(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(stale_merge=True)
+        self.assertFalse(self.merged())
+        self.assertFalse(any(path.endswith("/dispatches") for path, _, _ in self.writes))
 
     def test_unfiltered_lookup_exceeds_the_filtered_search_cap(self):
         pages = [{"workflow_runs": [{"id": page * 100 + i,

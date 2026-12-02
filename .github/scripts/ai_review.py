@@ -227,6 +227,12 @@ def main():
                 return
             time.sleep(20)
             continue
+        merge_commit = github("/git/commits/" + merge_sha) if merge_sha else None
+        if (not merge_commit or [parent["sha"] for parent in merge_commit["parents"]] != [base_sha, sha]):
+            if not WAIT_FOR_CI:
+                return
+            time.sleep(20)
+            continue
         runs = snapshot_runs(base_sha)
         matching = [
             run for run in runs if run["head_sha"] == base_sha
@@ -271,9 +277,6 @@ def main():
                     continue
                 if run["conclusion"] != "success" or not expected.issubset(passed):
                     raise RuntimeError("Required CI did not pass")
-                commit = github("/git/commits/" + merge_sha)
-                if [parent["sha"] for parent in commit["parents"]] != [base_sha, sha]:
-                    raise RuntimeError("CI merge revision has unexpected parents")
                 if workflow_identity(base_sha) != workflow_identity(merge_sha):
                     raise RuntimeError("Trusted snapshot CI changed and needs independent validation")
                 protection = github("/branches/" + branch + "/protection")
