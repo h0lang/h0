@@ -9,6 +9,7 @@ REPO = os.environ["GITHUB_REPOSITORY"]
 NUMBER = int(os.environ["PR_NUMBER"])
 TOKEN = os.environ["GITHUB_TOKEN"]
 REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "github-actions[bot]")
+MERGE_ENABLED = True
 
 
 def review_context_id(pr):
@@ -122,7 +123,7 @@ def main():
             "commit_id": sha, "event": "COMMENT",
             "body": body + "\n\nDecision: " + verdict,
         })
-    if verdict == "reject":
+    if verdict == "reject" or not MERGE_ENABLED:
         return
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:

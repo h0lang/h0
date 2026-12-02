@@ -92,6 +92,7 @@ def main():
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--pr", type=int)
     parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--review-only", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     runtime = args.runtime.resolve()
@@ -118,6 +119,7 @@ def main():
         return response.json()
 
     controller.request = api
+    controller.MERGE_ENABLED = not args.review_only
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
         matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"

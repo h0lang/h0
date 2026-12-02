@@ -15,7 +15,7 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none"):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False):
         self.writes = []
         reads = 0
         pr = {
@@ -69,7 +69,8 @@ class ReviewTests(unittest.TestCase):
         with patch.object(review, "github", github), patch.object(
                 review, "review_changes",
                 return_value={"decision": decision, "summary": "Review", "findings": []}) as model, patch.object(
-                    review, "review_context_id", return_value=context):
+                    review, "review_context_id", return_value=context), patch.object(
+                        review, "MERGE_ENABLED", not review_only):
             review.main()
             self.model_calls = model.call_count
 
@@ -211,6 +212,13 @@ class ReviewTests(unittest.TestCase):
         }])
         self.assertEqual(self.model_calls, 1)
         self.assertTrue(self.merged())
+
+
+
+    def test_review_only_records_approval_without_merging(self):
+        self.execute(review_only=True)
+        self.assertEqual(len(self.writes), 1)
+        self.assertFalse(self.merged())
 
 
 if __name__ == "__main__":

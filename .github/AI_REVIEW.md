@@ -5,8 +5,10 @@ The local controller uses an existing Codex ChatGPT login and saved GitHub crede
 Run from the repository on the trusted branch. Install requests into your local Python environment, then use a dedicated runtime directory for temporary files and logs.
 
 ```powershell
-python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime --watch
+python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime --watch --review-only
 ```
+
+The deployment currently runs in review-only mode while PR target-change concurrency is resolved. It records AI decisions and leaves merging to the repository.
 
 Use `--pr NUMBER` without `--watch` to review one PR. Optional `--evidence FILE.json` includes independently collected validation results. Evidence must include matching `pr_number`, full `head_sha` and full `base_sha` fields. It is omitted when those identifiers differ.
 
