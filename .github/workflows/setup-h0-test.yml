@@ -1,0 +1,45 @@
+name: Set up H0 action test
+
+on:
+  pull_request:
+    paths:
+      - '.github/actions/setup-h0/**'
+      - '.github/workflows/setup-h0-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/actions/setup-h0/**'
+      - '.github/workflows/setup-h0-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install the released compiler
+        id: setup
+        uses: ./.github/actions/setup-h0
+        with:
+          version: v0.1.1
+      - name: Check and run a bundled example from PATH
+        shell: pwsh
+        env:
+          H0_INSTALL_DIR: ${{ steps.setup.outputs.install-dir }}
+        run: |
+          $example = Join-Path $env:H0_INSTALL_DIR 'examples/calendar.h0'
+          h0 check $example
+          if ($LASTEXITCODE -ne 0) { throw 'The released H0 compiler could not check calendar.h0.' }
+          $calendar = h0 run $example -- 2026
+          if ($LASTEXITCODE -ne 0 -or ($calendar -join "`n") -notmatch '2026') {
+            throw 'The released H0 compiler could not run calendar.h0.'
+          }

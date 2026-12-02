@@ -1,0 +1,19 @@
+name: Set up H0
+description: Install a checksum-verified H0 toolchain for Linux or Windows x64
+inputs:
+  version:
+    description: H0 release tag supported by this action revision
+    required: true
+outputs:
+  install-dir:
+    description: Directory containing the H0 command and bundled examples
+    value: ${{ steps.install.outputs.install-dir }}
+runs:
+  using: composite
+  steps:
+    - name: Install H0
+      id: install
+      shell: pwsh
+      env:
+        H0_SETUP_VERSION: ${{ inputs.version }}
+      run: '& (Join-Path $env:GITHUB_ACTION_PATH "install.ps1")'
