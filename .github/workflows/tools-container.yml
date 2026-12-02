@@ -1,0 +1,70 @@
+name: H0 tools OCI image
+
+on:
+  pull_request:
+    paths:
+      - '.github/container/tools/**'
+      - '.github/workflows/tools-container.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified image to GitHub Container Registry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/h0lang/h0-tools:0.1.1-20261202
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Get and verify the released binaries
+        shell: bash
+        run: |
+          mkdir -p staging
+          curl -fsSL --retry 3 --output bundle.tar.gz https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02.tar.gz
+          echo 'ba5afecc60d4587531b2496799e2337b26a4f9c2f68068f08b11c3f7d5da5149  bundle.tar.gz' | sha256sum -c
+          tar -xzf bundle.tar.gz -C staging
+      - name: Build and test the image
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 --network none --tag "$IMAGE" --file .github/container/tools/Dockerfile staging
+          python -B .github/container/tools/smoke.py "$IMAGE"
+      - name: Save tested image
+        run: docker save "$IMAGE" --output h0-tools-image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h0-tools-tested-image
+          path: h0-tools-image.tar
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && github.repository == 'h0lang/h0'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: h0-tools-tested-image
+      - name: Publish the tested image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load --input h0-tools-image.tar
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker logout ghcr.io
