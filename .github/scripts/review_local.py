@@ -33,6 +33,7 @@ CHECK_PROFILES = {
     "h0-mcp": frozenset({
         "Linux x64 (Build + Protocol Tests + Benchmark)",
         "Windows x64 (Build + Protocol Tests)",
+        "Released container compatibility",
     }),
 }
 

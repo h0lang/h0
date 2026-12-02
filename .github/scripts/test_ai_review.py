@@ -43,6 +43,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.controller.REQUIRED_CHECKS, {
             "Linux x64 (Build + Protocol Tests + Benchmark)",
             "Windows x64 (Build + Protocol Tests)",
+            "Released container compatibility",
         })
         self.assertFalse(self.controller.MERGE_ENABLED)
         self.assertNotEqual(self.controller.review_context_id(self.pr), "none")
@@ -117,6 +118,45 @@ class ProfileTests(unittest.TestCase):
         self.adapter.configure_profile(self.controller, "h0-mcp")
         self.assertEqual(mismatch, self.controller.review_context_id(self.pr))
         self.assertNotEqual(mismatch, side)
+
+    def test_third_check_changes_the_previous_two_check_context(self):
+        checks = self.adapter.CHECK_PROFILES["h0-mcp"]
+        self.adapter.configure_profile(self.controller, "h0-mcp")
+        current = self.controller.review_context_id(self.pr)
+        with patch.dict(self.adapter.CHECK_PROFILES, {
+                "h0-mcp": checks - {"Released container compatibility"}}):
+            self.adapter.configure_profile(self.controller, "h0-mcp")
+            self.assertNotEqual(current, self.controller.review_context_id(self.pr))
+
+    def test_mcp_native_and_snapshot_require_the_isolated_container_check(self):
+        checks = self.adapter.CHECK_PROFILES["h0-mcp"]
+        third = "Released container compatibility"
+        for missing, wrong_checkout in ((False, False), (True, False), (False, True)):
+            with self.subTest(missing=missing, wrong_checkout=wrong_checkout):
+                selected = sorted(checks - ({third} if missing else set()))
+                jobs = [{"id": index, "name": name, "conclusion": "success"}
+                        for index, name in enumerate(selected, 1)]
+                run = {"id": 1, "head_sha": "head", "check_suite_id": 1,
+                       "created_at": "2026-12-02T00:00:00Z", "updated_at": "2026-12-02T00:00:00Z",
+                       "path": ".github/workflows/ci.yml", "status": "completed", "conclusion": "success"}
+                def github(path):
+                    if "/check-runs?" in path:
+                        return {"check_runs": [dict(job, head_sha="head", app={"id": 15368},
+                                                   check_suite={"id": 1}) for job in jobs]}
+                    if "/workflows/" in path:
+                        return {"workflow_runs": [run]}
+                    if "/jobs?" in path:
+                        return {"jobs": jobs}
+                    if path.endswith("/logs"):
+                        job_id = int(path.split("/")[-2])
+                        sha = "c" * 40 if wrong_checkout and selected[job_id - 1] == third else MERGE_SHA
+                        return {"text": TRUSTED_PRELUDE + "time ##[group]Run actions/checkout@v4\n"
+                                + "time [command]/usr/bin/git log -1 --format=%H\ntime " + sha + "\n"}
+                    raise AssertionError(path)
+                with patch.object(review, "REQUIRED_CHECKS", set(checks)), patch.object(review, "github", github):
+                    self.assertEqual(review.native_checks_passed("head"), not missing)
+                    result = review.verified_snapshot_run([run], MERGE_SHA)
+                    self.assertEqual(result is not None, not missing and not wrong_checkout)
 
 
 class ReviewTests(unittest.TestCase):
