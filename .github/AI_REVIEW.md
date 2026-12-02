@@ -20,7 +20,11 @@ For the H0 MCP repository:
 python -B .github/scripts/review_local.py --repo h0lang/h0-mcp --profile h0-mcp --runtime D:/Codex/h0-mcp-review-runtime --watch
 ```
 
-The `h0` profile retains the existing fixed-point self-hosting checks and legacy `context=none` when there is no matching evidence. Its existing evidence hashes remain compatible. The `h0-mcp` profile requires three checks: `Linux x64 (Build + Protocol Tests + Benchmark)`, `Windows x64 (Build + Protocol Tests)` and `Released container compatibility`. Its review context always hashes the selected profile, sorted required-check names and matching evidence, including when no evidence is supplied. Reviews from the other profile cannot be reused as cached verdicts.
+The `h0` profile retains the existing fixed-point self-hosting checks. The `h0-mcp` profile requires three checks: `Linux x64 (Build + Protocol Tests + Benchmark)`, `Windows x64 (Build + Protocol Tests)` and `Released container compatibility`.
+
+Every model review receives the selected profile's controller-defined integration contract. It describes native check attribution, the independent trusted workflow that tests the exact two-parent merge, and the final protection and revision checks. This distinguishes a job's check-run SHA from its actual checkout and preserves the separate merge-validation context when reviewing native CI changes. It describes requirements, not evidence that any checks have passed; the controller still verifies all gates independently.
+
+Both profiles bind the same integration contract and matching verification evidence into the verdict context hash. Earlier verdicts omitted this model input, so legacy `context=none` and previous profile/evidence-only contexts are intentionally not reused. PR text and optional evidence cannot select or override the integration contract. Workers must run the updated trusted adapter to use this context; changing a source file does not reload an already running Python process.
 
 Use the same explicit profile with `--review-only` to publish verdicts without merging or refreshing branches. For example, append `--review-only --pr NUMBER` instead of `--watch` for a single review. This does not install missing repository automation or relax integration checks.
 

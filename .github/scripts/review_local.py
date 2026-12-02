@@ -38,20 +38,41 @@ CHECK_PROFILES = {
 }
 
 
+def integration_policy(profile="h0"):
+    """Describe the installed controller, separately from untrusted PR claims."""
+    return {
+        "context_revision": 1,
+        "profile": profile,
+        "required_checks": sorted(CHECK_PROFILES[profile]),
+        "native_ci": {
+            "workflow": ".github/workflows/ci.yml",
+            "check_attribution": "GitHub Actions suite for the reviewed PR head",
+            "checkout": "Determined by that workflow; check attribution alone does not establish its checkout",
+        },
+        "independent_merge_snapshot": {
+            "required_before_integration": True,
+            "workflow": ".github/workflows/ai-snapshot-ci.yml",
+            "workflow_source": "Reviewed main base revision, unchanged by the PR",
+            "checkout": "Exact two-parent merge commit with reviewed base and head as its parents",
+            "evidence": "Successful required jobs and full merge SHA in each trusted first-checkout log",
+            "independent_of_native_checkout": True,
+        },
+        "final_gate": "Recheck PR metadata, head, base, CI evidence and strict GitHub Actions protection; update fixed main to the tested merge without force",
+    }
+
+
 def configure_profile(controller, profile="h0", evidence=None, review_only=False):
     """Select trusted local policy; PR data cannot choose a profile or check names."""
     required_checks = CHECK_PROFILES[profile]
     controller.REQUIRED_CHECKS = set(required_checks)
     controller.MERGE_ENABLED = not review_only
+    policy = integration_policy(profile)
 
     def context_id(pr):
         matched = matching_evidence(pr, evidence)
-        # Preserve the compiler worker's existing policy-13 cache namespace.
-        # Only the fixed h0 profile may reuse legacy context=none/evidence hashes.
-        if profile == "h0":
-            return hashlib.sha256(json.dumps(matched, sort_keys=True).encode()).hexdigest() if matched else "none"
-        context = {"profile": profile, "required_checks": sorted(required_checks),
-                   "evidence": matched}
+        # The model now receives this policy. Earlier verdicts lacked that input
+        # and must not be reused, including legacy compiler context=none.
+        context = {"integration_policy": policy, "verification": matched}
         return hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()
 
     controller.review_context_id = context_id
@@ -214,7 +235,7 @@ def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
     return refreshed
 
 
-def codex_review(pr, files, runtime, evidence=None):
+def codex_review(pr, files, runtime, evidence=None, profile="h0"):
     evidence = matching_evidence(pr, evidence)
     schema = runtime / "schema.json"
     schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
@@ -227,9 +248,12 @@ def codex_review(pr, files, runtime, evidence=None):
         "supported by the changes. Missing verification evidence alone is not a code defect. "
         "Do not invent requirements or demand unrelated new workflows. Approve when "
         "there are no such defects. Consider supplied verification evidence for its actual scope. "
+        "The integration_policy field describes the trusted controller's independent "
+        "integration requirements; it does not assert that CI has passed. "
         "Use sentences, avoid middle-dot separators.\n"
         + json.dumps({"title": pr["title"], "body": pr["body"],
-                      "head": pr["head"]["sha"], "base": pr["base"]["sha"], "files": files, "verification": evidence})
+                      "head": pr["head"]["sha"], "base": pr["base"]["sha"], "files": files,
+                      "verification": evidence, "integration_policy": integration_policy(profile)})
     )
     env = dict(os.environ, TEMP=str(runtime / "tmp"), TMP=str(runtime / "tmp"),
                TMPDIR=str(runtime / "tmp"))
@@ -319,7 +343,7 @@ def main():
     controller.WAIT_FOR_CI = not args.watch
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     configure_profile(controller, args.profile, evidence, args.review_only)
-    controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence)
+    controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence, profile=args.profile)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:
