@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/h0lang/h0-tools:0.1.1-20261202
+  IMAGE: ghcr.io/h0lang/h0-tools:0.1.1-20261202-r3
 
 jobs:
   verify:
@@ -31,9 +31,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p staging
-          curl -fsSL --retry 3 --output bundle.tar.gz https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02.tar.gz
-          echo 'ba5afecc60d4587531b2496799e2337b26a4f9c2f68068f08b11c3f7d5da5149  bundle.tar.gz' | sha256sum -c
-          tar -xzf bundle.tar.gz -C staging
+          curl -fsSL --retry 3 --output bundle.deb https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-amd64-2026-12-02-r3.deb
+          echo '000c8d4389948f2eb1032f9e5e41e2e1589fa9dff430c529fe28f8cf59f6c378  bundle.deb' | sha256sum -c
+          dpkg-deb --extract bundle.deb staging
       - name: Build and test the image
         shell: bash
         run: |

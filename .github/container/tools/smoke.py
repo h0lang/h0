@@ -45,6 +45,9 @@ def main(image):
 
     assert run(["h0-grep", "-Fn", "ERROR"], b"ok\nERROR failed\n") == b"2:ERROR failed\n"
     assert run(["h0-jq", "-c", "[.items[].ms] | add"], b'{"items":[{"ms":8},{"ms":17}]}\n') == b"25\n"
+    assert run(["h0-jq", "--version"]) == b"h0-jq 0.2.1\n"
+    raw_lines = b"alpha\nbeta\n"
+    assert json.loads(run(["h0-jq", "-Rsc", "."], raw_lines)) == raw_lines.decode()
     assert run(["h0-md"], b"# H0\n\n**test**\n") == b"<h1>H0</h1>\n<p><strong>test</strong></p>\n"
     init = request(1, "initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
                                    "clientInfo": {"name": "container-smoke", "version": "1"}})
