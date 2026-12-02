@@ -35,6 +35,10 @@ CHECK_PROFILES = {
         "Windows x64 (Build + Protocol Tests)",
         "Released container compatibility",
     }),
+    "h0-jq": frozenset({
+        "Linux x64 (Build + 73 Equivalence Tests vs jq + Benchmark)",
+        "Windows x64 (Build + Full jq Functional Tests)",
+    }),
 }
 
 

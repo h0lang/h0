@@ -12,7 +12,7 @@ The worker enumerates PRs every 30 seconds after the previous pass. Pending CI i
 
 ## Repository check profiles
 
-The trusted local CLI selects a fixed required-check policy with `--profile h0` or `--profile h0-mcp`. The default remains `h0`, independently of `--repo`. PR text, patches and evidence cannot select a profile, and arbitrary required-check names are not accepted as CLI options. Use a separate runtime directory for each repository worker.
+The trusted local CLI selects a fixed required-check policy with `--profile h0`, `--profile h0-mcp` or `--profile h0-jq`. The default remains `h0`, independently of `--repo`. PR text, patches and evidence cannot select a profile, and arbitrary required-check names are not accepted as CLI options. Use a separate runtime directory for each repository worker.
 
 For the H0 MCP repository:
 
@@ -20,7 +20,7 @@ For the H0 MCP repository:
 python -B .github/scripts/review_local.py --repo h0lang/h0-mcp --profile h0-mcp --runtime D:/Codex/h0-mcp-review-runtime --watch
 ```
 
-The `h0` profile retains the existing fixed-point self-hosting checks. The `h0-mcp` profile requires three checks: `Linux x64 (Build + Protocol Tests + Benchmark)`, `Windows x64 (Build + Protocol Tests)` and `Released container compatibility`.
+The `h0` profile uses the fixed-point self-hosting checks. The `h0-mcp` profile requires `Linux x64 (Build + Protocol Tests + Benchmark)`, `Windows x64 (Build + Protocol Tests)` and `Released container compatibility`. The `h0-jq` profile requires `Linux x64 (Build + 73 Equivalence Tests vs jq + Benchmark)` and `Windows x64 (Build + Full jq Functional Tests)`.
 
 Every model review receives the selected profile's controller-defined integration contract. It describes native check attribution, the independent trusted workflow that tests the exact two-parent merge, and the final protection and revision checks. This distinguishes a job's check-run SHA from its actual checkout and preserves the separate merge-validation context when reviewing native CI changes. It describes requirements, not evidence that any checks have passed; the controller still verifies all gates independently.
 
