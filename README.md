@@ -57,11 +57,13 @@ H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,1
 
 The source-token comparison below covers the two displayed kernels. It does not measure a complete coding-agent session, including prompts, reasoning, tool calls and retries. Runtime and memory results describe the listed workloads and test environment. They do not establish general application performance, full API compatibility or improved accuracy for small on-device models.
 
-Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernels (6 warmups, 9 samples; `Clang 20.1.2 -O3 -march=native`, `rustc 1.100 -O3 -C target-cpu=native`, `Go 1.27`, `Java 21`, `Node.js 24`, `Python 3.10`):
+The source-token row recounts the displayed H0, Rust and C++17 snippets. The timing harness used a multi-line Rust `sum` function and an extra blank line, which counted 75 tokens. The Python and Go counts come from the harness.
+
+The timing benchmark used the same `sum` and `sad` byte-reduction tasks across seven languages. The native Windows x64 timings used DLLs built for the harness, including H0's library backend. The suite used 6 warmups and 9 samples with Clang 20.1.2, rustc 1.100, Go 1.27, Java 21, Node.js 24 and Python 3.10. Clang used `-O3 -march=native`. Rust used `-O3 -C target-cpu=native`.
 
 | Metric | **H0 (Native)** | Python 3 | Rust (`-O3`) | Go | C++17 (`-O3`) |
 | --- | --- | --- | --- | --- | --- |
-| **Code tokens (`o200k_base`)** *(`sum` + `sad`)* | **23** *(1.0×)* | 34 *(1.5×)* | 75 *(3.3×)* | 120 *(5.2×)* | 135 *(5.9×)* |
+| **Code tokens (`o200k_base`)** *(`sum` + `sad`)* | **23** *(1.0×)* | 34 *(1.5×)* | 74 *(3.2×)* | 120 *(5.2×)* | 135 *(5.9×)* |
 | **Steady-state `sum_4096` (4 KiB)** | **416 ns** | 15,395 ns *(37× slower)* | 574 ns | 944 ns | 578 ns |
 | **Steady-state `sad_1048576` (1 MiB)** | **34.2 µs** | 54,936 µs *(1,608×)* | 106.3 µs *(3.1×)* | 585.2 µs *(17.1×)* | 105.3 µs *(3.1×)* |
 | **Native MCP Server binary** *(4 tools, JSON-RPC 2.0)* | **45.7 KB static ELF** | ~50+ MB runtime | ~2–5 MB binary | ~6–12 MB binary | External compiler/libs |
@@ -69,17 +71,22 @@ Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernel
 | **External toolchain dependencies** | **0** | Python + venv/pip | rustc + LLVM + linker | Go toolchain | clang/gcc + libc dev |
 
 <details>
-<summary><strong>Audit the exact 23-token H0 kernel vs C++17 (135 tokens) &amp; Rust (75 tokens)</strong></summary>
+<summary><strong>Recount the H0, Rust and C++17 source examples</strong></summary>
+
+With Python 3 available, install the pinned tokenizer and run the verifier from this checkout. It counts the source inside the three code fences, using UTF-8 with LF line endings and including the final line feed. It prints a SHA-256 digest for each input.
+
+```sh
+python -m pip install tiktoken==0.14.0
+python -B .github/scripts/measure-kernel-tokens.py
+```
 
 ```h0
-# H0 (23 o200k_base tokens — compiles to native x64 SSE2 PSADBW)
 1sum'a Q'a
 
 2sad'ab Q는다>리Bbc-리Bbc-Bbc리
 ```
 
 ```rust
-// Rust (75 o200k_base tokens — rustc 1.100 -C opt-level=3 -C target-cpu=native)
 fn sum(a: &[u8]) -> u64 { a.iter().map(|&x| u64::from(x)).sum() }
 fn sad(a: &[u8], b: &[u8]) -> u64 {
     a.iter().zip(b).map(|(&x, &y)| u64::from(x.abs_diff(y))).sum()
@@ -87,7 +94,6 @@ fn sad(a: &[u8], b: &[u8]) -> u64 {
 ```
 
 ```cpp
-// C++17 (135 o200k_base tokens — Clang 20.1.2 -O3 -march=native)
 uint64_t sum(const uint8_t* a, uint64_t n) {
     uint64_t total = 0;
     for (uint64_t i = 0; i < n; ++i) total += a[i];
