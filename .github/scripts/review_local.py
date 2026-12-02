@@ -142,18 +142,32 @@ def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
                GIT_AUTHOR_EMAIL="296946767+h0lang@users.noreply.github.com",
                GIT_COMMITTER_EMAIL="296946767+h0lang@users.noreply.github.com")
     prefix = ["git", "-c", "core.hooksPath=" + str(hooks), "-c", "gc.auto=0"]
-    def git(*arguments, input=None):
+    def git(*arguments, input=None, isolated=False):
+        command_env = env
+        if isolated:
+            command_env = {key: value for key, value in env.items()
+                           if not key.upper().startswith("GIT_CONFIG")}
+            command_env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                               GIT_ATTR_NOSYSTEM="1")
         result = subprocess.run(prefix + list(arguments), input=input, cwd=runtime,
-                                env=env, capture_output=True, text=True, encoding="utf-8",
+                                env=command_env, capture_output=True, text=True, encoding="utf-8",
                                 errors="replace", check=True, timeout=180)
         return result.stdout.strip()
     if not repository.exists():
-        git("init", "--bare", str(repository))
+        git("init", "--bare", "--template=", str(repository))
     source = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + ".git"
     depth = ["--unshallow"] if (repository / "shallow").exists() else []
     head_sha = pr["head"]["sha"]
     git("--git-dir=" + str(repository), "fetch", "--no-tags", *depth, source, head_sha, base_sha)
-    tree = git("--git-dir=" + str(repository), "merge-tree", "--write-tree", head_sha, base_sha).splitlines()[0]
+    # A private bare repository needs no local merge drivers or config includes.
+    # Reject unexpected settings rather than executing a workstation's drivers.
+    local_keys = git("--git-dir=" + str(repository), "config", "--local", "--name-only",
+                     "--list", isolated=True).splitlines()
+    if set(local_keys) - {"core.repositoryformatversion", "core.filemode", "core.bare",
+                          "core.symlinks", "core.ignorecase", "core.logallrefupdates"}:
+        raise RuntimeError("Unexpected refresh repository configuration")
+    tree = git("--git-dir=" + str(repository), "merge-tree", "--write-tree", head_sha, base_sha,
+               isolated=True).splitlines()[0]
     refreshed = git("--git-dir=" + str(repository), "commit-tree", tree,
                     "-p", head_sha, "-p", base_sha,
                     input="Merge fixed main snapshot " + base_sha + " for automated validation\n")

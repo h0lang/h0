@@ -573,21 +573,35 @@ class ReviewTests(unittest.TestCase):
             fork = root / "fork.git"
             actual_run(["git", "init", "--bare", str(fork)], capture_output=True, check=True)
             def fork_git(*args):
-                return actual_run(["git", "--git-dir=" + str(fork), *args],
-                                  capture_output=True, text=True, check=True).stdout.strip()
+                result = actual_run(["git", "--git-dir=" + str(fork), *args],
+                                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout.strip()
             fork_git("fetch", str(remote), head)
             pr = {"head": {"sha": head, "ref": "feature", "repo": {"full_name": "contributor/h0"}}}
-            for race in (False, True, "withdrawn"):
+            for race in (False, True, "withdrawn", "configuration"):
                 fork_git("update-ref", "refs/heads/feature", head)
                 runtime = root / str(race)
                 (runtime / "tmp").mkdir(parents=True)
                 def invoke(command, **kwargs):
                     command = [str(remote) if item == "https://github.com/h0lang/h0.git" else str(fork) if item == "https://github.com/contributor/h0.git" else item for item in command]
+                    if "merge-tree" in command:
+                        isolated = kwargs["env"]
+                        self.assertEqual(isolated["GIT_CONFIG_NOSYSTEM"], "1")
+                        self.assertEqual(isolated["GIT_CONFIG_GLOBAL"], os.devnull)
+                        self.assertNotIn("GIT_CONFIG_COUNT", isolated)
+                    if race == "configuration" and "--name-only" in command:
+                        actual_run(["git", "--git-dir=" + str(runtime / "refresh.git"),
+                                    "config", "merge.unsafe.driver", "echo unsafe"], check=True)
                     if race is True and "push" in command:
                         fork_git("update-ref", "refs/heads/feature", ancestor)
                     return actual_run(command, **kwargs)
                 with patch.object(adapter.subprocess, "run", invoke):
-                    if race == "withdrawn":
+                    if race == "configuration":
+                        with self.assertRaisesRegex(RuntimeError, "Unexpected refresh"):
+                            adapter.refresh_branch(pr, merge, base, runtime, lambda: True)
+                        self.assertEqual(fork_git("rev-parse", "refs/heads/feature"), head)
+                    elif race == "withdrawn":
                         result = adapter.refresh_branch(pr, merge, base, runtime, lambda: False)
                         self.assertIsNone(result)
                         self.assertEqual(fork_git("rev-parse", "refs/heads/feature"), head)
