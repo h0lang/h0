@@ -1,5 +1,6 @@
 """Review immutable PR changes using a configured model adapter."""
 import json
+import hashlib
 import os
 import time
 import urllib.request
@@ -17,6 +18,25 @@ DISPATCHES = {}
 
 def review_context_id(pr):
     return "none"
+
+
+def description_id(pr):
+    return hashlib.sha256(json.dumps([pr["title"], pr["body"]]).encode()).hexdigest()
+
+
+def same_description(pr, current):
+    return (pr["title"], pr["body"]) == (current["title"], current["body"])
+
+
+def snapshot_runs(base_sha):
+    page = 1
+    while True:
+        batch = github("/actions/workflows/ai-snapshot-ci.yml/runs?event=workflow_dispatch&per_page=100&head_sha="
+                       + base_sha + "&page=" + str(page))["workflow_runs"]
+        yield from batch
+        if len(batch) < 100:
+            return
+        page += 1
 
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
@@ -40,6 +60,7 @@ def refresh_branch(pr, merge_sha, base_sha):
 def refresh_is_current(pr, base_sha):
     current = github("/pulls/" + str(NUMBER))
     return (current["state"] == "open" and not current["draft"]
+            and same_description(pr, current)
             and current["base"]["ref"] == TARGET_BRANCH
             and current["head"]["sha"] == pr["head"]["sha"]
             and current["head"]["ref"] == pr["head"]["ref"]
@@ -128,7 +149,8 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=10 context=" + review_context_id(pr) + " -->")
+              + " policy=11 description=" + description_id(pr)
+              + " context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -146,7 +168,7 @@ def main():
         decision = review_changes(pr, files)
         verdict = decision["decision"]
     current = github(path)
-    if (current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
+    if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
             or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
         return
@@ -168,7 +190,7 @@ def main():
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         current = github(path)
-        if (current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
+        if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
                 or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
                 or current["state"] != "open" or current["draft"]):
             return
@@ -180,7 +202,7 @@ def main():
                 return
             refresh_branch(pr, merge_sha, base_sha)
             return
-        runs = github("/actions/workflows/ai-snapshot-ci.yml/runs?event=workflow_dispatch&per_page=100&head_sha=" + base_sha)["workflow_runs"]
+        runs = snapshot_runs(base_sha)
         matching = [
             run for run in runs if run["head_sha"] == base_sha
             and run.get("event") == "workflow_dispatch"
@@ -224,7 +246,7 @@ def main():
                         or protection.get("allow_deletions", {}).get("enabled")):
                     raise RuntimeError("Strict trusted CI protection must be enforced for admins")
                 current = github(path)
-                if (current["state"] != "open" or current["draft"]
+                if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
                         or current["head"]["sha"] != sha
                         or current["base"]["ref"] != TARGET_BRANCH
                         or current["merge_commit_sha"] != merge_sha
