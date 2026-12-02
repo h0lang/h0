@@ -7,6 +7,7 @@ import urllib.request
 REPO = os.environ["GITHUB_REPOSITORY"]
 NUMBER = int(os.environ["PR_NUMBER"])
 TOKEN = os.environ["GITHUB_TOKEN"]
+REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "github-actions[bot]")
 
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
@@ -85,7 +86,7 @@ def main():
             raise ValueError("Incomplete patch for " + file["filename"])
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
-    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " -->"
+    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " policy=2 -->"
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -93,7 +94,7 @@ def main():
         if len(batch) < 100:
             break
     recorded = [item for item in previous
-                if item.get("user", {}).get("login") == "github-actions[bot]"
+                if item.get("user", {}).get("login") == REVIEWER_LOGIN
                 and item.get("commit_id") == sha
                 and item.get("body", "").startswith(marker + "\n")]
     # Reuse a verdict only for this exact head/base pair and the trusted bot.
