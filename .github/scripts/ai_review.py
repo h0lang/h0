@@ -2,6 +2,7 @@
 import json
 import hashlib
 import base64
+import re
 import os
 import time
 import urllib.request
@@ -233,6 +234,23 @@ def native_checks_passed(sha):
         if (not REQUIRED_CHECKS.issubset({check["name"] for check in checks})
                 or any(check["conclusion"] != "success" for check in checks)):
             return False
+        jobs_by_name = {}
+        for attempt in range(run.get("run_attempt", 1), 0, -1):
+            page = 1
+            while True:
+                jobs = github("/actions/runs/" + str(run["id"]) + "/attempts/"
+                              + str(attempt) + "/jobs?per_page=100&page=" + str(page))["jobs"]
+                for job in jobs:
+                    if job["name"] in REQUIRED_CHECKS:
+                        jobs_by_name.setdefault(job["name"], job)
+                if len(jobs) < 100:
+                    break
+                page += 1
+            if REQUIRED_CHECKS.issubset(jobs_by_name):
+                break
+        if (not REQUIRED_CHECKS.issubset(jobs_by_name)
+                or any(job["conclusion"] != "success" for job in jobs_by_name.values())):
+            return False
     return True
 
 
@@ -246,7 +264,8 @@ def checked_out_commit(log):
     lines = lines[start:end]
     for index, line in enumerate(lines[:-1]):
         if "[command]" in line and line.rstrip().endswith(" log -1 --format=%H"):
-            return lines[index + 1].partition(" ")[2].strip()
+            sha = lines[index + 1].partition(" ")[2].strip()
+            return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
     return None
 
 

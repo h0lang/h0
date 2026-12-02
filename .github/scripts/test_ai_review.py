@@ -11,6 +11,7 @@ os.environ.setdefault("GITHUB_TOKEN", "test-token")
 spec = importlib.util.spec_from_file_location("ai_review", Path(__file__).with_name("ai_review.py"))
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
+MERGE_SHA = "b" * 40
 DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 
@@ -21,7 +22,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -30,20 +31,20 @@ class ReviewTests(unittest.TestCase):
         pr = {
             "state": "open", "draft": False, "title": "Change",
             "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
-            "base": {"sha": "base", "ref": initial_target}, "merge_commit_sha": "merge",
+            "base": {"sha": "base", "ref": initial_target}, "merge_commit_sha": MERGE_SHA,
         }
 
         def github(path, method="GET", body=None):
             nonlocal reads, history_reads, native_reads
             if method != "GET":
                 self.writes.append((path, method, body))
-                return {"sha": "refresh", "object": {"sha": "merge"}}
+                return {"sha": "refresh", "object": {"sha": MERGE_SHA}}
             self.api_reads.append(path)
             if path.startswith("/compare/"):
                 return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only or file_transition else {"patch": patch_text}),
                          "additions": 0 if metadata_only or file_transition else 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
-                tree = [{"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]
+                tree = [{"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and ("/" + MERGE_SHA + "?") in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and ("/" + MERGE_SHA + "?") in path else "trusted-workflow"}]
                 present = not file_transition or (file_transition == "add") == ("/head?" in path)
                 if present:
                     tree.append({"path": "test.h0", "mode": "120000" if symlink_transition and "/head?" in path else "100644", "type": "blob", "size": 5000 if large_symlink else 9, "sha": review.EMPTY_BLOB if file_transition and empty_content else "same-object"})
@@ -79,15 +80,18 @@ class ReviewTests(unittest.TestCase):
                     for suite in ([900, 901] if newer_native_failure or newer_native_queued else [900])]}
             if "/workflows/" in path:
                 history_reads += 1
-                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:02Z" if tied_failure else "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
-                    "id": 1, "updated_at": "2026-12-02T00:00:02Z" if newer_failed_rerun else "2026-12-02T00:00:00Z", "run_attempt": 2 if newer_failed_rerun else 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot merge", "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
+                return {"workflow_runs": ([{"id": 2, "updated_at": "2026-12-02T00:00:02Z" if tied_failure else "2026-12-02T00:00:01Z", "head_sha": "base", "event": "workflow_dispatch", "display_title": "H0 snapshot " + MERGE_SHA, "path": ".github/workflows/ai-snapshot-ci.yml", "status": "completed", "conclusion": "failure" if unverified_failed else "success", "pull_requests": []}] if unrelated_run else []) + [{
+                    "id": 1, "updated_at": "2026-12-02T00:00:02Z" if newer_failed_rerun else "2026-12-02T00:00:00Z", "run_attempt": 2 if newer_failed_rerun else 1, "head_sha": "other-base" if untrusted_run else "base", "event": "workflow_dispatch", "display_title": "H0 snapshot " + MERGE_SHA, "path": ".github/workflows/ai-snapshot-ci.yml", "status": ci_status,
                     "conclusion": "failure" if ci_revision_changed and history_reads > 1 else ci,
                     "pull_requests": [],
                 }]}
             if path.endswith("/logs"):
                 if unavailable_logs and "/201/" in path:
                     raise log_error_type("logs unavailable")
-                return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
+                return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("c" * 40 if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
+            if "/actions/runs/900/attempts/" in path or "/actions/runs/901/attempts/" in path:
+                return {"jobs": [{"id": 990, "name": name, "conclusion": "skipped" if native_attempt_skipped else "success"}
+                                 for name in review.REQUIRED_CHECKS]}
             if "/jobs?" in path:
                 if partial_attempt and "/attempts/2/" in path:
                     return {"jobs": [{"id": 102, "name": "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)", "conclusion": job}]}
@@ -125,7 +129,7 @@ class ReviewTests(unittest.TestCase):
     def test_approved_current_head_and_successful_ci_merge(self):
         self.execute()
         self.assertTrue(self.merged())
-        self.assertEqual(self.writes[-2][2]["sha"], "merge")
+        self.assertEqual(self.writes[-2][2]["sha"], MERGE_SHA)
 
     def test_rejected_review_records_verdict_without_merge(self):
         self.execute(decision="reject")
@@ -200,7 +204,7 @@ class ReviewTests(unittest.TestCase):
     def test_merge_updates_only_fixed_target_with_tested_commit_without_force(self):
         self.execute()
         self.assertEqual(self.writes[-2], (
-            "/git/refs/heads/main", "PATCH", {"sha": "merge", "force": False}))
+            "/git/refs/heads/main", "PATCH", {"sha": MERGE_SHA, "force": False}))
 
     def test_local_review_omits_evidence_for_another_revision(self):
         import json
@@ -290,12 +294,23 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
         self.assertEqual(len(self.refresh_calls), 1)
         pr, merge, base = self.refresh_calls[0].args
-        self.assertEqual((pr["head"]["sha"], merge, base), ("head", "merge", "base"))
+        self.assertEqual((pr["head"]["sha"], merge, base), ("head", MERGE_SHA, "base"))
 
     def test_queued_native_run_without_jobs_blocks_an_older_pass(self):
         with patch.object(review, "WAIT_FOR_CI", False):
             self.execute(newer_native_queued=True)
         self.assertFalse(self.merged())
+
+    def test_native_current_attempt_jobs_override_stale_successful_checks(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(native_attempt_skipped=True)
+        self.assertFalse(self.merged())
+
+    def test_checkout_sha_must_be_a_full_hex_commit_id(self):
+        prefix = "time ##[group]Run actions/checkout@v4\ntime [command]/usr/bin/git log -1 --format=%H\ntime "
+        for value in ("", "diagnostic", "1234", "g" * 40):
+            self.assertIsNone(review.checked_out_commit(prefix + value + "\n"))
+        self.assertEqual(review.checked_out_commit(prefix + MERGE_SHA + "\n"), MERGE_SHA)
 
     def test_newer_native_failure_supersedes_older_successful_suite(self):
         with patch.object(review, "WAIT_FOR_CI", False):
@@ -385,7 +400,7 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
         self.assertEqual(self.writes[-1], (
             "/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST",
-            {"ref": "main", "inputs": {"merge_sha": "merge"}}))
+            {"ref": "main", "inputs": {"merge_sha": MERGE_SHA}}))
 
     def test_symlink_workflow_cannot_pass_integrity_guard(self):
         with self.assertRaises(RuntimeError):
@@ -432,8 +447,8 @@ class ReviewTests(unittest.TestCase):
                 review, "github", side_effect=OSError("timed out")) as github, patch.object(
                 review.time, "monotonic", side_effect=[0, 1]):
             with self.assertRaises(OSError):
-                review.dispatch_snapshot("base", "merge")
-            review.dispatch_snapshot("base", "merge")
+                review.dispatch_snapshot("base", MERGE_SHA)
+            review.dispatch_snapshot("base", MERGE_SHA)
         self.assertEqual(github.call_count, 1)
 
     def test_description_edit_before_publication_cancels_verdict(self):
@@ -539,7 +554,7 @@ class ReviewTests(unittest.TestCase):
                 review, "github") as github, patch.object(review.time, "monotonic",
                 side_effect=[0, 1, 61, 122, 183, 1900]):
             for _ in range(6):
-                review.dispatch_snapshot("base", "merge")
+                review.dispatch_snapshot("base", MERGE_SHA)
         self.assertEqual(github.call_count, 4)
 
     def test_checkout_evidence_outside_trusted_step_is_ignored(self):
@@ -575,7 +590,7 @@ class ReviewTests(unittest.TestCase):
         runs = [{"id": 2, "updated_at": "2026-12-02T00:00:02Z", "status": "completed", "conclusion": "failure"},
                 {"id": 1, "updated_at": "2026-12-02T00:00:01Z", "status": "completed", "conclusion": "success"}]
         with patch.object(review, "github", return_value={"jobs": []}) as github:
-            self.assertIsNone(review.verified_snapshot_run(runs, "merge"))
+            self.assertIsNone(review.verified_snapshot_run(runs, MERGE_SHA))
         self.assertEqual(github.call_count, 1)
 
     def test_unparseable_checkout_evidence_does_not_fall_back_to_older_pass(self):
