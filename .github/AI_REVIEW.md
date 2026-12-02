@@ -12,7 +12,7 @@ The worker enumerates PRs every 30 seconds after the previous pass. Pending CI i
 
 ## Repository check profiles
 
-The trusted local CLI selects a fixed required-check policy with `--profile h0`, `--profile h0-mcp`, `--profile h0-jq` `--profile h0-grep`, `--profile h0-md` or `--profile h0-redis`. The default remains `h0`, independently of `--repo`. PR text, patches and evidence cannot select a profile, and arbitrary required-check names are not accepted as CLI options. Use a separate runtime directory for each repository worker.
+The trusted local CLI selects a fixed required-check policy with `--profile h0`, `--profile h0-mcp`, `--profile h0-jq`, `--profile h0-grep`, `--profile h0-md` or `--profile h0-redis`. The default remains `h0`, independently of `--repo`. PR text, patches and evidence cannot select a profile, and arbitrary required-check names are not accepted as CLI options. Use a separate runtime directory for each repository worker.
 
 For the H0 MCP repository:
 
