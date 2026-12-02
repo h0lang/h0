@@ -1,6 +1,6 @@
 # H0 Byte Lab
 
-[Open the live demo](https://hae.so/project-h0/byte-lab/). The page runs the H0 byte sum and absolute-difference kernels in WebAssembly. It compares UTF-8 inputs of up to 4,096 bytes each.
+This benchmark example runs the H0 byte sum and absolute-difference kernels in WebAssembly. The rebuilt page compares UTF-8 inputs of up to 4,096 bytes each. For a live example of file verification, see the [H0 release file checker](../release-gate/).
 
 ## Rebuild the page
 
@@ -10,7 +10,7 @@ From this directory on Linux x64, run the following with Clang, LLD, and Python 
 sh build.sh ./build
 ```
 
-Open `build/index.html` locally. The WebAssembly module is embedded in the page, so it runs from a local file. The page's download link opens `build/source.zip`, which includes the module, source files, and license. To rebuild from the archive, extract it and run the same command from the extracted `h0-byte-lab` directory. The live demo provides its own [source archive](https://hae.so/project-h0/byte-lab/source.zip).
+Open `build/index.html` locally. The WebAssembly module is embedded in the page, so it runs from a local file. The page's download link opens `build/source.zip`, which includes the module, source files, and license. To rebuild from the archive, extract it and run the same command from the extracted `h0-byte-lab` directory. The [original Byte Lab source archive](https://hae.so/project-h0/byte-lab/source.zip) is also available.
 
 The published build used Clang and LLD 22.1.3. It produced a 734-byte module with SHA-256 `ea158984e24a1c411d163d65018c20a242b6f8faf7986e008e647f068e8eba54`. The rendered HTML SHA-256 was `16bae5bc44befc78e5fd3114c7b9bb6fc9be4033ef19eb4bd89a63a79b26765a`. Run the included verification with Node.js to check the module digest, results, and input bounds.
 

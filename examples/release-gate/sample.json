@@ -1,0 +1,8 @@
+{
+  "project": "example-release",
+  "version": "1.4.2",
+  "platform": "linux-x64",
+  "channel": "stable",
+  "artifact": "agent-toolkit.tar.gz",
+  "build": "run-4281"
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Change one byte of a release manifest and watch compiled H0 WebAssembly catch the mismatch locally.">
+<title>H0 Release Gate</title>
+<style><!--STYLE--></style>
+</head>
+<body>
+<header class="bar wrap">
+  <a class="brand" href="https://h0lang.com/">H0<span> / </span>Human Zero</a>
+  <nav aria-label="H0 demos">
+    <a href="../ci-demo/" data-ko="CI 장애 분석">CI pipeline</a>
+    <a href="../workflow-demo/" data-ko="AI 리뷰 재현">AI review replay</a>
+    <button id="language" type="button" lang="ko">한국어</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <p class="kicker" data-ko="H0 브라우저 데모">H0 BROWSER DEMO</p>
+      <h1 data-ko="배포 전에 변경된 파일을 찾아내세요.">Catch a changed file before it ships.</h1>
+      <p class="sub" data-ko="배포 매니페스트에서 한 바이트를 바꿔보세요. H0로 작성한 CRC-32 검사기가 브라우저에서 바로 변경을 감지합니다.">Flip one byte in a release manifest. A CRC-32 checker compiled from H0 will catch the change in your browser.</p>
+    </div>
+    <dl class="module">
+      <div><dt data-ko="검사기 크기">WASM CHECKER</dt><dd>__MODULE_SIZE__ <small data-ko="바이트">bytes</small></dd></div>
+      <div><dt data-ko="모듈 외부 의존성">WASM IMPORTS</dt><dd>0</dd></div>
+    </dl>
+  </section>
+  <section class="workbench" aria-label="Release file verification">
+    <div class="controls">
+      <div class="mode" role="group" aria-label="Input mode">
+        <button id="sample-mode" type="button" aria-pressed="true" data-ko="샘플 매니페스트">Sample manifest</button>
+        <button id="file-mode" type="button" aria-pressed="false" data-ko="내 파일 검사">Verify my file</button>
+      </div>
+      <span class="local" data-ko="파일은 기기에서만 처리됩니다">Files stay on this device</span>
+    </div>
+    <div class="grid">
+      <section class="input-panel">
+        <div id="sample-panel">
+          <h2>release.json</h2>
+          <p id="sample-description" class="caption" data-ko="예시 배포 매니페스트입니다. 발행 시 기록한 체크섬을 기준으로 현재 파일을 검사합니다.">This sample release manifest is checked against the checksum recorded before the edit.</p>
+          <pre id="preview" aria-describedby="sample-description"></pre>
+          <button id="toggle" class="action" type="button" disabled data-ko="한 바이트 바꾸기">Flip one byte</button>
+        </div>
+        <form id="file-panel" hidden>
+          <h2 data-ko="로컬 파일 검사">Verify a local file</h2>
+          <label for="file" data-ko="파일 선택 (최대 128 MiB)">Select a file (up to 128 MiB)</label>
+          <input type="file" id="file" required>
+          <label for="checksum" data-ko="기준 CRC-32 (16진수 8자리)">Expected CRC-32 (8 hex digits)</label>
+          <input id="checksum" placeholder="CBF43926" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="[0-9A-Fa-f]{8}" maxlength="8">
+          <p class="caption" data-ko="발행처가 별도로 제공한 CRC-32를 입력하세요.">Use a CRC-32 recorded separately by the publisher.</p>
+          <button id="verify" class="action" type="submit" disabled data-ko="H0로 검사">Verify with H0</button>
+        </form>
+      </section>
+      <section id="result" class="result" data-state="pending" aria-labelledby="result-title">
+        <h2 id="result-title" class="kicker" data-ko="검사 결과">VERIFICATION</h2>
+        <div role="status" aria-atomic="true">
+          <p id="verdict" class="verdict" data-ko="검사기 준비 중">Loading checker</p>
+          <p id="reason" class="caption"></p>
+        </div>
+        <dl class="readings">
+          <div><dt data-ko="기준 CRC-32">Expected CRC-32</dt><dd id="expected">—</dd></div>
+          <div><dt data-ko="H0가 계산한 CRC-32">CRC-32 computed by H0</dt><dd id="actual">—</dd></div>
+        </dl>
+      </section>
+    </div>
+  </section>
+  <section class="source">
+    <details>
+      <summary data-ko="H0 소스 및 빌드 방식">H0 source and build details</summary>
+      <pre><code>&gt;3
+2crc32'a 색ab</code></pre>
+      <p data-ko="H0 표준 바이트 모듈의 CRC-32/ISO-HDLC를 호출합니다. H0가 출력한 C를 Clang으로 WebAssembly로 빌드했고, JavaScript는 화면과 파일 읽기를 처리합니다. CRC-32는 파일 손상이나 변경을 비교하는 검사로, 서명 확인에는 별도의 암호학적 검증이 필요합니다.">The H0 function calls CRC-32/ISO-HDLC from the standard byte module. Clang compiles the C emitted by H0 into WebAssembly. JavaScript handles the interface and file reads. CRC-32 detects data corruption. Verifying authorship requires a cryptographic signature.</p>
+    </details>
+    <a href="release-gate-source.zip" download data-ko="재현용 소스 다운로드">Download reproducible source</a>
+  </section>
+</main>
+<noscript><p class="wrap">Enable JavaScript to run the H0 WebAssembly checker.</p></noscript>
+<script><!--SCRIPT--></script>
+</body>
+</html>
