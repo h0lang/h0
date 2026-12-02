@@ -12,6 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Run privileged reviewer regressions
+        # Three requests-specific tests skip if the optional adapter dependency is absent.
+        run: python -B .github/scripts/test_ai_review.py
       - name: Run full H0 self-hosted verification suite
         run: sh bootstrap/verify.sh
       - name: Verify zero-dependency CLI wrapper
@@ -35,6 +40,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Run privileged reviewer regressions
+        # Three requests-specific tests skip if the optional adapter dependency is absent.
+        run: python -B .github/scripts/test_ai_review.py
       - name: Run full H0 self-hosted verification suite
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap\verify.ps1
