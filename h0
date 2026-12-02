@@ -420,20 +420,27 @@ case "$cmd" in
         exit "$rc"
         ;;
     corpus)
-        out=""; dirs=""
-        while [ $# -gt 0 ]; do
+        out=""; remaining=$#; paths=0
+        # Keep path arguments quoted while removing output options.
+        while [ "$remaining" -gt 0 ]; do
             case "$1" in
-                -o|--output) out=$2; shift 2 ;;
-                *) dirs="$dirs $1"; shift ;;
+                -o|--output)
+                    if [ "$remaining" -lt 2 ]; then
+                        echo "corpus: $1 requires an output path" >&2
+                        exit 2
+                    fi
+                    out=$2; shift 2; remaining=$((remaining - 2)) ;;
+                *) path=$1; shift; set -- "$@" "$path"
+                   paths=$((paths + 1)); remaining=$((remaining - 1)) ;;
             esac
         done
-        if [ -z "$dirs" ]; then dirs="$ROOT/std $ROOT/examples"; fi
+        if [ "$paths" -eq 0 ]; then set -- "$ROOT/std" "$ROOT/examples"; fi
         tmp=$(mktemp)
         trap 'rm -f "$tmp"' EXIT
         (cd "$ROOT" && "$COMPILER" 1) < "$ROOT/examples/corpus-gen.h0" > "$tmp"
         chmod +x "$tmp"
         emit_all() {
-            for d in $dirs; do
+            for d do
                 if [ -f "$d" ]; then
                     "$tmp" < "$d"
                 else
@@ -443,7 +450,7 @@ case "$cmd" in
                 fi
             done
         }
-        if [ -n "$out" ]; then emit_all > "$out"; else emit_all; fi
+        if [ -n "$out" ]; then emit_all "$@" > "$out"; else emit_all "$@"; fi
         ;;
     expand)
         (cd "$ROOT" && "$COMPILER" 3) < "$1"
