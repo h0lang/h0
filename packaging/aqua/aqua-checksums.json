@@ -31,13 +31,13 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-md/v0.1.1/h0-md-linux-x64",
-      "checksum": "6B858B79026602505B2355DE87AAD8162B292B376833A239FD858A947F2F53A4",
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.2/h0-md-linux-x64",
+      "checksum": "5F5F167CBB2858DC61F98EA21CD7C4B02E5011EC443B51935EB764835F0AD390",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-md/v0.1.1/h0-md-windows-x64.exe",
-      "checksum": "9C19EC0AC80EDDBBF436E00261A128180C807AA65AC994E2D2747DB9B7624946",
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.2/h0-md-windows-x64.exe",
+      "checksum": "FFE0C9AF2487546A0CDF6E07AEDBEDC798878FF14A81D4D8011FAD5C22BD3DD6",
       "algorithm": "sha256"
     },
     {

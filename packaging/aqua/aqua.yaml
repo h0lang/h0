@@ -15,7 +15,7 @@ packages:
     registry: h0-tools
   - name: h0lang/h0-mcp@v0.1.1
     registry: h0-tools
-  - name: h0lang/h0-md@v0.1.1
+  - name: h0lang/h0-md@v0.1.2
     registry: h0-tools
   - name: h0lang/h0-redis@v0.1.1
     registry: h0-tools
