@@ -4,16 +4,16 @@ In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` find
 
 The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
 
-The December 2, 2026 bundle includes prebuilt executables for all five tools. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-02.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-SHA256SUMS.txt) before extraction.
+The r3 bundle includes prebuilt executables for all five tools, including h0-jq v0.2.1 and h0-md v0.1.2. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-02-r3.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-02-r3.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r3-SHA256SUMS.txt) before extraction.
 
 ## Linux x64
 
 ```sh
 base=https://github.com/h0lang/h0/releases/download/v0.1.1
-archive=h0-tools-linux-x64-2026-12-02.tar.gz
+archive=h0-tools-linux-x64-2026-12-02-r3.tar.gz
 curl -fL "$base/$archive" -o "$archive" &&
-  curl -fL "$base/h0-tools-bundle-SHA256SUMS.txt" -o h0-tools-bundle-SHA256SUMS.txt &&
-  sha256sum --check --ignore-missing h0-tools-bundle-SHA256SUMS.txt &&
+  curl -fL "$base/h0-tools-bundle-r3-SHA256SUMS.txt" -o h0-tools-bundle-r3-SHA256SUMS.txt &&
+  sha256sum --check --ignore-missing h0-tools-bundle-r3-SHA256SUMS.txt &&
   tar -xzf "$archive"
 ```
 
@@ -30,12 +30,12 @@ printf '# CI report\n\nFailed job: `%s`\n\nLog: `%s`\n' "$failed_job" "$error_li
 
 ```powershell
 $base = 'https://github.com/h0lang/h0/releases/download/v0.1.1'
-$archive = 'h0-tools-windows-x64-2026-12-02.zip'
+$archive = 'h0-tools-windows-x64-2026-12-02-r3.zip'
 curl.exe -fL "$base/$archive" -o $archive
 if ($LASTEXITCODE -ne 0) { throw 'Archive download failed' }
-curl.exe -fL "$base/h0-tools-bundle-SHA256SUMS.txt" -o h0-tools-bundle-SHA256SUMS.txt
+curl.exe -fL "$base/h0-tools-bundle-r3-SHA256SUMS.txt" -o h0-tools-bundle-r3-SHA256SUMS.txt
 if ($LASTEXITCODE -ne 0) { throw 'Checksum download failed' }
-$record = Get-Content .\h0-tools-bundle-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive }
+$record = Get-Content .\h0-tools-bundle-r3-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive }
 $expected = ($record -split '\s+')[0]
 if ($expected -ne (Get-FileHash $archive -Algorithm SHA256).Hash) { throw 'Archive checksum mismatch' }
 Expand-Archive -LiteralPath $archive -DestinationPath .
