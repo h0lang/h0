@@ -27,6 +27,18 @@ Extract the archive and open a terminal in its `h0` directory.
 
 The calendar starts with `2026-01`. Download integrity hashes are published in [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
 
+**Windows x64 with Scoop**
+
+With [Scoop](https://scoop.sh/) installed, run these commands in PowerShell to add the H0 bucket and install the compiler.
+
+```powershell
+scoop bucket add h0 https://github.com/h0lang/scoop-h0
+scoop install h0/h0
+h0 --help
+```
+
+The [H0 Scoop bucket](https://github.com/h0lang/scoop-h0) also contains the five standalone H0 tools. If you encounter a problem with installation or your first run, [report it here](https://github.com/h0lang/h0/issues/new?template=first-run.yml).
+
 H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`) as an instruction and macro encoding space. Each Hangul syllable occupies 3 UTF-8 bytes. Token counts depend on the tokenizer and surrounding text; a glyph is not guaranteed to be one token. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
