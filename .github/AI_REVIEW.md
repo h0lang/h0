@@ -1,6 +1,6 @@
 # Automated PR review and merge
 
-The local controller uses an existing Codex ChatGPT login and saved GitHub credentials. It reads immutable PR patches through the API and runs Codex with shell tools, agent delegation and web search disabled. Review output is validated against a JSON schema. GitHub writes stay in the controller process.
+The local controller uses an existing Codex ChatGPT login and saved GitHub credentials. It reads immutable PR patches and Git file modes through the API and runs Codex with shell tools, agent delegation and web search disabled. Review output is validated against a JSON schema. GitHub writes stay in the controller process.
 
 Run this from a trusted checkout with requests available in Python. The runtime directory stores logs, temporary files and a process lock.
 
@@ -14,7 +14,7 @@ The worker enumerates PRs every 30 seconds after the previous pass. Pending CI i
 
 The destination is the configured main branch, never a mutable PR target selected at write time. An accepted integration job consists of the reviewed head SHA, main base SHA and tested two-parent merge commit. The controller validates the merge parents, the checked-out full commit SHA recorded by the trusted checkout step in both required job logs, CI run association, unchanged required CI definition and strict GitHub Actions branch protection, including administrator enforcement and disabled force pushes and deletions.
 
-It rechecks the PR head, target, open state and main tip immediately before submission. It then advances the fixed main reference to the tested merge commit with force=false. If main has advanced along a competing history, GitHub rejects the non-fast-forward update and the next poll reviews the new snapshot. No branch protection is removed or bypassed.
+It rechecks the PR head, target, open state and main tip immediately before submission. It then advances the fixed main reference to the tested merge commit with force=false. If main has advanced along a competing history, GitHub rejects the non-fast-forward update and the next poll reviews the new snapshot. No branch protection is removed or bypassed. Behind PR branches are updated through GitHub with an expected-head guard, then reviewed and tested again. CI lookup filters by commit so repository-wide run volume does not hide a snapshot.
 
 The accepted job is a commit snapshot. Closing, editing or retargeting the PR after its final preflight does not redirect or revoke a write already submitted. The fixed destination and tested commit remain unchanged. GitHub normally marks the original PR merged when its head enters its base history; the worker also posts the integrated commit identifier. Changing a PR before final preflight cancels that attempt.
 

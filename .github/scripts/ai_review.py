@@ -58,6 +58,17 @@ def main():
     files = comparison["files"]
     if len(files) != pr["changed_files"]:
         raise ValueError("Incomplete change inventory")
+    trees = []
+    for revision in (base_sha, sha):
+        tree = github("/git/trees/" + revision + "?recursive=1")
+        if tree.get("truncated"):
+            raise ValueError("Incomplete Git tree inventory")
+        trees.append({item["path"]: item for item in tree["tree"]})
+    for file in files:
+        old = trees[0].get(file.get("previous_filename", file["filename"]), {})
+        new = trees[1].get(file["filename"], {})
+        file["old_mode"], file["old_type"] = old.get("mode"), old.get("type")
+        file["new_mode"], file["new_type"] = new.get("mode"), new.get("type")
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
     for file in files:
@@ -69,7 +80,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=7 context=" + review_context_id(pr) + " -->")
+              + " policy=8 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -115,12 +126,17 @@ def main():
             return
         # Match CI to the current PR merge commit, including its base revision.
         merge_sha = current["merge_commit_sha"]
-        runs = github("/actions/workflows/ci.yml/runs?event=pull_request&per_page=100")["workflow_runs"]
+        if current.get("mergeable_state") == "behind":
+            github(path + "/update-branch", "PUT", {"expected_head_sha": sha})
+            return
+        runs = []
+        for revision in {sha, merge_sha} - {None}:
+            runs.extend(github("/actions/workflows/ci.yml/runs?event=pull_request&per_page=100&head_sha=" + revision)["workflow_runs"])
         matching = [
             run for run in runs if run["head_sha"] == merge_sha
             or (run["head_sha"] == sha and any(
                 item["number"] == NUMBER and item["head"]["sha"] == sha
-                and item["base"]["sha"] == base_sha for item in run["pull_requests"]))
+                for item in run["pull_requests"]))
         ]
         if matching:
             run = max(matching, key=lambda item: item["id"])
