@@ -1,0 +1,54 @@
+{
+  "checksums": [
+    {
+      "id": "github_release/github.com/h0lang/h0-grep/v0.1.1/h0-grep-linux-x64",
+      "checksum": "66162998F1DFB9954AB8243B8C5F02040DB68F2EAAD859C13BB595333A04E485",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-grep/v0.1.1/h0-grep-windows-x64.exe",
+      "checksum": "3CEFEBF88271C5A45304ECAB78823FC7698822A088180D1828689F7184E80229",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-jq/v0.2.0/h0-jq-linux-x64",
+      "checksum": "51E38BD9A796640F172A2514CB83A567F929CC76CDD4D62B143A4ADB71705618",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-jq/v0.2.0/h0-jq-windows-x64.exe",
+      "checksum": "74A124D01A2EF11363CE6BAB276471B5E93A99A594D495C4BF93D89507D1455A",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.1/h0-mcp-linux-x64",
+      "checksum": "69D1E325CEAA4B49588B798302BA50594794FEE0301A4A6AB43CA2E341FB9421",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.1/h0-mcp-windows-x64.exe",
+      "checksum": "444A2AAEC0D013DC9A0292710C1D04762B06CA7E2BA5AFF5B9414874170A2FE1",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.1/h0-md-linux-x64",
+      "checksum": "6B858B79026602505B2355DE87AAD8162B292B376833A239FD858A947F2F53A4",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.1/h0-md-windows-x64.exe",
+      "checksum": "9C19EC0AC80EDDBBF436E00261A128180C807AA65AC994E2D2747DB9B7624946",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-redis/v0.1.1/h0-redis-linux-x64",
+      "checksum": "D2D0DE10E19FD0A2F1E0135349B949EC71F97E06376583DDAFFAA404DAC459F9",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/h0lang/h0-redis/v0.1.1/h0-redis-windows-x64.exe",
+      "checksum": "2E814DA1EB163CBEBAC9EE6B9F962AE87F0EA6C8D1339D69BB5F9FFB0E89D276",
+      "algorithm": "sha256"
+    }
+  ]
+}
