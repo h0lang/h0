@@ -1,6 +1,7 @@
 """Review immutable PR changes using a configured model adapter."""
 import json
 import hashlib
+import base64
 import os
 import time
 import urllib.request
@@ -138,6 +139,22 @@ def review_changes(pr, files):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
 
 
+def symlink_target(entry):
+    if entry.get("mode") != "120000":
+        return None
+    size = entry.get("size")
+    if not isinstance(size, int) or not 0 <= size <= 4096:
+        raise ValueError("Unreviewable symlink target size")
+    blob = github("/git/blobs/" + entry["sha"])
+    if blob.get("encoding") != "base64" or blob.get("sha") != entry["sha"]:
+        raise ValueError("Invalid immutable symlink blob")
+    raw = base64.b64decode("".join(blob["content"].split()), validate=True)
+    if len(raw) != size:
+        raise ValueError("Incomplete symlink target")
+    return {"utf8": raw.decode("utf-8", errors="backslashreplace"),
+            "base64": base64.b64encode(raw).decode("ascii")}
+
+
 def dispatch_snapshot(base_sha, merge_sha):
     key = (REPO, base_sha, merge_sha)
     now = time.monotonic()
@@ -162,33 +179,38 @@ def workflow_identity(revision):
 
 
 def native_checks_passed(sha):
-    passed = set()
-    suites = {}
+    suites, runs = {}, {}
     page = 1
     while True:
         checks = github("/commits/" + sha + "/check-runs?filter=latest&per_page=100&page=" + str(page))["check_runs"]
         for check in checks:
+            suite = check.get("check_suite", {}).get("id")
             if (check["name"] in REQUIRED_CHECKS and check["head_sha"] == sha
-                    and check.get("app", {}).get("id") == 15368
-                    and check["conclusion"] == "success"):
-                suite = check.get("check_suite", {}).get("id")
-                if suite is None:
-                    continue
-                if suite not in suites:
-                    runs = github("/actions/workflows/ci.yml/runs?check_suite_id="
-                                  + str(suite) + "&per_page=100")["workflow_runs"]
-                    suites[suite] = any(run["head_sha"] == sha
-                        and run.get("check_suite_id") == suite
-                        and run.get("path", "").split("@")[0] == ".github/workflows/ci.yml"
-                        and run["status"] == "completed" and run["conclusion"] == "success"
-                        for run in runs)
-                if suites[suite]:
-                    passed.add(check["name"])
-        if REQUIRED_CHECKS.issubset(passed):
-            return True
+                    and check.get("app", {}).get("id") == 15368 and suite is not None):
+                suites.setdefault(suite, []).append(check)
         if len(checks) < 100:
-            return False
+            break
         page += 1
+    for suite in suites:
+        candidates = github("/actions/workflows/ci.yml/runs?check_suite_id="
+                            + str(suite) + "&per_page=100")["workflow_runs"]
+        for run in candidates:
+            if (run["head_sha"] == sha and run.get("check_suite_id") == suite
+                    and run.get("path", "").split("@")[0] == ".github/workflows/ci.yml"):
+                runs[run["id"]] = run
+    if not runs:
+        return False
+    latest = max(run.get("updated_at", "") for run in runs.values())
+    for run in runs.values():
+        if run.get("updated_at", "") != latest:
+            continue
+        if run["status"] != "completed" or run["conclusion"] != "success":
+            return False
+        checks = suites[run["check_suite_id"]]
+        if (not REQUIRED_CHECKS.issubset({check["name"] for check in checks})
+                or any(check["conclusion"] != "success" for check in checks)):
+            return False
+    return True
 
 
 def checked_out_commit(log):
@@ -231,6 +253,8 @@ def main():
         file["old_mode"], file["old_type"] = old.get("mode"), old.get("type")
         file["new_mode"], file["new_type"] = new.get("mode"), new.get("type")
         file["old_object"], file["new_object"] = old.get("sha"), new.get("sha")
+        file["old_symlink_target"] = symlink_target(old)
+        file["new_symlink_target"] = symlink_target(new)
         same_content = old.get("sha") and old.get("sha") == new.get("sha")
         empty_transition = ((not old and new.get("sha") == EMPTY_BLOB)
                             or (not new and old.get("sha") == EMPTY_BLOB))
@@ -248,7 +272,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=11 description=" + description_id(pr)
+              + " policy=12 description=" + description_id(pr)
               + " context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):

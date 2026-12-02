@@ -34,6 +34,19 @@ class BearerAuth:
         return request
 
 
+def github_session():
+    import requests
+
+    class GitHubSession(requests.Session):
+        def rebuild_auth(self, prepared_request, response):
+            if ("Authorization" in prepared_request.headers
+                    and self.should_strip_auth(response.request.url, prepared_request.url)):
+                del prepared_request.headers["Authorization"]
+            # Preserve redirect stripping without consulting netrc for a new identity.
+
+    return GitHubSession()
+
+
 class ConditionalGitHubAPI:
     """Revalidate cached responses; never serve cached data after an HTTP error."""
     def __init__(self, session):
@@ -229,7 +242,7 @@ def main():
     spec.loader.exec_module(controller)
     os.environ.pop("GITHUB_TOKEN", None)
 
-    session = requests.Session()
+    session = github_session()
     api = ConditionalGitHubAPI(session)
 
     controller.request = api
