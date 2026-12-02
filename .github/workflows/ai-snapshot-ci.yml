@@ -27,6 +27,14 @@ jobs:
         with:
           ref: ${{ inputs.merge_sha }}
           persist-credentials: false
+      - name: Verify checked-out snapshot
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ((git rev-parse HEAD) -ine $env:H0_SNAPSHOT_SHA) {
+            throw 'Checked-out commit differs from merge_sha'
+          }
       - name: Run full H0 self-hosted verification suite
         run: sh bootstrap/verify.sh
       - name: Verify zero-dependency CLI wrapper
@@ -61,6 +69,14 @@ jobs:
         with:
           ref: ${{ inputs.merge_sha }}
           persist-credentials: false
+      - name: Verify checked-out snapshot
+        shell: pwsh
+        env:
+          H0_SNAPSHOT_SHA: ${{ inputs.merge_sha }}
+        run: |
+          if ((git rev-parse HEAD) -ine $env:H0_SNAPSHOT_SHA) {
+            throw 'Checked-out commit differs from merge_sha'
+          }
       - name: Run full H0 self-hosted verification suite
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap\verify.ps1
