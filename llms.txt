@@ -15,6 +15,7 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Write and contribute
 
+- [H0 Tape skill installation](https://github.com/h0lang/h0#install-the-h0-tape-skill): Commands for Codex, Claude Code, GitHub Copilot CLI, and Gemini CLI.
 - [Native Tape editing guide](https://raw.githubusercontent.com/h0lang/h0/main/EDIT.md): Start here when editing source for the native compiler. Keep UTF-8 and preserve significant tab separators and the order of Tape sections.
 - [Agent language reference](https://raw.githubusercontent.com/h0lang/h0/main/AGENTS.md): Grammar and toolchain notes for the full language.
 - [Native compiler and standard library reference](https://raw.githubusercontent.com/h0lang/h0/main/CORE.md): Native compiler protocols and supported operations.

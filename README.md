@@ -41,6 +41,32 @@ claude plugin list
 
 Open a Claude Code session in your project and invoke `/h0:h0-tape` with the file or change you want the agent to work on.
 
+**GitHub Copilot CLI**
+
+Install the instructions from the [versioned skill release](https://github.com/h0lang/h0/releases/tag/h0-tape-v0.1.0), then check the skill list.
+
+```sh
+copilot skill add https://raw.githubusercontent.com/h0lang/h0/h0-tape-v0.1.0/skills/h0-tape/SKILL.md
+copilot skill list
+```
+
+On GitHub CLI versions with `gh skill`, the equivalent install from the same tag is:
+
+```sh
+gh skill install h0lang/h0 h0-tape@h0-tape-v0.1.0 --agent github-copilot --scope user
+```
+
+**Gemini CLI**
+
+Install the skill from the current default branch. Review the source shown by Gemini CLI and confirm when prompted.
+
+```sh
+gemini skills install https://github.com/h0lang/h0.git --path skills/h0-tape
+gemini skills list
+```
+
+Copilot and Gemini list the skill as `h0-tape`. Install the native toolchain below to run its compiler commands.
+
 **Agent Skills CLI**
 
 ```sh
