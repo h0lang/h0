@@ -15,12 +15,12 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge"):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False):
         self.writes = []
         reads = 0
         pr = {
             "state": "open", "draft": False, "title": "Change",
-            "body": "", "changed_files": 1, "head": {"sha": "head"},
+            "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head"},
             "base": {"sha": "base", "ref": initial_target}, "merge_commit_sha": "merge",
         }
 
@@ -244,6 +244,12 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
 
 
+
+    def test_behind_branch_is_updated_with_expected_head_before_integration(self):
+        self.execute(behind=True)
+        self.assertFalse(self.merged())
+        self.assertEqual(self.writes[-1], (
+            "/pulls/" + str(review.NUMBER) + "/update-branch", "PUT", {"expected_head_sha": "head"}))
 
     def test_file_type_transition_is_included_in_review(self):
         self.execute(review_only=True)
