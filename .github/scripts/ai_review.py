@@ -91,7 +91,7 @@ def main():
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
     marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=4 context=" + review_context_id(pr) + " -->")
+              + " policy=5 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -109,7 +109,7 @@ def main():
         decision = review_changes(pr, files)
         verdict = decision["decision"]
     current = github(path)
-    if (current["head"]["sha"] != sha
+    if (current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
             or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
         return
@@ -127,7 +127,7 @@ def main():
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         current = github(path)
-        if (current["head"]["sha"] != sha
+        if (current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
                 or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
                 or current["state"] != "open" or current["draft"]):
             return
@@ -157,11 +157,20 @@ def main():
                 workflow = "/contents/.github/workflows/ci.yml?ref="
                 if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
                     raise RuntimeError("Required CI definition changed and needs independent validation")
-                # Advance to the tested merge commit, preserving its exact tree.
-                # force=False atomically rejects a divergent target-branch advance.
-                github("/git/refs/heads/" + branch, "PATCH", {
-                    "sha": merge_sha, "force": False,
+                protection = github("/branches/" + branch + "/protection")
+                checks = protection.get("required_status_checks", {})
+                trusted = {item["context"] for item in checks.get("checks", [])
+                           if item.get("app_id") == 15368}
+                if (not checks.get("strict") or not expected.issubset(trusted)
+                        or not protection.get("enforce_admins", {}).get("enabled")):
+                    raise RuntimeError("Strict trusted CI protection must be enforced for admins")
+                # GitHub enforces the live PR state, expected head and protected-branch
+                # freshness requirements in its merge operation. Do not bypass them.
+                result = github(path + "/merge", "PUT", {
+                    "sha": sha, "merge_method": "merge",
                 })
+                if not result.get("merged"):
+                    raise RuntimeError("GitHub declined merge")
                 return
         time.sleep(20)
     raise TimeoutError("CI did not finish within 30 minutes")

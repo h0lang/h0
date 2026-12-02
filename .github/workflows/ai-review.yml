@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Review changes and merge after CI
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.H0_REVIEW_GITHUB_TOKEN || github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           REVIEW_MODEL: ${{ vars.H0_REVIEW_MODEL || 'claude-sonnet-4-5' }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
