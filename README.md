@@ -225,7 +225,7 @@ Five standalone tools written in H0 ship prebuilt executables. The table shows e
 | [h0-redis](https://github.com/h0lang/h0-redis) | [v0.1.1](https://github.com/h0lang/h0-redis/releases/tag/v0.1.1) | 44,811 | 59,392 | RESP2 key-value server |
 | [h0-mcp](https://github.com/h0lang/h0-mcp) | [v0.1.1](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.1) | 47,647 | 49,152 | Four local tools over MCP stdio |
 | [h0-grep](https://github.com/h0lang/h0-grep) | [v0.1.1](https://github.com/h0lang/h0-grep/releases/tag/v0.1.1) | 19,290 | 30,720 | Fixed-string search CLI |
-| [h0-md](https://github.com/h0lang/h0-md) | [v0.1.1](https://github.com/h0lang/h0-md/releases/tag/v0.1.1) | 147,862 | 159,744 | Markdown-to-HTML conversion |
+| [h0-md](https://github.com/h0lang/h0-md) | [v0.1.2](https://github.com/h0lang/h0-md/releases/tag/v0.1.2) | 148,316 | 160,256 | Markdown-to-HTML conversion |
 
 Find direct downloads, checksums and the optional MCP packages in the [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md), verified on 2026-12-02.
 
