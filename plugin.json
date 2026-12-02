@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "h0",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use the native Project H0 workflow to edit, check, build, and verify H0 Tape.",
   "author": {
     "name": "Project H0"
