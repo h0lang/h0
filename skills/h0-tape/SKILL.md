@@ -18,4 +18,10 @@ If the project has no compiler, use the [native release quickstart](https://gith
 3. Preserve UTF-8, significant tabs, and the order of Tape sections. Numeric calls resolve by section order, so moving a function can change unrelated calls. Check standard-library imports before adding a library operation. Use native examples for features that must compile with the released seed compiler.
 4. Re-run the source check, build with `h0 build path/to/program.h0 -o path/to/output`, and verify the executable on its target platform. Use an `.exe` suffix on Windows. Run the project's focused tests when they exist. For [the CLI starter](https://github.com/h0lang/h0-cli-starter), pass the resulting binary to `tests/check_hash.py` using Python 3.
 
+## Preserve source separators
+
+`<TAB>` in the editing guide denotes a literal U+0009 TAB separator. Write the actual separator into `.h0` source. Before checking generated source, read the saved file and verify its significant separators; the TAB byte is `0x09`.
+
+When a file-writing tool accepts a JSON string, use the JSON escape `\t` for a TAB. The tool's JSON decoder produces the separator in the saved file. Keep documentation notation in explanations and literal separators in executable Tape.
+
 For failures, record the target, compiler version or release tag, command, exact diagnostic, and the smallest relevant source section. When a native source check passes, verify observable behavior separately by running the program.
