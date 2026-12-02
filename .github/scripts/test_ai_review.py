@@ -302,6 +302,19 @@ class ReviewTests(unittest.TestCase):
             self.execute(newer_native_failure=True)
         self.assertFalse(self.merged())
 
+    def test_older_native_run_rerun_supersedes_a_newer_original_run(self):
+        checks = [{"name": name, "head_sha": "head", "app": {"id": 15368},
+                   "check_suite": {"id": suite}, "conclusion": "success"}
+                  for suite in (900, 901) for name in review.REQUIRED_CHECKS]
+        runs = [{"id": suite, "head_sha": "head", "check_suite_id": suite,
+                 "created_at": "2026-12-02T00:00:01Z" if suite == 900 else "2026-12-02T00:00:02Z",
+                 "run_started_at": "2026-12-02T00:00:03Z" if suite == 900 else "2026-12-02T00:00:02Z",
+                 "run_attempt": 2 if suite == 900 else 1,
+                 "path": ".github/workflows/ci.yml", "status": "completed",
+                 "conclusion": "failure" if suite == 900 else "success"} for suite in (900, 901)]
+        with patch.object(review, "github", side_effect=[{"check_runs": checks}, {"workflow_runs": runs}]):
+            self.assertFalse(review.native_checks_passed("head"))
+
     def test_symlink_mode_change_exposes_immutable_target(self):
         self.execute(metadata_only=True, symlink_transition=True, review_only=True)
         target = self.reviewed_files[0]["new_symlink_target"]

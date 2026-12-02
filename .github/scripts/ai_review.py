@@ -206,11 +206,17 @@ def native_checks_passed(sha):
         page += 1
     if not runs:
         return False
-    if any(not run.get("created_at") for run in runs.values()):
+    # Any active run can still supersede a pass, even before rerun jobs exist.
+    if any(run["status"] != "completed" for run in runs.values()):
         return False
-    latest = max(run["created_at"] for run in runs.values())
+    def attempt_started(run):
+        return run.get("run_started_at") or (run.get("created_at")
+                if run.get("run_attempt", 1) == 1 else None)
+    if any(not attempt_started(run) for run in runs.values()):
+        return False
+    latest = max(attempt_started(run) for run in runs.values())
     for run in runs.values():
-        if run["created_at"] != latest:
+        if attempt_started(run) != latest:
             continue
         if run["status"] != "completed" or run["conclusion"] != "success":
             return False
