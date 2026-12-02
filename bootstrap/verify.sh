@@ -153,6 +153,15 @@ cg=$(build_bin examples/corpus-gen.h0 corpus-gen)
 grep -q '"kind":"h0_section"' "$OUT/corpus.jsonl" || { echo "corpus-gen JSONL schema mismatch" >&2; exit 1; }
 echo "  [PASS] examples/corpus-gen.h0 -> 5/5 JSONL records"
 
+"$cg" < "$ROOT/bootstrap/fixtures/corpus-escape.h0" > "$OUT/corpus-escape.jsonl"
+cmp "$ROOT/bootstrap/fixtures/corpus-escape.jsonl" "$OUT/corpus-escape.jsonl"
+{ cat "$ROOT/bootstrap/fixtures/corpus-jstr.h0"; printf '\n'; cat "$ROOT/std/corpus-gen.h0"; } > "$OUT/corpus-jstr.bundle.h0"
+(cd "$ROOT" && "$COMPILER" 1) < "$OUT/corpus-jstr.bundle.h0" > "$OUT/corpus-jstr"
+chmod +x "$OUT/corpus-jstr"
+"$OUT/corpus-jstr" > "$OUT/corpus-jstr.json"
+cmp "$ROOT/bootstrap/fixtures/corpus-jstr.json" "$OUT/corpus-jstr.json"
+echo "  [PASS] corpus escaping preserves controls, quotes, backslashes, UTF-8, source metadata and hashes"
+
 ffil=$(build_bin examples/ffi-linux.h0 ffi-linux)
 ffil_out=$("$ffil")
 printf '%s\n' "$ffil_out" | grep -q "strlen=18 abs=42 pow2_10_bits=4652218415073722368 pid=" || { echo "ffi-linux mismatch: $ffil_out" >&2; exit 1; }

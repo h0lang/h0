@@ -182,6 +182,34 @@ if ($cgLines.Count -ne 5) { throw "corpus-gen expected 5 JSONL records, got $($c
 foreach ($ln in $cgLines) { $null = $ln | ConvertFrom-Json }
 Write-Host "  [PASS] examples/corpus-gen.h0 -> 5/5 valid UTF-8 JSONL records"
 
+# Compare exact UTF-8 JSON bytes against independent golden fixtures.
+$cgFixture = Join-Path $root "bootstrap/fixtures/corpus-escape.h0"
+$p = Start-Process -FilePath $cgExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $cgFixture -RedirectStandardOutput $cgOut -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "corpus escaping fixture failed" }
+$expected = [IO.File]::ReadAllBytes((Join-Path $root "bootstrap/fixtures/corpus-escape.jsonl"))
+if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($cgOut)) -cne [Convert]::ToBase64String($expected)) {
+    throw "corpus escaping changed source, metadata, or hash"
+}
+$cgJstrSrc = Join-Path $Output "corpus-jstr.bundle.h0"
+$cgJstrParts = @(
+    [IO.File]::ReadAllText((Join-Path $root "bootstrap/fixtures/corpus-jstr.h0"), [Text.Encoding]::UTF8),
+    [IO.File]::ReadAllText((Join-Path $root "std/corpus-gen.h0"), [Text.Encoding]::UTF8)
+)
+[IO.File]::WriteAllText($cgJstrSrc, ($cgJstrParts -join "`n"), [Text.UTF8Encoding]::new($false))
+$cgJstrExe = Join-Path $Output "corpus-jstr.exe"
+$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardInput $cgJstrSrc -RedirectStandardOutput $cgJstrExe -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "corpus JSON string harness build failed" }
+$p = Start-Process -FilePath $cgJstrExe -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardOutput $cgOut -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "corpus JSON string harness failed" }
+$expected = [IO.File]::ReadAllBytes((Join-Path $root "bootstrap/fixtures/corpus-jstr.json"))
+if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($cgOut)) -cne [Convert]::ToBase64String($expected)) {
+    throw "corpus JSON string escaping mismatch"
+}
+Write-Host "  [PASS] corpus escaping preserves controls, quotes, backslashes, UTF-8, source metadata and hashes"
+
 # 3k. test-suite.h0 (Pure-H0 Unit Testing Framework: std/test.h0)
 $tsSrc = Join-Path $Output "test-suite.bundle.h0"
 $tsParts = @(
