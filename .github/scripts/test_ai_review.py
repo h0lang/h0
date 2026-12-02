@@ -72,7 +72,8 @@ class ReviewTests(unittest.TestCase):
                 return previous or []
             if "/actions/workflows/ci.yml/runs?" in path:
                 return {"workflow_runs": [{"id": suite, "head_sha": "head", "check_suite_id": suite,
-                    "updated_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
+                    "created_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
+                    "updated_at": "2026-12-02T00:00:03Z" if suite == 900 else "2026-12-02T00:00:02Z",
                     "path": ".github/workflows/other.yml" if wrong_native_workflow else ".github/workflows/ci.yml",
                     "status": "queued" if newer_native_queued and suite == 901 else "completed", "conclusion": None if newer_native_queued and suite == 901 else "failure" if suite == 901 else "success"}
                     for suite in ([900, 901] if newer_native_failure or newer_native_queued else [900])]}

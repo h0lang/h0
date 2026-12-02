@@ -206,9 +206,11 @@ def native_checks_passed(sha):
         page += 1
     if not runs:
         return False
-    latest = max(run.get("updated_at", "") for run in runs.values())
+    if any(not run.get("created_at") for run in runs.values()):
+        return False
+    latest = max(run["created_at"] for run in runs.values())
     for run in runs.values():
-        if run.get("updated_at", "") != latest:
+        if run["created_at"] != latest:
             continue
         if run["status"] != "completed" or run["conclusion"] != "success":
             return False
