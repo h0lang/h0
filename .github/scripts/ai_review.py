@@ -1,4 +1,4 @@
-"""Review immutable PR changes with Claude, then merge only after trusted CI."""
+"""Review immutable PR changes using a configured model adapter."""
 import json
 import os
 import time
@@ -51,7 +51,7 @@ def main():
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
     for file in files:
-        lines = file["patch"].splitlines()
+        lines = file["patch"].split("\n")
         additions = sum(line.startswith("+") for line in lines)
         deletions = sum(line.startswith("-") for line in lines)
         if (additions, deletions) != (file["additions"], file["deletions"]):

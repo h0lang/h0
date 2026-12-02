@@ -110,6 +110,11 @@ class ReviewTests(unittest.TestCase):
             self.execute(patch_text="")
         self.assertEqual(self.writes, [])
 
+    def test_unicode_separators_inside_patch_are_not_diff_boundaries(self):
+        self.execute(patch_text='+text\u2028+still text\u000c-more text', review_only=True)
+        self.assertEqual(self.model_calls, 1)
+        self.assertEqual(len(self.writes), 1)
+
     def test_retry_reuses_trusted_review(self):
         self.execute(previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",
