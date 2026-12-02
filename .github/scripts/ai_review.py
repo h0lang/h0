@@ -319,6 +319,8 @@ def main():
             # Integrate the immutable, tested snapshot into the configured target.
             # Concurrent PR retargeting cannot redirect this write. A competing
             # main update is not an ancestor of this merge and cannot be overwritten.
+            if not native_checks_passed(sha):
+                return
             result = github("/git/refs/heads/" + branch, "PATCH", {
                 "sha": merge_sha, "force": False,
             })

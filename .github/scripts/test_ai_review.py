@@ -21,11 +21,12 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False):
         self.writes = []
         self.api_reads = []
         reads = 0
         history_reads = 0
+        native_reads = 0
         pr = {
             "state": "open", "draft": False, "title": "Change",
             "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
@@ -33,7 +34,7 @@ class ReviewTests(unittest.TestCase):
         }
 
         def github(path, method="GET", body=None):
-            nonlocal reads, history_reads
+            nonlocal reads, history_reads, native_reads
             if method != "GET":
                 self.writes.append((path, method, body))
                 return {"sha": "refresh", "object": {"sha": "merge"}}
@@ -44,7 +45,8 @@ class ReviewTests(unittest.TestCase):
             if path.startswith("/git/trees/"):
                 return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}, {"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]}
             if "/check-runs?" in path:
-                return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "conclusion": "success" if native_checks else "failure"} for name in review.REQUIRED_CHECKS]}
+                native_reads += 1
+                return {"check_runs": [{"name": name, "head_sha": "head", "app": {"id": 15368}, "conclusion": "success" if native_checks and not (native_results_changed and native_reads > 1) else "failure"} for name in review.REQUIRED_CHECKS]}
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
             if path.endswith("/protection"):
@@ -375,6 +377,10 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.execute(unrelated_run="same", newer_failed_rerun=True,
                          tied_failure=True, ci="failure")
+        self.assertFalse(self.merged())
+
+    def test_native_result_superseded_during_preflight_cancels_integration(self):
+        self.execute(native_results_changed=True)
         self.assertFalse(self.merged())
 
     def test_pr_edit_during_history_refresh_cancels_integration(self):
