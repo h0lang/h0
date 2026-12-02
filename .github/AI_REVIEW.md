@@ -10,9 +10,35 @@ python -B .github/scripts/review_local.py --runtime D:/Codex/h0-review-runtime -
 
 The worker enumerates PRs every 30 seconds after the previous pass. Pending CI is checked once per pass so it does not block later PRs. AI inference and API latency can extend the interval. The open PR list is collected before processing so integrations do not shift later pagination. It reviews open, non-draft PRs targeting main. An AI rejection leaves the PR open with actionable findings. An approval waits for the existing Windows and Linux self-hosting CI jobs. Use --review-only to publish verdicts without integrating changes. Use --pr NUMBER without --watch to process one PR.
 
+## Repository check profiles
+
+The trusted local CLI selects a fixed required-check policy with `--profile h0` or `--profile h0-mcp`. The default remains `h0`, independently of `--repo`. PR text, patches and evidence cannot select a profile, and arbitrary required-check names are not accepted as CLI options. Use a separate runtime directory for each repository worker.
+
+For the H0 MCP repository:
+
+```powershell
+python -B .github/scripts/review_local.py --repo h0lang/h0-mcp --profile h0-mcp --runtime D:/Codex/h0-mcp-review-runtime --watch
+```
+
+The `h0` profile retains the existing fixed-point self-hosting checks and legacy `context=none` when there is no matching evidence. Its existing evidence hashes remain compatible. The `h0-mcp` profile requires three checks: `Linux x64 (Build + Protocol Tests + Benchmark)`, `Windows x64 (Build + Protocol Tests)` and `Released container compatibility`. Its review context always hashes the selected profile, sorted required-check names and matching evidence, including when no evidence is supplied. Reviews from the other profile cannot be reused as cached verdicts.
+
+Use the same explicit profile with `--review-only` to publish verdicts without merging or refreshing branches. For example, append `--review-only --pr NUMBER` instead of `--watch` for a single review. This does not install missing repository automation or relax integration checks.
+
+Before enabling integration for a side repository, provision its trusted main branch with these requirements:
+
+- A `.github/workflows/ci.yml` native workflow with all exact job names required by the selected profile. All selected checks must be successful on the actual PR head and owned by GitHub Actions.
+- A `.github/workflows/ai-snapshot-ci.yml` workflow named `H0 Snapshot CI`, dispatched from main with the string input `merge_sha` and run name `H0 snapshot ${{ inputs.merge_sha }}`. All selected profile jobs must test that immutable merge commit.
+- The same trusted snapshot input-validation and checkout log format as the compiler repository: validate a full hexadecimal SHA using the PowerShell prelude, check out that input, and verify the actual full checkout SHA. The controller binds the first checkout group's Git log evidence to that prelude, not to an arbitrary later log message.
+- For H0 MCP, `Released container compatibility` must run as a separate fresh job in both native and snapshot workflows. Keep the same initial immutable SHA-validation and checkout log format. Run its fixed inline checker with `python -I` without first executing candidate host scripts in that job. Candidate scripts must not be able to poison its `GITHUB_ENV`, Python startup environment or interpreter search path. This isolation is a workflow-provisioning requirement, not something a check name alone proves.
+- Strict main-branch protection requiring the selected native checks from the GitHub Actions app, administrator enforcement, and disabled force pushes and deletions. The tested merge must retain both reviewed parents, and PRs cannot change the trusted snapshot workflow through ordinary integration.
+
+H0 MCP branch protection must require all three exact contexts. Adding the third check also changes the side-profile context digest, so verdicts from its earlier two-check policy are not reused.
+
+The profile only chooses the required checks and review context. Snapshot provenance, workflow-change rejection, immutable revisions and branch-protection verification remain enforced by the same controller. Validate initial snapshot-workflow provisioning independently before starting integration.
+
 ## Snapshot integration
 
-The destination is the configured main branch, never a mutable PR target selected at write time. An accepted integration job consists of the reviewed head SHA, main base SHA and tested two-parent merge commit. The controller dispatches ai-snapshot-ci.yml from main with the immutable merge commit as its checkout input. It accepts only workflow_dispatch runs whose GitHub head_sha identifies the reviewed main revision, whose run name identifies that merge commit and whose path identifies the trusted snapshot workflow. The checked-out full SHA must also match inside the first checkout step of both successful job logs. This binds the workflow source separately from the PR code under test. The controller also validates merge parents, unchanged snapshot CI definition, and strict GitHub Actions branch protection, including administrator enforcement and disabled force pushes and deletions.
+The destination is the configured main branch, never a mutable PR target selected at write time. An accepted integration job consists of the reviewed head SHA, main base SHA and tested two-parent merge commit. The controller dispatches ai-snapshot-ci.yml from main with the immutable merge commit as its checkout input. It accepts only workflow_dispatch runs whose GitHub head_sha identifies the reviewed main revision, whose run name identifies that merge commit and whose path identifies the trusted snapshot workflow. The checked-out full SHA must also match inside the first checkout step of every required successful job log. This binds the workflow source separately from the PR code under test. The controller also validates merge parents, unchanged snapshot CI definition, and strict GitHub Actions branch protection, including administrator enforcement and disabled force pushes and deletions.
 
 It refreshes CI and strict native-check evidence, then rechecks the PR description, head, target, open state and main tip immediately before submission. These are sequential API observations. An event arriving after its corresponding check can affect a later attempt; the reference update itself atomically enforces GitHub branch protection and preserves target history. It then advances the fixed main reference to the tested merge commit with force=false. If main has advanced along a competing history, GitHub rejects the non-fast-forward update and the next poll reviews the new snapshot. GitHub branch protection must accept the final non-forced reference update. A rejection stops that attempt.
 

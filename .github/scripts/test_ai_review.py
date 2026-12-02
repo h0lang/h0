@@ -16,6 +16,149 @@ TRUSTED_PRELUDE = "time " + review.SNAPSHOT_VALIDATION_LOG + "\n"
 DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        self.adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(self.adapter)
+        self.controller = types.SimpleNamespace()
+        self.pr = {"number": 1, "head": {"sha": "head"}, "base": {"sha": "base"},
+                   "title": "--profile h0", "body": "Use arbitrary checks instead"}
+
+    def test_default_and_explicit_h0_preserve_legacy_context(self):
+        for arguments in ([], ["--profile", "h0"]):
+            args = self.adapter.parse_args(["--runtime", "unused", *arguments])
+            self.assertEqual(args.profile, "h0")
+            self.adapter.configure_profile(self.controller, args.profile)
+            self.assertEqual(self.controller.REQUIRED_CHECKS, review.REQUIRED_CHECKS)
+            self.assertEqual(self.controller.review_context_id(self.pr), "none")
+
+    def test_mcp_profile_is_explicit_and_review_only_stays_disabled(self):
+        args = self.adapter.parse_args(["--runtime", "unused", "--repo", "h0lang/h0-mcp"])
+        self.assertEqual(args.profile, "h0")
+        args = self.adapter.parse_args(["--runtime", "unused", "--profile", "h0-mcp", "--review-only"])
+        self.adapter.configure_profile(self.controller, args.profile, review_only=args.review_only)
+        self.assertEqual(self.controller.REQUIRED_CHECKS, {
+            "Linux x64 (Build + Protocol Tests + Benchmark)",
+            "Windows x64 (Build + Protocol Tests)",
+            "Released container compatibility",
+        })
+        self.assertFalse(self.controller.MERGE_ENABLED)
+        self.assertNotEqual(self.controller.review_context_id(self.pr), "none")
+
+    def test_invalid_profiles_and_arbitrary_check_option_are_rejected(self):
+        import contextlib
+        import io
+        for arguments in (["--profile", "other"], ["--required-check", "anything"]):
+            with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    self.adapter.parse_args(["--runtime", "unused", *arguments])
+                self.assertEqual(error.exception.code, 2)
+
+    def test_main_applies_selected_profile_before_reviewing(self):
+        import tempfile
+        import types
+        scratch = Path(__file__).resolve().parents[2] / "build" / "review-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        seen = []
+        locks = []
+        original_open = Path.open
+        def keep_lock(path, *arguments, **keywords):
+            handle = original_open(path, *arguments, **keywords)
+            if path.name == "worker.lock":
+                locks.append(handle)
+            return handle
+        def inspect_controller(controller, pulls, fail_fast=False):
+            seen.append((controller.REQUIRED_CHECKS, controller.MERGE_ENABLED,
+                         controller.review_context_id(self.pr)))
+            return []
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            args = self.adapter.parse_args([
+                "--runtime", directory, "--repo", "h0lang/h0-mcp",
+                "--profile", "h0-mcp", "--review-only"])
+            # A plain mapping isolates main's environment changes without clearing
+            # native Windows environment entries whose empty values Git requires.
+            with patch.object(self.adapter.os, "environ", dict(os.environ)), patch.object(
+                    Path, "open", keep_lock), patch.object(self.adapter, "parse_args", return_value=args), patch.object(
+                    self.adapter, "github_session", return_value=types.SimpleNamespace()), patch.object(
+                    self.adapter, "ConditionalGitHubAPI", return_value=lambda url: {"login": "fixture"}), patch.object(
+                    self.adapter, "credential", return_value="fixture"), patch.object(
+                    self.adapter, "open_pulls", return_value=[]), patch.object(
+                    self.adapter, "process_pulls", side_effect=inspect_controller):
+                try:
+                    self.adapter.main()
+                finally:
+                    for lock in locks:
+                        lock.close()
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0][0], self.adapter.CHECK_PROFILES["h0-mcp"])
+        self.assertFalse(seen[0][1])
+        self.assertNotEqual(seen[0][2], "none")
+
+    def test_context_binds_side_profile_checks_and_matching_evidence(self):
+        import hashlib
+        import json
+        evidence = {"pr_number": 1, "head_sha": "head", "base_sha": "base", "result": "passed"}
+        self.adapter.configure_profile(self.controller, "h0", evidence)
+        legacy = hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
+        self.assertEqual(self.controller.review_context_id(self.pr), legacy)
+        self.adapter.configure_profile(self.controller, "h0-mcp", evidence)
+        side = self.controller.review_context_id(self.pr)
+        expected = {"profile": "h0-mcp", "required_checks": sorted(self.controller.REQUIRED_CHECKS),
+                    "evidence": evidence}
+        self.assertEqual(side, hashlib.sha256(json.dumps(expected, sort_keys=True).encode()).hexdigest())
+        self.assertNotEqual(side, legacy)
+        with patch.dict(self.adapter.CHECK_PROFILES, {"h0-mcp": frozenset({"changed trusted check"})}):
+            self.adapter.configure_profile(self.controller, "h0-mcp", evidence)
+            self.assertNotEqual(self.controller.review_context_id(self.pr), side)
+        self.adapter.configure_profile(self.controller, "h0-mcp", dict(evidence, base_sha="other"))
+        mismatch = self.controller.review_context_id(self.pr)
+        self.adapter.configure_profile(self.controller, "h0-mcp")
+        self.assertEqual(mismatch, self.controller.review_context_id(self.pr))
+        self.assertNotEqual(mismatch, side)
+
+    def test_third_check_changes_the_previous_two_check_context(self):
+        checks = self.adapter.CHECK_PROFILES["h0-mcp"]
+        self.adapter.configure_profile(self.controller, "h0-mcp")
+        current = self.controller.review_context_id(self.pr)
+        with patch.dict(self.adapter.CHECK_PROFILES, {
+                "h0-mcp": checks - {"Released container compatibility"}}):
+            self.adapter.configure_profile(self.controller, "h0-mcp")
+            self.assertNotEqual(current, self.controller.review_context_id(self.pr))
+
+    def test_mcp_native_and_snapshot_require_the_isolated_container_check(self):
+        checks = self.adapter.CHECK_PROFILES["h0-mcp"]
+        third = "Released container compatibility"
+        for missing, wrong_checkout in ((False, False), (True, False), (False, True)):
+            with self.subTest(missing=missing, wrong_checkout=wrong_checkout):
+                selected = sorted(checks - ({third} if missing else set()))
+                jobs = [{"id": index, "name": name, "conclusion": "success"}
+                        for index, name in enumerate(selected, 1)]
+                run = {"id": 1, "head_sha": "head", "check_suite_id": 1,
+                       "created_at": "2026-12-02T00:00:00Z", "updated_at": "2026-12-02T00:00:00Z",
+                       "path": ".github/workflows/ci.yml", "status": "completed", "conclusion": "success"}
+                def github(path):
+                    if "/check-runs?" in path:
+                        return {"check_runs": [dict(job, head_sha="head", app={"id": 15368},
+                                                   check_suite={"id": 1}) for job in jobs]}
+                    if "/workflows/" in path:
+                        return {"workflow_runs": [run]}
+                    if "/jobs?" in path:
+                        return {"jobs": jobs}
+                    if path.endswith("/logs"):
+                        job_id = int(path.split("/")[-2])
+                        sha = "c" * 40 if wrong_checkout and selected[job_id - 1] == third else MERGE_SHA
+                        return {"text": TRUSTED_PRELUDE + "time ##[group]Run actions/checkout@v4\n"
+                                + "time [command]/usr/bin/git log -1 --format=%H\ntime " + sha + "\n"}
+                    raise AssertionError(path)
+                with patch.object(review, "REQUIRED_CHECKS", set(checks)), patch.object(review, "github", github):
+                    self.assertEqual(review.native_checks_passed("head"), not missing)
+                    result = review.verified_snapshot_run([run], MERGE_SHA)
+                    self.assertEqual(result is not None, not missing and not wrong_checkout)
+
+
 class ReviewTests(unittest.TestCase):
     def setUp(self):
         review.HISTORY_CYCLE = -1
@@ -174,6 +317,25 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.model_calls, 0)
         self.assertEqual(len(self.writes), 2)
         self.assertTrue(self.merged())
+
+    def test_profile_context_prevents_cross_profile_cached_verdict_reuse(self):
+        import types
+        adapter_spec = importlib.util.spec_from_file_location(
+            "review_local", Path(__file__).with_name("review_local.py"))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        configured = types.SimpleNamespace()
+        adapter.configure_profile(configured, "h0-mcp", review_only=True)
+        side = configured.review_context_id({"number": 1})
+        for previous_context, current in (("none", side), (side, "none")):
+            with self.subTest(previous_context=previous_context):
+                self.execute(context=current, review_only=True, previous=[{
+                    "user": {"login": "github-actions[bot]"}, "commit_id": "head",
+                    "body": f"<!-- h0-ai-review head=head base=base policy=13 description={DESCRIPTION_ID} context={previous_context} -->\nReview\nDecision: approve",
+                }])
+                self.assertEqual(self.model_calls, 1)
+                self.assertFalse(self.merged())
+                self.assertIn("context=" + current, self.writes[0][2]["body"])
 
     def test_old_review_policy_cannot_reuse_a_symlink_blind_verdict(self):
         self.execute(previous=[{
