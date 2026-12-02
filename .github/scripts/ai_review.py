@@ -157,8 +157,11 @@ def main():
                 checked_out = []
                 for job in jobs:
                     if job["name"] in expected:
-                        log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
-                        checked_out.append(checked_out_commit(log) == merge_sha)
+                        try:
+                            log = github("/actions/jobs/" + str(job["id"]) + "/logs")["text"]
+                            checked_out.append(checked_out_commit(log) == merge_sha)
+                        except (OSError, KeyError, ValueError):
+                            checked_out.append(False)
                 if len(checked_out) != len(expected) or not all(checked_out):
                     continue
                 if run["conclusion"] != "success" or not expected.issubset(passed):

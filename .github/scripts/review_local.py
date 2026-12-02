@@ -71,7 +71,8 @@ def refresh_branch(pr, merge_sha, base_sha, runtime):
     if not repository.exists():
         git("init", "--bare", str(repository))
     source = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + ".git"
-    git("--git-dir=" + str(repository), "fetch", "--no-tags", "--depth=2", source, merge_sha)
+    depth = ["--unshallow"] if (repository / "shallow").exists() else []
+    git("--git-dir=" + str(repository), "fetch", "--no-tags", *depth, source, merge_sha)
     tree = git("--git-dir=" + str(repository), "rev-parse", merge_sha + "^{tree}")
     head_sha = pr["head"]["sha"]
     refreshed = git("--git-dir=" + str(repository), "commit-tree", tree,

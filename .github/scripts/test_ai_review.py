@@ -15,7 +15,7 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False):
+                ci="success", job="success", patch_text="+value", previous=None, fork_run=False, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False):
         self.writes = []
         reads = 0
         pr = {
@@ -55,6 +55,8 @@ class ReviewTests(unittest.TestCase):
                     "pull_requests": [] if fork_run else [{"number": review.NUMBER, "base": {"sha": "base"}, "head": {"sha": "head"}}],
                 }]}
             if path.endswith("/logs"):
+                if unavailable_logs and "/201/" in path:
+                    raise OSError("logs unavailable")
                 return {"text": "2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("other-merge" if "/201/" in path or "/202/" in path else checkout_sha) + "\n"}
             if "/jobs?" in path:
                 return {"jobs": [
@@ -272,6 +274,10 @@ class ReviewTests(unittest.TestCase):
         self.execute(unrelated_run=True)
         self.assertTrue(self.merged())
 
+    def test_unavailable_unrelated_logs_do_not_hide_valid_evidence(self):
+        self.execute(unrelated_run=True, unavailable_logs=True)
+        self.assertTrue(self.merged())
+
     def test_git_refresh_advances_expected_head_and_rejects_concurrent_reset(self):
         import shutil
         import subprocess
@@ -297,28 +303,37 @@ class ReviewTests(unittest.TestCase):
             tree = git("mktree", input="")
             ancestor = git("commit-tree", tree, input="ancestor\n")
             head = git("commit-tree", tree, "-p", ancestor, input="head\n")
-            base = git("commit-tree", tree, "-p", ancestor, input="base\n")
+            first_base = git("commit-tree", tree, "-p", ancestor, input="base1\n")
+            second_base = git("commit-tree", tree, "-p", first_base, input="base2\n")
+            base = git("commit-tree", tree, "-p", second_base, input="base3\n")
             merge = git("commit-tree", tree, "-p", base, "-p", head, input="merge\n")
             git("update-ref", "refs/pull/9/merge", merge)
-            pr = {"head": {"sha": head, "ref": "feature", "repo": {"full_name": "h0lang/h0"}}}
+            fork = root / "fork.git"
+            actual_run(["git", "init", "--bare", str(fork)], capture_output=True, check=True)
+            def fork_git(*args):
+                return actual_run(["git", "--git-dir=" + str(fork), *args],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            fork_git("fetch", str(remote), head)
+            pr = {"head": {"sha": head, "ref": "feature", "repo": {"full_name": "contributor/h0"}}}
             for race in (False, True):
-                git("update-ref", "refs/heads/feature", head)
+                fork_git("update-ref", "refs/heads/feature", head)
                 runtime = root / str(race)
                 (runtime / "tmp").mkdir(parents=True)
                 def invoke(command, **kwargs):
-                    command = [str(remote) if item == "https://github.com/h0lang/h0.git" else item for item in command]
+                    command = [str(remote) if item == "https://github.com/h0lang/h0.git" else str(fork) if item == "https://github.com/contributor/h0.git" else item for item in command]
                     if race and "push" in command:
-                        git("update-ref", "refs/heads/feature", ancestor)
+                        fork_git("update-ref", "refs/heads/feature", ancestor)
                     return actual_run(command, **kwargs)
                 with patch.object(adapter.subprocess, "run", invoke):
                     if race:
                         with self.assertRaises(subprocess.CalledProcessError):
                             adapter.refresh_branch(pr, merge, base, runtime)
-                        self.assertEqual(git("rev-parse", "refs/heads/feature"), ancestor)
+                        self.assertEqual(fork_git("rev-parse", "refs/heads/feature"), ancestor)
                     else:
                         result = adapter.refresh_branch(pr, merge, base, runtime)
-                        self.assertEqual(git("rev-parse", "refs/heads/feature"), result)
-                        self.assertEqual(git("show", "-s", "--format=%P", result), head + " " + base)
+                        self.assertEqual(fork_git("rev-parse", "refs/heads/feature"), result)
+                        self.assertEqual(fork_git("show", "-s", "--format=%P", result), head + " " + base)
+                        self.assertEqual(fork_git("cat-file", "-t", first_base), "commit")
 
     def test_ci_for_another_checkout_cannot_authorize_snapshot(self):
         with patch.object(review, "WAIT_FOR_CI", False):
