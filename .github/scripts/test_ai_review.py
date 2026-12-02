@@ -22,7 +22,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -47,10 +47,10 @@ class ReviewTests(unittest.TestCase):
                 tree = [{"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and ("/" + MERGE_SHA + "?") in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and ("/" + MERGE_SHA + "?") in path else "trusted-workflow"}]
                 present = not file_transition or (file_transition == "add") == ("/head?" in path)
                 if present:
-                    tree.append({"path": "test.h0", "mode": "120000" if symlink_transition and "/head?" in path else "100644", "type": "blob", "size": 5000 if large_symlink else 9, "sha": review.EMPTY_BLOB if file_transition and empty_content else "same-object"})
+                    tree.append({"path": "test.h0", "mode": "120000" if symlink_transition and "/head?" in path else "100644", "type": "blob", "size": 5000 if large_symlink else 10 if invalid_symlink else 9, "sha": review.EMPTY_BLOB if file_transition and empty_content else "same-object"})
                 return {"truncated": False, "tree": tree}
             if path.startswith("/git/blobs/"):
-                return {"sha": "same-object", "encoding": "base64", "content": "Li4vdGFyZ2V0"}
+                return {"sha": "same-object", "encoding": "base64", "content": "/y4uL3RhcmdldA==" if invalid_symlink else "Li4vdGFyZ2V0"}
             if "/check-runs?" in path:
                 native_reads += 1
                 extra = [{"name": name, "head_sha": "head", "app": {"id": 15368}, "check_suite": {"id": 901}, "conclusion": "failure"} for name in review.REQUIRED_CHECKS] if newer_native_failure else []
@@ -334,6 +334,12 @@ class ReviewTests(unittest.TestCase):
     def test_metadata_only_changes_include_immutable_full_content(self):
         self.execute(metadata_only=True, review_only=True)
         self.assertEqual(self.reviewed_files[0]["unchanged_content"], "../target")
+
+    def test_metadata_only_symlink_preserves_non_utf8_target_evidence(self):
+        self.execute(metadata_only=True, symlink_transition=True, invalid_symlink=True, review_only=True)
+        content = self.reviewed_files[0]["unchanged_content"]
+        self.assertEqual(content["base64"], "/y4uL3RhcmdldA==")
+        self.assertEqual(content, self.reviewed_files[0]["new_symlink_target"])
 
     def test_symlink_mode_change_exposes_immutable_target(self):
         self.execute(metadata_only=True, symlink_transition=True, review_only=True)

@@ -312,7 +312,8 @@ def main():
                 raw = base64.b64decode("".join(blob["content"].split()), validate=True)
                 if len(raw) != size:
                     raise ValueError("Incomplete metadata-only content")
-                file["unchanged_content"] = raw.decode("utf-8")
+                file["unchanged_content"] = (file["new_symlink_target"]
+                        if new.get("mode") == "120000" else raw.decode("utf-8"))
             file["patch"] = ""
     if any("patch" not in file for file in files):
         raise ValueError("Unreviewable binary or truncated change")
