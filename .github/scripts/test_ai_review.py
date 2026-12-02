@@ -110,22 +110,6 @@ class ReviewTests(unittest.TestCase):
             self.execute(patch_text="")
         self.assertEqual(self.writes, [])
 
-    def test_invalid_ai_json_cannot_approve(self):
-        with patch.object(review, "request",
-                          return_value={"content": [{"text": "[]"}]}), patch.dict(
-                              os.environ, REVIEW_MODEL="fixture", ANTHROPIC_API_KEY="fixture"):
-            with self.assertRaises(ValueError):
-                review.review_changes({"title": "test", "body": "", "head": {"sha": "head"}}, [])
-
-    def test_findings_override_ai_approval(self):
-        result = {"decision": "approve", "summary": "Bug found", "findings": ["Bounds bug"]}
-        with patch.object(review, "request", return_value={
-                "content": [{"text": __import__("json").dumps(result)}]}), patch.dict(
-                    os.environ, REVIEW_MODEL="fixture", ANTHROPIC_API_KEY="fixture"):
-            actual = review.review_changes(
-                {"title": "test", "body": "", "head": {"sha": "head"}}, [])
-            self.assertEqual(actual["decision"], "reject")
-
     def test_retry_reuses_trusted_review(self):
         self.execute(previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",

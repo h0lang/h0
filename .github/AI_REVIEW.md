@@ -16,6 +16,4 @@ The controller records approve or reject as a PR review comment. Rejections leav
 
 The local process must remain running on a connected computer. It can use the signed-in account's Codex quota and GitHub authority. Its logs and schema live under the runtime directory. It does not copy the ChatGPT credential to GitHub.
 
-For a cloud worker, add the Actions secrets `ANTHROPIC_API_KEY` and `H0_REVIEW_GITHUB_TOKEN` (repository contents write, pull requests write, Actions read and administration read), set `H0_REVIEW_MODEL` to an available Anthropic model and set `H0_REVIEW_BACKEND=anthropic`. The cloud workflow stays disabled until that backend is explicitly selected. Run one backend for each repository. The local backend has been exercised on a real documentation PR. Cloud inference still needs live verification.
-
 Run controller regressions with `python -B .github/scripts/test_ai_review.py`.
