@@ -6,11 +6,11 @@ linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/
 windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/h0-grep-windows-x64.exe", checksum = "sha256:c05887832c253090b6e653bb78420cd20acafdc4a13c4749694ac852f9b9ccaa", bin = "h0-grep.exe" }
 
 [tools."http:h0-jq"]
-version = "0.2.1"
+version = "0.2.2"
 
 [tools."http:h0-jq".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.1/h0-jq-linux-x64", checksum = "sha256:fc29db83c88386a20383935a13d5f1b04b14f86721f7076ee306ec21017fbb91", bin = "h0-jq" }
-windows-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.1/h0-jq-windows-x64.exe", checksum = "sha256:bc3a82a23dc969f466461dd9aa16ca9047be73e93703aa81b9157afa28584a83", bin = "h0-jq.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.2/h0-jq-linux-x64", checksum = "sha256:a14cca529d0cd82031208aa4fba8e1da4cab2711bf868439a49d6e22d9702e6b", bin = "h0-jq" }
+windows-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.2/h0-jq-windows-x64.exe", checksum = "sha256:07ccbf6081be2397740694577d4de70ee9ad6edf0bc802eda2f953a699cdabf7", bin = "h0-jq.exe" }
 
 [tools."http:h0-mcp"]
 version = "0.1.1"
