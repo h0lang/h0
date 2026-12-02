@@ -307,14 +307,14 @@ def main():
                     or protection.get("allow_force_pushes", {}).get("enabled")
                     or protection.get("allow_deletions", {}).get("enabled")):
                 raise RuntimeError("Strict trusted CI protection must be enforced for admins")
+            if ci_signature(matching_snapshot_runs(base_sha, merge_sha, force=True)) != ci_signature(matching):
+                return
             current = github(path)
             if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
                     or current["head"]["sha"] != sha
                     or current["base"]["ref"] != TARGET_BRANCH
                     or current["merge_commit_sha"] != merge_sha
                     or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha):
-                return
-            if ci_signature(matching_snapshot_runs(base_sha, merge_sha, force=True)) != ci_signature(matching):
                 return
             # Integrate the immutable, tested snapshot into the configured target.
             # Concurrent PR retargeting cannot redirect this write. A competing
