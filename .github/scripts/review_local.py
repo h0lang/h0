@@ -1,5 +1,6 @@
 """Run the PR controller using an existing local Codex login."""
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -31,9 +32,14 @@ def credential():
     return fields["password"]
 
 
+def matching_evidence(pr, evidence):
+    if evidence and (evidence.get("pr_number"), evidence.get("head_sha"), evidence.get("base_sha")) == (pr["number"], pr["head"]["sha"], pr["base"]["sha"]):
+        return evidence
+    return None
+
+
 def codex_review(pr, files, runtime, evidence=None):
-    if evidence and (evidence.get("pr_number"), evidence.get("head_sha"), evidence.get("base_sha")) != (pr["number"], pr["head"]["sha"], pr["base"]["sha"]):
-        evidence = None
+    evidence = matching_evidence(pr, evidence)
     identifier = str(pr["number"]) + "-" + pr["head"]["sha"][:12] + "-" + pr["base"]["sha"][:12]
     schema = runtime / "schema.json"
     schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
@@ -113,6 +119,8 @@ def main():
 
     controller.request = api
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
+    controller.review_context_id = lambda pr: hashlib.sha256(json.dumps(
+        matching_evidence(pr, evidence), sort_keys=True).encode()).hexdigest() if matching_evidence(pr, evidence) else "none"
     controller.review_changes = lambda pr, files: codex_review(pr, files, runtime, evidence)
     while True:
         try:

@@ -10,6 +10,10 @@ NUMBER = int(os.environ["PR_NUMBER"])
 TOKEN = os.environ["GITHUB_TOKEN"]
 REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "github-actions[bot]")
 
+
+def review_context_id(pr):
+    return "none"
+
 def request(url, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method=method, headers=headers or {
@@ -86,7 +90,8 @@ def main():
             raise ValueError("Incomplete patch for " + file["filename"])
     if len(json.dumps(files).encode()) > 150000:
         raise ValueError("Diff exceeds review budget")
-    marker = "<!-- h0-ai-review head=" + sha + " base=" + base_sha + " policy=3 -->"
+    marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
+              + " policy=4 context=" + review_context_id(pr) + " -->")
     previous = []
     for page in range(1, 32):
         batch = github(path + "/reviews?per_page=100&page=" + str(page))
@@ -119,9 +124,6 @@ def main():
         })
     if verdict == "reject":
         return
-    workflow = "/contents/.github/workflows/ci.yml?ref="
-    if github(workflow + base_sha)["sha"] != github(workflow + sha)["sha"]:
-        raise RuntimeError("Required CI definition changed and needs independent validation")
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         current = github(path)
@@ -152,6 +154,9 @@ def main():
                 commit = github("/git/commits/" + merge_sha)
                 if [parent["sha"] for parent in commit["parents"]] != [base_sha, sha]:
                     raise RuntimeError("CI merge revision has unexpected parents")
+                workflow = "/contents/.github/workflows/ci.yml?ref="
+                if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
+                    raise RuntimeError("Required CI definition changed and needs independent validation")
                 # Advance to the tested merge commit, preserving its exact tree.
                 # force=False atomically rejects a divergent target-branch advance.
                 github("/git/refs/heads/" + branch, "PATCH", {
