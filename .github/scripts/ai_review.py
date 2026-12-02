@@ -25,6 +25,7 @@ REQUIRED_CHECKS = {
     "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
 }
 EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+SNAPSHOT_VALIDATION_LOG = r"##[group]Run if ($env:H0_SNAPSHOT_SHA -cnotmatch '\A[0-9a-fA-F]{40}\z') {"
 
 
 def review_context_id(pr):
@@ -255,12 +256,16 @@ def native_checks_passed(sha):
 
 
 def checked_out_commit(log):
-    lines = log.split("\n")
-    start = next((i for i, line in enumerate(lines)
-                  if "##[group]Run actions/checkout@v4" in line), None)
-    if start is None:
+    lines = [line.removesuffix("\r") for line in log.split("\n")]
+    groups = [(i, line.partition(" ")[2]) for i, line in enumerate(lines)
+              if line.partition(" ")[2].startswith("##[group]Run ")]
+    # The pinned workflow runs trusted input validation, then checkout, before
+    # any contributor code. Never search later build output for that boundary.
+    if (len(groups) < 2 or groups[0][1] != SNAPSHOT_VALIDATION_LOG
+            or groups[1][1] != "##[group]Run actions/checkout@v4"):
         return None
-    end = next((i for i in range(start + 1, len(lines)) if "##[group]Run " in lines[i]), len(lines))
+    start = groups[1][0]
+    end = groups[2][0] if len(groups) > 2 else len(lines)
     lines = lines[start:end]
     for index, line in enumerate(lines[:-1]):
         if "[command]" in line and line.rstrip().endswith(" log -1 --format=%H"):

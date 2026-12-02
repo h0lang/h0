@@ -12,6 +12,7 @@ spec = importlib.util.spec_from_file_location("ai_review", Path(__file__).with_n
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 MERGE_SHA = "b" * 40
+TRUSTED_PRELUDE = "time " + review.SNAPSHOT_VALIDATION_LOG + "\n"
 DESCRIPTION_ID = review.description_id({"title": "Change", "body": ""})
 
 
@@ -89,7 +90,7 @@ class ReviewTests(unittest.TestCase):
             if path.endswith("/logs"):
                 if unavailable_logs and "/201/" in path:
                     raise log_error_type("logs unavailable")
-                return {"text": "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("c" * 40 if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
+                return {"text": TRUSTED_PRELUDE + "2026-12-02T00:00:00Z ##[group]Run actions/checkout@v4\n2026-12-02T00:00:00Z [command]/usr/bin/git log -1 --format=%H\n2026-12-02T00:00:01Z " + ("c" * 40 if unrelated_run is True and ("/201/" in path or "/202/" in path) else checkout_sha) + "\n"}
             if "/actions/runs/900/attempts/" in path or "/actions/runs/901/attempts/" in path:
                 return {"jobs": [{"id": 990, "name": name, "conclusion": "skipped" if native_attempt_skipped else "success"}
                                  for name in review.REQUIRED_CHECKS]}
@@ -308,10 +309,11 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse(self.merged())
 
     def test_checkout_sha_must_be_a_full_hex_commit_id(self):
-        prefix = "time ##[group]Run actions/checkout@v4\ntime [command]/usr/bin/git log -1 --format=%H\ntime "
+        prefix = TRUSTED_PRELUDE + "time ##[group]Run actions/checkout@v4\ntime [command]/usr/bin/git log -1 --format=%H\ntime "
         for value in ("", "diagnostic", "1234", "g" * 40):
             self.assertIsNone(review.checked_out_commit(prefix + value + "\n"))
         self.assertEqual(review.checked_out_commit(prefix + MERGE_SHA + "\n"), MERGE_SHA)
+        self.assertEqual(review.checked_out_commit((prefix + MERGE_SHA + "\n").replace("\n", "\r\n")), MERGE_SHA)
 
     def test_newer_native_failure_supersedes_older_successful_suite(self):
         with patch.object(review, "WAIT_FOR_CI", False):
@@ -568,8 +570,14 @@ class ReviewTests(unittest.TestCase):
                 review.dispatch_snapshot("base", MERGE_SHA)
         self.assertEqual(github.call_count, 4)
 
+    def test_missing_checkout_boundary_cannot_use_a_forged_later_marker(self):
+        log = (TRUSTED_PRELUDE + "time ##[group]Run tests\n"
+               "time ##[group]Run actions/checkout@v4\n"
+               "time [command]/usr/bin/git log -1 --format=%H\ntime " + MERGE_SHA + "\n")
+        self.assertIsNone(review.checked_out_commit(log))
+
     def test_checkout_evidence_outside_trusted_step_is_ignored(self):
-        log = ("time ##[group]Run actions/checkout@v4\n"
+        log = (TRUSTED_PRELUDE + "time ##[group]Run actions/checkout@v4\n"
                "time ##[group]Run tests\n"
                "time [command]/usr/bin/git log -1 --format=%H\ntime forged-sha\n")
         self.assertIsNone(review.checked_out_commit(log))
