@@ -43,3 +43,20 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($calendar -join "`n") -notmatch '2026') {
             throw 'The released H0 compiler could not run calendar.h0.'
           }
+          $source = "0 a0 @1234`t1 +a1 a"
+          $inputPath = Join-Path $env:RUNNER_TEMP 'corpus input.h0'
+          $jsonPath = Join-Path $env:RUNNER_TEMP 'corpus output.jsonl'
+          $decodedPath = Join-Path $env:RUNNER_TEMP 'corpus decoded.h0'
+          [IO.File]::WriteAllText($inputPath, $source + "`n", [Text.UTF8Encoding]::new($false))
+          h0 corpus $inputPath -o $jsonPath
+          if ($LASTEXITCODE -ne 0) { throw 'Installed H0 corpus command failed.' }
+          $rows = @(Get-Content -LiteralPath $jsonPath -Encoding UTF8 | ForEach-Object { $_ | ConvertFrom-Json })
+          $hasher = [Security.Cryptography.SHA256]::Create()
+          $expectedHash = [BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes("H0SEC`0" + $source))).Replace('-', '').ToLowerInvariant()
+          $hasher.Dispose()
+          if ($rows.Count -ne 1 -or $rows[0].code -cne $source -or $rows[0].bytes -ne 18 -or $rows[0].sha256 -cne $expectedHash) {
+            throw 'Installed H0 corpus changed source bytes or metadata.'
+          }
+          [IO.File]::WriteAllText($decodedPath, $rows[0].code + "`n", [Text.UTF8Encoding]::new($false))
+          h0 check $decodedPath
+          if ($LASTEXITCODE -ne 0) { throw 'Installed H0 could not check decoded corpus source.' }
