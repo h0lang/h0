@@ -28,11 +28,13 @@ Extract the archive and open a terminal in its `h0` directory.
 The calendar starts with `2026-01`. Download integrity hashes are published in [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
 
 
-H0 replaces human-oriented syntax boilerplate with positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`, 3 bytes / ~1 token per glyph) as a dense single-token instruction and macro encoding space. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
+H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`) as an instruction and macro encoding space. Each Hangul syllable occupies 3 UTF-8 bytes. Token counts depend on the tokenizer and surrounding text; a glyph is not guaranteed to be one token. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
 
-## Why Choose H0 Today? (Measured Proof)
+## Published benchmark examples
+
+The source-token comparison below covers the two displayed kernels. It does not measure a complete coding-agent session, including prompts, reasoning, tool calls and retries. Runtime and memory results describe the listed workloads and test environment. They do not establish general application performance, full API compatibility or improved accuracy for small on-device models.
 
 Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernels (6 warmups, 9 samples; `Clang 20.1.2 -O3 -march=native`, `rustc 1.100 -O3 -C target-cpu=native`, `Go 1.27`, `Java 21`, `Node.js 24`, `Python 3.10`):
 
@@ -42,7 +44,7 @@ Measured across 7 languages on the identical `sum` + `sad` byte-reduction kernel
 | **Steady-state `sum_4096` (4 KiB)** | **416 ns** | 15,395 ns *(37× slower)* | 574 ns | 944 ns | 578 ns |
 | **Steady-state `sad_1048576` (1 MiB)** | **34.2 µs** | 54,936 µs *(1,608×)* | 106.3 µs *(3.1×)* | 585.2 µs *(17.1×)* | 105.3 µs *(3.1×)* |
 | **Native MCP Server binary** *(4 tools, JSON-RPC 2.0)* | **45.7 KB static ELF** | ~50+ MB runtime | ~2–5 MB binary | ~6–12 MB binary | External compiler/libs |
-| **MCP cold-start + 9 requests** *(Linux `vfork` median)* | **0.51 ms · 564 KB RSS** | 90.61 ms *(178× · 10.7 MB)* | Fast | Fast | Fast |
+| **MCP cold-start + 9 requests** *(Linux `vfork` median)* | **0.51 ms, 564 KB RSS** | 90.61 ms *(178×, 10.7 MB)* | Fast | Fast | Fast |
 | **External toolchain dependencies** | **0** | Python + venv/pip | rustc + LLVM + linker | Go toolchain | clang/gcc + libc dev |
 
 <details>
@@ -143,18 +145,18 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
 
 ## H0-Native Architectures & Capabilities (100% Pure H0)
 
-- **Zero-Dependency Native MCP Server** ([std/mcp.h0](std/mcp.h0) · [examples/mcp-server.h0](examples/mcp-server.h0)): RFC-8259 JSON-RPC 2.0 over stdio (`initialize`, `ping`, `tools/list`, `tools/call`) compiling to a 45.7 KB Linux ELF / 47.0 KB Windows PE binary with 0.51 ms cold-start session latency and 564 KB peak RSS.
-- **Section-CAS / Merkle-Tape** ([std/merkle-tape.h0](std/merkle-tape.h0) · [examples/merkle-tape.h0](examples/merkle-tape.h0)): Content-addressed SHA-256 Merkle graph over every H0 section (`root` + per-section hash & byte span) with zero AST parser.
-- **Self-Carrying Executable Binaries** ([std/self-carrier.h0](std/self-carrier.h0) · [examples/self-carrier.h0](examples/self-carrier.h0)): Native 27 KB PE/ELF binaries embedding their own ~125-byte H0 source for live `--h0-hash` self-attestation and `--h0-source` recompilation.
-- **Proof-Carrying Atomic Section Patcher** ([std/proof-patch.h0](std/proof-patch.h0) · [examples/proof-patch.h0](examples/proof-patch.h0)): OCC patch engine verifying cryptographic pre-root + target section SHA-256 before splicing edits, rejecting stale conflicts atomically (`exit 3`).
-- **Cross-Platform Native C ABI FFI + Float64 + Callbacks** ([std/ffi-win.h0](std/ffi-win.h0) · [std/ffi-linux.h0](std/ffi-linux.h0) · [std/c-abi.h0](std/c-abi.h0) · [examples/ffi-cabi.h0](examples/ffi-cabi.h0) · [examples/ffi-linux.h0](examples/ffi-linux.h0)): Dynamic Windows DLL (`LoadLibraryA`) and Linux shared-object (`dlopen`/`dlsym` via 6-PHDR dynamic ELF64) calls with integer, pointer, and IEEE-754 `double` (`XMM0–XMM5`) arguments plus native H0 callbacks (`\@fn`).
-- **Pure-H0 Unit Testing & Auto-Bundled CLI** ([std/test.h0](std/test.h0) · [examples/test-suite.h0](examples/test-suite.h0)): Built-in assertion harness (`h0 test`) plus automatic `# Append` / `# Bundle` and `--with` resolution so multi-module systems (`lox.h0`, `sql-subset.h0`, `git-repository.h0`, `markdown.h0`) run in one command.
-- **Agent Protocol, Diagnostic Hints & Pure-H0 SFT Corpus** ([std/corpus-gen.h0](std/corpus-gen.h0) · [examples/corpus-gen.h0](examples/corpus-gen.h0)): Actionable `[hint: ...]` diagnostics (`E101..E136`), one-shot `h0 coach`, scoped `h0 guide`, call-graph queries, and `h0 corpus` generating 2,056+ verified SFT/LoRA JSONL pairs with zero Python.
+- **Zero-Dependency Native MCP Server** ([std/mcp.h0](std/mcp.h0), [examples/mcp-server.h0](examples/mcp-server.h0)): RFC-8259 JSON-RPC 2.0 over stdio (`initialize`, `ping`, `tools/list`, `tools/call`) compiling to a 45.7 KB Linux ELF / 47.0 KB Windows PE binary with 0.51 ms cold-start session latency and 564 KB peak RSS.
+- **Section-CAS / Merkle-Tape** ([std/merkle-tape.h0](std/merkle-tape.h0), [examples/merkle-tape.h0](examples/merkle-tape.h0)): Content-addressed SHA-256 Merkle graph over every H0 section (`root` + per-section hash & byte span) with zero AST parser.
+- **Self-Carrying Executable Binaries** ([std/self-carrier.h0](std/self-carrier.h0), [examples/self-carrier.h0](examples/self-carrier.h0)): Native 27 KB PE/ELF binaries embedding their own ~125-byte H0 source for live `--h0-hash` self-attestation and `--h0-source` recompilation.
+- **Proof-Carrying Atomic Section Patcher** ([std/proof-patch.h0](std/proof-patch.h0), [examples/proof-patch.h0](examples/proof-patch.h0)): OCC patch engine verifying cryptographic pre-root + target section SHA-256 before splicing edits, rejecting stale conflicts atomically (`exit 3`).
+- **Cross-Platform Native C ABI FFI + Float64 + Callbacks** ([std/ffi-win.h0](std/ffi-win.h0), [std/ffi-linux.h0](std/ffi-linux.h0), [std/c-abi.h0](std/c-abi.h0), [examples/ffi-cabi.h0](examples/ffi-cabi.h0), [examples/ffi-linux.h0](examples/ffi-linux.h0)): Dynamic Windows DLL (`LoadLibraryA`) and Linux shared-object (`dlopen`/`dlsym` via 6-PHDR dynamic ELF64) calls with integer, pointer, and IEEE-754 `double` (`XMM0–XMM5`) arguments plus native H0 callbacks (`\@fn`).
+- **Pure-H0 Unit Testing & Auto-Bundled CLI** ([std/test.h0](std/test.h0), [examples/test-suite.h0](examples/test-suite.h0)): Built-in assertion harness (`h0 test`) plus automatic `# Append` / `# Bundle` and `--with` resolution so multi-module systems (`lox.h0`, `sql-subset.h0`, `git-repository.h0`, `markdown.h0`) run in one command.
+- **Agent Protocol, Diagnostic Hints & Pure-H0 SFT Corpus** ([std/corpus-gen.h0](std/corpus-gen.h0), [examples/corpus-gen.h0](examples/corpus-gen.h0)): Actionable `[hint: ...]` diagnostics (`E101..E136`), one-shot `h0 coach`, scoped `h0 guide`, call-graph queries, and `h0 corpus` generating 2,056+ verified SFT/LoRA JSONL pairs with zero Python.
 - **Native x64 Backend Optimizations** ([examples/opt-bench.h0](examples/opt-bench.h0)): SSE2 vectorization, 1-cycle `LEA` strength reduction (`*3`/`*5`/`*9`), `xor eax, eax` zero-idioms, 3-byte `inc`/`dec rax`, and macro-fused `test rax, rax` — verified across 4-stage bit-for-bit fixed-point convergence.
 
 ## Toolchain and Documentation
 
-- **Benchmarked Standalone Ecosystem Repositories (Pure H0 · Prebuilt `v0.1.0` Releases)**:
+- **Benchmarked Standalone Ecosystem Repositories (Pure H0, prebuilt releases)**:
   | Repository | Binary (Linux ELF) | Verified Benchmark & True `vfork` RSS (Debian Linux x86-64) |
   | --- | ---: | --- |
   | [h0lang/h0-jq](https://github.com/h0lang/h0-jq) | **43.8 KB** | Zero-DOM 64-bit SWAR JSON engine — **up to 6.0× faster than `jq 1.7.1`** (`78.7 ms` validate, `0.23 ms` cold start, `6.89 MB` peak RSS on 6.81 MiB JSON vs `42.4 MB` in `jq`) |
@@ -162,9 +164,9 @@ Clone the repository and run immediately — the bundled seed compilers are bit-
   | [h0lang/h0-mcp](https://github.com/h0lang/h0-mcp) | **45.7 KB** | Native JSON-RPC 2.0 MCP server — **`0.51 ms`** cold-start session (**443× faster than Node.js**), **`564 KB`** peak RSS (**82.9× less RAM than Node.js**) |
   | [h0lang/h0-grep](https://github.com/h0lang/h0-grep) | **18.8 KB** | 12-line literal fixed-string CLI (`-Fn`) — **`0.30 ms`** cold start (**3.8× faster than GNU `grep`**), **`564 KB`** peak RSS (`10.5×` smaller than GNU `grep`, `270×` less RAM than Node.js) |
   | [h0lang/h0-md](https://github.com/h0lang/h0-md) | **141.2 KB** | CommonMark → HTML (`[FILE]`/stdin) — **609/652 (93.4%)** official CommonMark 0.31.2 spec, **`0.32 ms`** start (**2× faster than C `cmark`**), **`2.48 MB`** RSS on 2.2 MiB (**14× less RAM than `cmark`**) |
-- **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt) · [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1) · [bootstrap/rebuild.sh](bootstrap/rebuild.sh) · [.github/workflows/ci.yml](.github/workflows/ci.yml)
-- **Agent References**: [EDIT.md](EDIT.md) · [CORE.md](CORE.md) · [AGENTS.md](AGENTS.md) · [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
-- **Libraries & Examples**: [Standard library](std/) (131 modules) · [Examples](examples/) (106 programs)
+- **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt), [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1), [bootstrap/rebuild.sh](bootstrap/rebuild.sh), [.github/workflows/ci.yml](.github/workflows/ci.yml)
+- **Agent References**: [EDIT.md](EDIT.md), [CORE.md](CORE.md), [AGENTS.md](AGENTS.md), [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
+- **Libraries & Examples**: [Standard library](std/) (131 modules), [Examples](examples/) (106 programs)
 
 ## Developer and License
 
