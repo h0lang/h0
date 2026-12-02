@@ -27,7 +27,7 @@ license_path = source / "LICENSE"
 if not license_path.is_file():
     license_path = source.parents[1] / "LICENSE"
 with ZipFile(output / "source.zip", "w", compression=ZIP_DEFLATED) as archive:
-    for folder, names in ((source, sources), (output, ("index.html", "kernels.wasm"))):
-        for name in names:
-            archive.write(folder / name, f"h0-byte-lab/{name}")
+    for name in sources:
+        archive.write(source / name, f"h0-byte-lab/{name}")
+    archive.write(output / "kernels.wasm", "h0-byte-lab/kernels.wasm")
     archive.write(license_path, "h0-byte-lab/LICENSE")
