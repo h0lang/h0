@@ -15,7 +15,7 @@ spec.loader.exec_module(review)
 
 class ReviewTests(unittest.TestCase):
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha="merge", behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False):
         self.writes = []
         reads = 0
         pr = {
@@ -33,7 +33,7 @@ class ReviewTests(unittest.TestCase):
                 return {"merge_base_commit": {"sha": "ancestor"}, "files": [{"filename": "test.h0", **({} if metadata_only else {"patch": patch_text}),
                          "additions": 0 if metadata_only else 1, "deletions": 0}]}
             if path.startswith("/git/trees/"):
-                return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}]}
+                return {"truncated": False, "tree": [{"path": "test.h0", "mode": "120000" if "/head?" in path else "100644", "type": "blob", "sha": "same-object"}, {"path": ".github/workflows/ai-snapshot-ci.yml", "mode": "120000" if workflow_symlink and "/merge?" in path else "100644", "type": "blob", "sha": "changed" if changed_workflow and "/merge?" in path else "trusted-workflow"}]}
             if path.startswith("/git/ref/heads/"):
                 return {"object": {"sha": "base" if reads <= 1 else base}}
             if path.endswith("/protection"):
@@ -75,7 +75,7 @@ class ReviewTests(unittest.TestCase):
                 result["state"] = "open" if final_open else "closed"
             return result
 
-        with patch.object(review, "github", github), patch.object(
+        with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(review, "github", github), patch.object(
                 review, "review_changes",
                 return_value={"decision": decision, "summary": "Review", "findings": []}) as model, patch.object(
                     review, "review_context_id", return_value=context), patch.object(
@@ -269,6 +269,25 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.writes[-1], (
             "/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST",
             {"ref": "main", "inputs": {"merge_sha": "merge"}}))
+
+    def test_symlink_workflow_cannot_pass_integrity_guard(self):
+        with self.assertRaises(RuntimeError):
+            self.execute(workflow_symlink=True)
+        self.assertFalse(self.merged())
+
+    def test_unverifiable_completed_runs_request_fresh_evidence(self):
+        with patch.object(review, "WAIT_FOR_CI", False):
+            self.execute(checkout_sha="unverified")
+        self.assertFalse(self.merged())
+        self.assertEqual(self.writes[-1][0], "/actions/workflows/ai-snapshot-ci.yml/dispatches")
+
+    def test_snapshot_dispatch_retries_are_bounded_and_recover_after_cooldown(self):
+        with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(
+                review, "github") as github, patch.object(review.time, "monotonic",
+                side_effect=[0, 1, 61, 122, 183, 1900]):
+            for _ in range(6):
+                review.dispatch_snapshot("base", "merge")
+        self.assertEqual(github.call_count, 4)
 
     def test_checkout_evidence_outside_trusted_step_is_ignored(self):
         log = ("time ##[group]Run actions/checkout@v4\n"

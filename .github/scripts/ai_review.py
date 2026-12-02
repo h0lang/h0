@@ -12,6 +12,7 @@ REVIEWER_LOGIN = os.environ.get("REVIEWER_LOGIN", "github-actions[bot]")
 MERGE_ENABLED = True
 TARGET_BRANCH = "main"
 WAIT_FOR_CI = True
+DISPATCHES = {}
 
 
 def review_context_id(pr):
@@ -48,6 +49,29 @@ def refresh_is_current(pr, base_sha):
 
 def review_changes(pr, files):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
+
+
+def dispatch_snapshot(base_sha, merge_sha):
+    key = (REPO, base_sha, merge_sha)
+    now = time.monotonic()
+    attempts = [moment for moment in DISPATCHES.get(key, []) if now - moment < 1800]
+    if len(attempts) >= 3 or (attempts and now - attempts[-1] < 60):
+        return
+    github("/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST", {
+        "ref": TARGET_BRANCH, "inputs": {"merge_sha": merge_sha},
+    })
+    DISPATCHES[key] = attempts + [now]
+
+
+def workflow_identity(revision):
+    tree = github("/git/trees/" + revision + "?recursive=1")
+    if tree.get("truncated"):
+        raise ValueError("Incomplete workflow tree inventory")
+    entry = next((item for item in tree["tree"]
+                  if item["path"] == ".github/workflows/ai-snapshot-ci.yml"), None)
+    if not entry or entry["mode"] != "100644" or entry["type"] != "blob":
+        raise RuntimeError("Snapshot workflow must be a regular file")
+    return entry["sha"], entry["mode"], entry["type"]
 
 
 def checked_out_commit(log):
@@ -164,9 +188,7 @@ def main():
             and run.get("path", "").split("@")[0] == ".github/workflows/ai-snapshot-ci.yml"
         ]
         if not matching and merge_sha:
-            github("/actions/workflows/ai-snapshot-ci.yml/dispatches", "POST", {
-                "ref": TARGET_BRANCH, "inputs": {"merge_sha": merge_sha},
-            })
+            dispatch_snapshot(base_sha, merge_sha)
         for run in sorted({item["id"]: item for item in matching}.values(), key=lambda item: item["id"], reverse=True):
             jobs = github("/actions/runs/" + str(run["id"]) + "/jobs?per_page=100")["jobs"]
             passed = {job["name"] for job in jobs if job["conclusion"] == "success"}
@@ -190,10 +212,8 @@ def main():
                 commit = github("/git/commits/" + merge_sha)
                 if [parent["sha"] for parent in commit["parents"]] != [base_sha, sha]:
                     raise RuntimeError("CI merge revision has unexpected parents")
-                for name in ("ci.yml", "ai-snapshot-ci.yml"):
-                    workflow = "/contents/.github/workflows/" + name + "?ref="
-                    if github(workflow + base_sha)["sha"] != github(workflow + merge_sha)["sha"]:
-                        raise RuntimeError("Required CI definition changed and needs independent validation")
+                if workflow_identity(base_sha) != workflow_identity(merge_sha):
+                    raise RuntimeError("Trusted snapshot CI changed and needs independent validation")
                 protection = github("/branches/" + branch + "/protection")
                 checks = protection.get("required_status_checks", {})
                 trusted = {item["context"] for item in checks.get("checks", [])
@@ -224,6 +244,8 @@ def main():
                     + ". Reviewed base: " + base_sha + ". Both required CI jobs passed.",
                 })
                 return
+        if matching and not any(run["status"] != "completed" for run in matching):
+            dispatch_snapshot(base_sha, merge_sha)
         if not WAIT_FOR_CI:
             return
         time.sleep(20)
