@@ -12,4 +12,4 @@ clang --target=wasm32-unknown-unknown -O2 -ffreestanding -nostdlib \
   -Wl,--export=demo_sum -Wl,--export=demo_sad \
   generated-kernels.c browser-abi.c -o "$output/kernels.wasm"
 python3 render.py "$output"
-sha256sum "$output/kernels.wasm" "$output/index.html"
+sha256sum "$output/kernels.wasm" "$output/index.html" "$output/source.zip"
