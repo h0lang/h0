@@ -213,6 +213,8 @@ For local MCP tools, the standalone [h0-mcp release](https://github.com/h0lang/h
 
 Five standalone tools written in H0 ship prebuilt executables. The table shows exact download sizes for the linked releases. Each repository documents its own benchmark workloads and results.
 
+[Try the tool bundle](TOOLS-QUICKSTART.md) on Linux or Windows. The example takes a CI job summary and a log, then generates an HTML report using h0-jq, h0-grep, and h0-md.
+
 | Project | Release | Linux x64 bytes | Windows x64 bytes | What it does |
 | --- | --- | ---: | ---: | --- |
 | [h0-jq](https://github.com/h0lang/h0-jq) | [v0.2.0](https://github.com/h0lang/h0-jq/releases/tag/v0.2.0) | 348,122 | 345,088 | JSON filters, recursive functions and regular expressions |
