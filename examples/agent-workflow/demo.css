@@ -24,8 +24,8 @@ nav, footer { min-height: 69px; display: flex; align-items: center; justify-cont
 .hero { padding: 64px 0 55px; max-width: 850px; }
 .project { display: flex; gap: 10px; color: var(--muted); margin: 0 0 12px; font-weight: 650; font-size: 14px; }
 h1, h2, h3 { margin: 0; line-height: 1.17; }
-h1 { font-family: Georgia, "Noto Serif KR", serif; font-size: clamp(2.5rem, 6.25vw, 5.35rem); font-weight: 700; letter-spacing: -.063em; }
-:lang(ko) h1 { font-family: inherit; font-size: clamp(2.4rem, 5.65vw, 4.7rem); letter-spacing: -.064em; }
+h1 { font-family: Georgia, "Noto Serif KR", serif; font-size: clamp(2.5rem, 6.25vw, 5.35rem); font-weight: 700; letter-spacing: -.063em; text-wrap: balance; }
+:lang(ko) h1 { font-family: inherit; font-size: clamp(2.4rem, 5.65vw, 4.7rem); letter-spacing: -.064em; word-break: keep-all; }
 .lede { max-width: 710px; font-size: clamp(1rem, 1.9vw, 1.25rem); color: var(--muted); margin: 17px 0 22px; }
 .primary { text-decoration: none; background: var(--accent); color: white; min-height: 45px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--accent); border-radius: 7px; padding: 9px 14px; font-weight: 700; }
 .primary:hover { background: #532291; }
