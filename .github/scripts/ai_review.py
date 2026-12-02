@@ -24,6 +24,12 @@ REQUIRED_CHECKS = {
     "Linux x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
     "Windows x64 (Fixed-Point Self-Host + Examples + Native Protocols)",
 }
+# GitHub does not evaluate workflow_dispatch job checks as PR required checks.
+# Keep this distinct from the independently verified manual snapshot workflow.
+REQUIRED_CHECK_EVENTS = frozenset({
+    "push", "pull_request", "pull_request_review", "pull_request_target",
+    "deployment", "deployment_status",
+})
 EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 SNAPSHOT_VALIDATION_LOG = r"##[group]Run if ($env:H0_SNAPSHOT_SHA -cnotmatch '\A[0-9a-fA-F]{40}\z') {"
 
@@ -210,6 +216,7 @@ def native_checks_passed(sha):
                             + str(page))["workflow_runs"]
         for run in candidates:
             if (run["head_sha"] == sha
+                    and run.get("event") in REQUIRED_CHECK_EVENTS
                     and run.get("path", "").split("@")[0] == ".github/workflows/ci.yml"):
                 runs[run["id"]] = run
         if len(candidates) < 100:

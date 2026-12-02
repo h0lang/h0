@@ -180,7 +180,7 @@ class ProfileTests(unittest.TestCase):
                 selected = sorted(checks - ({third} if missing else set()))
                 jobs = [{"id": index, "name": name, "conclusion": "success"}
                         for index, name in enumerate(selected, 1)]
-                run = {"id": 1, "head_sha": "head", "check_suite_id": 1,
+                run = {"id": 1, "head_sha": "head", "event": "pull_request", "check_suite_id": 1,
                        "created_at": "2026-12-02T00:00:00Z", "updated_at": "2026-12-02T00:00:00Z",
                        "path": ".github/workflows/ci.yml", "status": "completed", "conclusion": "success"}
                 def github(path):
@@ -261,7 +261,7 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 return previous or []
             if "/actions/workflows/ci.yml/runs?" in path:
-                return {"workflow_runs": [{"id": suite, "head_sha": "head", "check_suite_id": suite,
+                return {"workflow_runs": [{"id": suite, "head_sha": "head", "event": "pull_request", "check_suite_id": suite,
                     "created_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
                     "updated_at": "2026-12-02T00:00:03Z" if suite == 900 else "2026-12-02T00:00:02Z",
                     "path": ".github/workflows/other.yml" if wrong_native_workflow else ".github/workflows/ci.yml",
@@ -547,11 +547,45 @@ class ReviewTests(unittest.TestCase):
             self.execute(newer_native_failure=True)
         self.assertFalse(self.merged())
 
+    def test_native_gate_requires_a_pr_eligible_workflow_event(self):
+        # These suites all pass the same required jobs on the same SHA. Event
+        # eligibility must still distinguish diagnostic runs from merge checks.
+        eligible = {"push", "pull_request", "pull_request_review", "pull_request_target",
+                    "deployment", "deployment_status"}
+        for event in sorted(eligible) + ["workflow_dispatch", "repository_dispatch", "schedule", None]:
+            with self.subTest(event=event):
+                checks = [{"name": name, "head_sha": "head", "app": {"id": 15368},
+                           "check_suite": {"id": 900}, "conclusion": "success"}
+                          for name in review.REQUIRED_CHECKS]
+                run = {"id": 900, "head_sha": "head", "event": event,
+                       "check_suite_id": 900, "path": ".github/workflows/ci.yml",
+                       "created_at": "2026-12-03T00:00:00Z", "status": "completed",
+                       "conclusion": "success"}
+                jobs = [{"name": name, "conclusion": "success"} for name in review.REQUIRED_CHECKS]
+                with patch.object(review, "github", side_effect=[
+                        {"check_runs": checks}, {"workflow_runs": [run]}, {"jobs": jobs}]):
+                    self.assertEqual(review.native_checks_passed("head"), event in eligible)
+
+    def test_manual_success_cannot_replace_a_failed_eligible_run(self):
+        checks = [{"name": name, "head_sha": "head", "app": {"id": 15368},
+                   "check_suite": {"id": suite}, "conclusion": conclusion}
+                  for suite, conclusion in [(900, "failure"), (901, "success")]
+                  for name in review.REQUIRED_CHECKS]
+        runs = [{"id": suite, "head_sha": "head", "event": event,
+                 "check_suite_id": suite, "path": ".github/workflows/ci.yml",
+                 "created_at": f"2026-12-03T00:00:0{index}Z", "status": "completed",
+                 "conclusion": conclusion}
+                for index, (suite, event, conclusion) in enumerate([
+                    (900, "pull_request", "failure"), (901, "workflow_dispatch", "success")])]
+        with patch.object(review, "github", side_effect=[
+                {"check_runs": checks}, {"workflow_runs": runs}]):
+            self.assertFalse(review.native_checks_passed("head"))
+
     def test_older_native_run_rerun_supersedes_a_newer_original_run(self):
         checks = [{"name": name, "head_sha": "head", "app": {"id": 15368},
                    "check_suite": {"id": suite}, "conclusion": "success"}
                   for suite in (900, 901) for name in review.REQUIRED_CHECKS]
-        runs = [{"id": suite, "head_sha": "head", "check_suite_id": suite,
+        runs = [{"id": suite, "head_sha": "head", "event": "pull_request", "check_suite_id": suite,
                  "created_at": "2026-12-02T00:00:01Z" if suite == 900 else "2026-12-02T00:00:02Z",
                  "run_started_at": "2026-12-02T00:00:03Z" if suite == 900 else "2026-12-02T00:00:02Z",
                  "run_attempt": 2 if suite == 900 else 1,
