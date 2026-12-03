@@ -21,6 +21,12 @@ try {
 foreach ($name in @('jq', 'grep', 'md', 'jsonPath', 'logPath', 'htmlPath')) {
     Set-Variable -Name $name -Value ($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Get-Variable -Name $name -ValueOnly)))
 }
+foreach ($inputPath in @($jsonPath, $logPath)) {
+    $inputItem = Get-Item -LiteralPath $inputPath -Force -ErrorAction Stop
+    if ($inputItem.PSIsContainer -or ($inputItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+        throw 'Windows inputs must be ordinary files, not directories or file links'
+    }
+}
 $jsonHandle = [System.IO.File]::Open($jsonPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
 $logHandle = [System.IO.File]::Open($logPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
 $ciJson = Get-Content -LiteralPath $jsonPath -Raw -ErrorAction Stop
@@ -92,7 +98,7 @@ The report uses indented code blocks so input backticks, Markdown markers and HT
 
 Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave temporary files for inspection.
 
-The shell rejects HTML destinations that identify either input, including existing hard links and symlinks. It uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 on Windows x64, resolves paths against the PowerShell provider location and uses literal file paths, including names containing brackets. It holds read handles on both inputs without delete sharing until processing finishes, so final replacement cannot replace either open input. These recipes assume trusted local tools and no hostile concurrent input or temporary-file mutation; they do not provide execution isolation or a consistent snapshot against concurrent writers.
+The shell rejects HTML destinations that identify either input, including existing hard links and symlinks. It uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 on Windows x64 and ordinary input files; it rejects directory or file-link inputs before processing. It resolves paths against the PowerShell provider location and uses literal file paths, including names containing brackets. It holds read handles on both inputs without delete sharing until processing finishes, so final replacement cannot replace either open input. These recipes assume trusted local tools and no hostile concurrent input or temporary-file mutation; they do not provide execution isolation or a consistent snapshot against concurrent writers.
 
 Check the generated HTML for a CI report heading, the actual nonzero-exit job names and every matching ERROR line with its line number. Inspect the saved file rather than assuming successful tool exit proves the report is correct. Return the requested output path and disclose any unresolved mismatch.
 
