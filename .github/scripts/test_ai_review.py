@@ -1547,6 +1547,19 @@ class RejectionContextTests(unittest.TestCase):
                 self.assertEqual(retain.call_args.args[0], initial)
                 self.assertEqual(claim.call_count, 0)
 
+    def test_overlimit_history_blocks_pending_recovery_before_delivery(self):
+        large = self.record(review_id=1)
+        large['body'] = large['body'].rsplit('Decision: ', 1)[0] + 'X' * 150001 + '\nDecision: reject'
+        pending = self.pending_record()
+        scenario = ReviewTests()
+        with patch.object(review, 'pending_rejections', return_value=[pending]) as load, \
+                patch.object(review, 'claim_rejection_delivery', return_value=True) as claim:
+            with self.assertRaisesRegex(ValueError, 'review limit'):
+                scenario.execute(previous=[large])
+        self.assertEqual(load.call_count, 0)
+        self.assertEqual(claim.call_count, 0)
+        self.assertEqual(scenario.writes, [])
+
     def test_pending_recovery_precedes_model_and_holds_unknown_delivery(self):
         record = self.pending_record()
         current = {**self.pr, 'state': 'open', 'draft': False, 'body': 'Updated description',

@@ -577,9 +577,9 @@ def main():
     base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
     pr["base"]["sha"] = base_sha
     history = review_history(path)
+    manifest = rejection_manifest(pr, history)
     if not recover_pending_rejections(pr, history):
         return
-    manifest = rejection_manifest(pr, history)
     marker = review_marker(pr, manifest, [])
     verdict = cached_verdict(pr, history, manifest)
     if verdict in ("coverage-blocked", "rejection-context-changed"):
