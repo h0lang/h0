@@ -18,6 +18,10 @@ If the project has no compiler, use the [native release quickstart](https://gith
 3. Preserve UTF-8, significant tabs, and the order of Tape sections. Numeric calls resolve by section order, so moving a function can change unrelated calls. Check standard-library imports before adding a library operation. Use native examples for features that must compile with the released seed compiler.
 4. Re-run the source check, build with `h0 build path/to/program.h0 -o path/to/output`, and verify the executable on its target platform. Use an `.exe` suffix on Windows. Run the project's focused tests when they exist. For [the CLI starter](https://github.com/h0lang/h0-cli-starter), pass the resulting binary to `tests/check_hash.py` using Python 3.
 
+## Adapt a byte-view pattern
+
+When implementing a loop over a shared byte view, start with the [checked byte-counter pattern](references/byte-counters.md). Match the view/scalar roles and the loop index lifetime before adapting the expression. Then check and test the resulting function on its target.
+
 ## Preserve source separators
 
 `<TAB>` in the editing guide denotes a literal U+0009 TAB separator. Write the actual separator into `.h0` source. Before checking generated source, read the saved file and verify its significant separators; the TAB byte is `0x09`.
