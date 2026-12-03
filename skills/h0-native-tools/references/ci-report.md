@@ -64,7 +64,7 @@ indent_lines() {
 ) > "$markdown" || exit 1
 pending_html=$(mktemp "${html}.tmp.XXXXXX") || exit 1
 "$md" "$markdown" > "$pending_html" || exit 1
-mv -f -- "$pending_html" "$html" || exit 1
+mv -fT -- "$pending_html" "$html" || exit 1
 cat "$html"
 ```
 
@@ -74,7 +74,7 @@ These recipes expect a JSON object with a jobs array containing name and numeric
 
 The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job and numbered log match occupies its own source line; multiple matches retain their line breaks in the rendered code block.
 
-Both recipes render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave its temporary file for inspection. The shell recipe uses the standard Linux mktemp, mv and cat utilities. The Windows recipe requires PowerShell 7 and uses literal file paths, including names containing brackets.
+Both recipes render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave its temporary file for inspection. The shell recipe uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 and uses literal file paths, including names containing brackets.
 
 Check the generated HTML for a CI report heading, the actual nonzero-exit job names and every matching ERROR line with its line number. Inspect the saved file rather than assuming successful tool exit proves the report is correct. Return the requested output path and disclose any unresolved mismatch.
 
