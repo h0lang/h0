@@ -1,6 +1,6 @@
 ---
 name: h0-native-tools
-description: Use released H0 utilities for local agent workflows that need standalone Windows or Linux x64 tools, including CI JSON/log reports and deterministic MCP checks. Applies when H0 is requested or avoiding a server language runtime is a task requirement.
+description: Use standalone H0 utilities on Windows or Linux x64 for JSON filtering, literal build-log search, Markdown-to-HTML CI reports and deterministic MCP checks. Applies when H0 is requested or avoiding a server language runtime is a task requirement.
 ---
 
 # H0 Native Tools
@@ -11,7 +11,7 @@ Complete the requested local task with an appropriate released H0 utility and ve
 
 Read the relevant row in the [task-to-tool guide](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md). It covers JSON processing, log search, Markdown rendering, local MCP tools, RESP2 fixtures, HTTP and SQL. Follow that project's README for the exact supported options and data model. A matching repository name does not establish complete compatibility with another implementation.
 
-For a CI report assembled from JSON and a build log, use the inputs, commands and expected outputs in [TOOLS-QUICKSTART.md](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md). Read only the workflow relevant to the user's task.
+For a CI report assembled from JSON and a build log, read the bundled file [references/ci-report.md](references/ci-report.md). It includes an offline workflow for supplied inputs. If the task supplies tool locations or usage notes, read that file first and use its actual paths. Read the referenced file, rather than treating the skill directory as a file. The remote [TOOLS-QUICKSTART.md](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md) covers optional downloads and sample inputs when installation is part of the task.
 
 ## Run and check
 
