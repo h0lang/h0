@@ -66,13 +66,21 @@ md=./h0-tools/bin/h0-md
 json=./ci.json
 log=./ci.log
 html=./ci-report.html
+case "$jq" in /*) ;; *) jq="./$jq" ;; esac
+case "$grep" in /*) ;; *) grep="./$grep" ;; esac
+case "$md" in /*) ;; *) md="./$md" ;; esac
+case "$json" in /*) ;; *) json="./$json" ;; esac
+case "$log" in /*) ;; *) log="./$log" ;; esac
+case "$html" in /*) ;; *) html="./$html" ;; esac
+html_dir=${html%/*}
+[ -n "$html_dir" ] || html_dir=/
 if [ "$html" -ef "$json" ] || [ "$html" -ef "$log" ]; then
     printf '%s\n' 'HTML output aliases an input' >&2
     exit 1
 fi
 failed_job=$("$jq" -r '.jobs[] | select(.exit_code != 0) | .name' < "$json") || exit 1
 error_line=$("$grep" -Fn ERROR "$log") || exit 1
-markdown_dir=$(mktemp -d "${html}.markdown.XXXXXX") || exit 1
+markdown_dir=$(mktemp -d "$html_dir/.ci-report-md.XXXXXX") || exit 1
 markdown="$markdown_dir/ci-report.md"
 indent_lines() {
     while IFS= read -r line || [ -n "$line" ]; do
@@ -86,7 +94,7 @@ indent_lines() {
     printf '%s\n' "$error_line" | indent_lines || exit 1
 ) > "$markdown" || exit 1
 printf 'Markdown: %s\n' "$markdown" || exit 1
-pending_html=$(mktemp "${html}.tmp.XXXXXX") || exit 1
+pending_html=$(mktemp "$html_dir/.ci-report-html.XXXXXX") || exit 1
 "$md" "$markdown" > "$pending_html" || exit 1
 mv -fT -- "$pending_html" "$html" || exit 1
 cat "$html"
@@ -98,7 +106,7 @@ These recipes expect a JSON object with a jobs array containing name and numeric
 
 The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job and numbered log match occupies its own source line; multiple matches retain their line breaks in the rendered code block.
 
-Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave temporary files for inspection.
+Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. The shell derives short temporary names from the parent directory, preserving the filesystem's filename-length allowance for the requested HTML. It prefixes relative tool, input and output paths with ./ so leading dashes remain filenames. A failed run can leave temporary files for inspection.
 
 The shell rejects HTML destinations that identify either input, including existing hard links and symlinks. It uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 on Windows x64 and ordinary input files; it rejects directory or file-link inputs before processing. It resolves paths against the PowerShell provider location and uses literal file paths, including names containing brackets. It holds read handles on both inputs without delete sharing until processing finishes, so final replacement cannot replace either open input. These recipes assume trusted local tools and no hostile concurrent input or temporary-file mutation; they do not provide execution isolation or a consistent snapshot against concurrent writers.
 
