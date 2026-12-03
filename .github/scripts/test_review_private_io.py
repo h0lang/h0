@@ -96,6 +96,13 @@ class PrivateIOTests(unittest.TestCase):
         with patch.object(private_io, 'sync_directory', side_effect=sync):
             private_io.ensure_private_directory(self.runtime, self.directory)
         self.assertEqual(events, [self.directory, self.directory.parent, self.runtime])
+        if os.name != 'nt':
+            self.directory.chmod(0o500)
+            try:
+                private_io.ensure_private_directory(self.runtime, self.directory)
+                self.assertEqual(self.directory.stat().st_mode & 0o777, 0o500)
+            finally:
+                self.directory.chmod(0o700)
         outside = self.runtime.parent / 'outside-private-io-test'
         with self.assertRaises(ValueError):
             private_io.ensure_private_directory(self.runtime, outside)
@@ -154,19 +161,26 @@ class PrivateIOTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == 'nt', 'POSIX restrictive umask and owner permissions')
     def test_restrictive_umask_still_allows_written_record_read_and_reuse(self):
-        private_io.ensure_private_directory(self.runtime, self.directory)
-        previous = os.umask(0o200)
-        try:
-            control = self.directory / 'masked-mode-control'
-            fd = os.open(control, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            os.close(fd)
-            self.assertEqual(control.stat().st_mode & 0o777, 0o400)
-            path = self.write()
-            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
-            self.assertEqual(private_io.read_synced_record(path, 1024), self.raw)
-            self.assertEqual(self.write(), path)
-        finally:
-            os.umask(previous)
+        for mask in (0o200, 0o777):
+            for preexisting in (False, True):
+                with self.subTest(mask=mask, preexisting=preexisting):
+                    self.directory = self.runtime / str(mask) / str(preexisting)
+                    if preexisting:
+                        private_io.ensure_private_directory(self.runtime, self.directory)
+                    previous = os.umask(mask)
+                    try:
+                        control = self.runtime / ('masked-mode-control-' + str(mask) + str(preexisting))
+                        fd = os.open(control, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                        os.close(fd)
+                        self.assertEqual(control.stat().st_mode & 0o777, 0o600 & ~mask)
+                        path = self.write()
+                        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                        self.assertEqual(self.directory.stat().st_mode & 0o777, 0o700)
+                        self.assertEqual(self.directory.parent.stat().st_mode & 0o777, 0o700)
+                        self.assertEqual(private_io.read_synced_record(path, 1024), self.raw)
+                        self.assertEqual(self.write(), path)
+                    finally:
+                        os.umask(previous)
 
     @unittest.skipIf(os.name == 'nt', 'POSIX owner mode and directory fsync contract')
     def test_owner_private_modes_and_directory_descriptor_validation(self):

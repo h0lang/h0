@@ -24,13 +24,21 @@ def sync_directory(directory):
 
 
 def ensure_private_directory(runtime, directory):
+    """Sync contained directories; restore owner access only on new POSIX ones."""
     current = runtime
     chain = [runtime]
     for component in directory.relative_to(runtime).parts:
         current = current / component
-        current.mkdir(mode=0o700, exist_ok=True)
+        created = False
+        try:
+            current.mkdir(mode=0o700)
+            created = True
+        except FileExistsError:
+            pass
         if current.is_symlink() or not current.is_dir() or not current.resolve().is_relative_to(runtime.resolve()):
             raise ValueError('Private state directory escaped its runtime')
+        if created and os.name != 'nt':
+            os.chmod(current, 0o700, follow_symlinks=False)
         chain.append(current)
     for current in reversed(chain):
         sync_directory(current)
