@@ -579,14 +579,14 @@ def main():
                 return
             if not native_checks_passed(sha):
                 return
+            if not rejections_unchanged(pr, manifest):
+                return
             current = github(path)
             if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
                     or current["head"]["sha"] != sha
                     or current["base"]["ref"] != TARGET_BRANCH
                     or current["merge_commit_sha"] != merge_sha
                     or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha):
-                return
-            if not rejections_unchanged(pr, manifest):
                 return
             # Integrate the immutable, tested snapshot into the configured target.
             # Concurrent PR retargeting cannot redirect this write. A competing

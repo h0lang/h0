@@ -212,7 +212,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -305,6 +305,13 @@ class ReviewTests(unittest.TestCase):
             if reads >= 4:
                 result["base"] = {"sha": base, "ref": final_target}
                 result["state"] = "open" if final_open else "closed"
+            if review_reads >= 3:
+                if edited_during_review_refresh:
+                    result["body"] = "Changed while paginating final rejection history"
+                if retargeted_during_review_refresh:
+                    result["base"] = {"sha": base, "ref": "another-target"}
+                if closed_during_review_refresh:
+                    result["state"] = "closed"
             return result
 
         def model_decision(pr, files, manifest):
@@ -1284,6 +1291,21 @@ class RejectionContextTests(unittest.TestCase):
         body = scenario.writes[0][2]['body']
         self.assertIn('h0-rejection-resolutions ', body)
         self.assertIn('profile=h0 ', body)
+
+    def test_description_change_during_final_history_refresh_stops_integration(self):
+        scenario = ReviewTests()
+        scenario.execute(edited_during_review_refresh=True)
+        self.assertFalse(scenario.merged())
+
+    def test_retarget_during_final_history_refresh_stops_integration(self):
+        scenario = ReviewTests()
+        scenario.execute(retargeted_during_review_refresh=True)
+        self.assertFalse(scenario.merged())
+
+    def test_close_during_final_history_refresh_stops_integration(self):
+        scenario = ReviewTests()
+        scenario.execute(closed_during_review_refresh=True)
+        self.assertFalse(scenario.merged())
 
     def test_incomplete_review_history_and_duplicate_rejections_fail_closed(self):
         with patch.object(review, 'github', return_value=[self.record()] * 100):
