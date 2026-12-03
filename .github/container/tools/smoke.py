@@ -46,6 +46,19 @@ def main(image):
     assert run(["h0-grep", "-Fn", "ERROR"], b"ok\nERROR failed\n") == b"2:ERROR failed\n"
     assert run(["h0-jq", "-c", "[.items[].ms] | add"], b'{"items":[{"ms":8},{"ms":17}]}\n') == b"25\n"
     assert run(["h0-jq", "--version"]) == b"h0-jq 0.2.2\n"
+    # v0.2.3 retains the legacy 0.2.2 banner; the pinned DEB identifies the payload.
+    for expression, expected in [
+        ('{"z":1,"a":2,"m":3}|keys', b'["a","m","z"]\n'),
+        ('{"2":0,"10":0,"1":0}|keys', b'["1","10","2"]\n'),
+        ('{"z":0,"A":1,"a":2}|keys', b'["A","a","z"]\n'),
+        ('{}|keys', b'[]\n'),
+        ('[10,20,30]|keys', b'[0,1,2]\n'),
+        ('[]|keys', b'[]\n'),
+    ]:
+        assert run(["h0-jq", "-nc", expression]) == expected
+    assert run(["h0-jq", "-c", "keys"], b'{"z":1,"a":2}\n') == b'["a","z"]\n'
+    print("Passed seven object/array keys checks in the image.", flush=True)
+
     assert run(["h0-jq", "length"], '"한😀글"'.encode("utf-8")) == b"3\n"
     for raw_lines in (b"alpha\nbeta\n", b"alpha\r\nbeta", b"a" * 131073):
         assert json.loads(run(["h0-jq", "-Rsc", "."], raw_lines)) == raw_lines.decode()
