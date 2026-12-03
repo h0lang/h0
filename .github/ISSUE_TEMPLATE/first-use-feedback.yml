@@ -1,0 +1,57 @@
+name: First-use feedback or task request
+description: Share what you tried, what happened, or what you need before trying H0.
+title: "[First use] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Successful, unsuccessful, and not-yet-run experiences are welcome. Tell us about your task so we can suggest a useful next step. Include only information you can share publicly.
+        For an installation failure, the [detailed first-run form](https://github.com/h0lang/h0/issues/new?template=first-run.yml) has additional troubleshooting fields.
+  - type: dropdown
+    id: project
+    attributes:
+      label: Which project?
+      options:
+        - H0 language and compiler
+        - h0-mcp
+        - h0-jq
+        - h0-grep
+        - h0-md
+        - h0-redis
+        - h0-http
+        - h0-sql
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Your task or intended task
+      description: What did you want H0 to do? A small concrete task is enough.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Current outcome
+      options:
+        - Not run yet
+        - Tried it but could not finish the task
+        - Finished the task with issues or manual work
+        - Finished the task as intended
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Result or blocker
+      description: Share a command and relevant output if you have them. If you have not run it, tell us what is missing. A reported success is a starting point for verification.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and version (optional)
+      description: Operating system, CPU architecture, H0 release or commit, and client/model if relevant.
+    validations:
+      required: false
