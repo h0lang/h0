@@ -20,7 +20,7 @@ If the project has no compiler, use the [native release quickstart](https://gith
 
 ## Adapt a byte-view pattern
 
-When implementing a loop over a shared byte view, start with the [checked byte-counter pattern](references/byte-counters.md). Match the view/scalar roles and the loop index lifetime before adapting the expression. Then check and test the resulting function on its target.
+When implementing a loop over a shared byte view, start with the [checked byte-view patterns](references/byte-counters.md) for exact-byte counts, nonzero counts, ASCII digit ranges or a predicate-weighted byte sum. Match the view/scalar roles and the loop index lifetime before adapting the expression. Then check and test the resulting function on its target.
 
 ## Preserve source separators
 
