@@ -8,6 +8,8 @@ Read any task-provided tool-location and usage file first. Use those executable 
 
 Set these paths to the actual staged executables. The relative paths below describe an extracted H0 tools bundle, not a required workspace layout.
 
+This Windows recipe requires ordinary JSON and log files. It rejects directory or file-link inputs before creating any report output. Use the actual files rather than input symlinks.
+
 ```powershell
 $jq = '.\h0-tools\bin\h0-jq.exe'
 $grep = '.\h0-tools\bin\h0-grep.exe'
