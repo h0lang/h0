@@ -68,6 +68,17 @@ class PrivateIOTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             private_io.read_synced_record(path, True)
 
+    def test_bytes_subclass_cannot_misreport_the_written_buffer_length(self):
+        class MisleadingBytes(bytes):
+            def __len__(self):
+                return 0
+        raw = MisleadingBytes(b'x' * 2048)
+        self.assertEqual(len(raw), 0)
+        self.assertEqual(memoryview(raw).nbytes, 2048)
+        with self.assertRaises(ValueError):
+            self.write(raw, 1)
+        self.assertFalse(self.directory.exists())
+
     def test_conflicting_visible_file_is_never_repaired_or_overwritten(self):
         path = self.write()
         path.write_bytes(b'different')

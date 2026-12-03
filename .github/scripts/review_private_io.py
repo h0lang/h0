@@ -70,12 +70,13 @@ def read_synced_record(path, max_bytes):
 def write_private_record(runtime, directory, encoded, max_bytes):
     """Create immutable bytes exclusively, or validate/resync identical bytes.
 
+    Encoded data must be exact built-in bytes, so its length matches its buffer.
     Never replace conflicting or partial files. A sync error propagates even if
     an entry is visible; a later successful resync is required before reuse.
     No per-directory inventory or semantic recovery decision is made here.
     """
     validate_bound(max_bytes)
-    if not isinstance(encoded, bytes) or len(encoded) > max_bytes:
+    if type(encoded) is not bytes or len(encoded) > max_bytes:
         raise ValueError('Private record exceeds its explicit byte limit')
     ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
