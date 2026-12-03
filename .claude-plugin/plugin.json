@@ -1,7 +1,7 @@
 {
   "name": "h0",
-  "version": "0.1.1",
-  "description": "Use the native Project H0 workflow to edit, check, build, and verify H0 Tape.",
+  "version": "0.1.2",
+  "description": "Edit and verify H0 Tape or use released H0 native tools in local agent workflows.",
   "author": {
     "name": "Project H0"
   },
