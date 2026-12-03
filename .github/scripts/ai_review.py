@@ -152,7 +152,7 @@ def refresh_is_current(pr, base_sha):
             and github("/git/ref/heads/" + quote(TARGET_BRANCH, safe=""))["object"]["sha"] == base_sha)
 
 
-def review_changes(pr, files):
+def review_changes(pr, files, prior_rejections):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
 
 
@@ -337,18 +337,140 @@ def reviewable_files(pr, base_sha, sha):
     return files
 
 
-def previous_verdict(path, sha, marker):
-    previous = []
-    for page in range(1, 32):
-        batch = github(path + "/reviews?per_page=100&page=" + str(page))
-        previous.extend(batch)
+
+REVIEW_POLICY = 14
+REVIEW_PROFILE = None
+REVIEWER_ID = None
+REVIEW_MARKER = re.compile(r'\A<!-- h0-ai-review head=(\S+) base=(\S+) policy=(\d+) description=(\S+) context=(\S+)(?: profile=(\S+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\n')
+
+
+def canonical_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def review_history(path):
+    history = []
+    for page in range(1, 33):
+        batch = github(path + '/reviews?per_page=100&page=' + str(page))
+        if not isinstance(batch, list) or len(batch) > 100:
+            raise ValueError('Invalid review inventory')
+        history.extend(batch)
         if len(batch) < 100:
-            break
-    recorded = [item for item in previous
-                if item.get("user", {}).get("login") == REVIEWER_LOGIN
-                and item.get("commit_id") == sha
-                and item.get("body", "").startswith(marker + "\n")]
-    return recorded[-1]["body"].rsplit("Decision: ", 1)[-1].strip() if recorded else None
+            return history
+    raise ValueError('Incomplete review inventory')
+
+
+def authenticated_review(item, pr):
+    user = item.get('user') or {}
+    if (not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool)
+            or type(user.get('id')) is not int
+            or user.get('id') != REVIEWER_ID or user.get('login') != REVIEWER_LOGIN
+            or item.get('commit_id') != pr['head']['sha']):
+        return None
+    body = item.get('body') or ''
+    matched = REVIEW_MARKER.match(body)
+    if not matched or matched.group(1) != pr['head']['sha'] or matched.group(2) != pr['base']['sha']:
+        return None
+    return matched
+
+
+def rejection_manifest(pr, history):
+    manifest = []
+    ids = set()
+    for item in history:
+        match = authenticated_review(item, pr)
+        if not match or item.get('body', '').rsplit('Decision: ', 1)[-1].strip() != 'reject':
+            continue
+        profile = match.group(6)
+        # Historical markers cannot prove their profile. Retain their finding as
+        # explicitly unscoped data; never invent a profile or reuse their approval.
+        review_id = item.get('id')
+        if not isinstance(review_id, int) or isinstance(review_id, bool) or review_id in ids:
+            raise ValueError('Invalid trusted rejection identity')
+        ids.add(review_id)
+        body = item['body']
+        manifest.append({'review_id': review_id, 'reviewer_id': REVIEWER_ID,
+                         'head': match.group(1), 'base': match.group(2),
+                         'policy': int(match.group(3)), 'profile': profile,
+                         'body_sha256': hashlib.sha256(body.encode()).hexdigest(), 'body': body})
+    manifest.sort(key=lambda value: value['review_id'])
+    if len(json.dumps(manifest).encode()) > 150000:
+        raise ValueError('Trusted rejection context exceeds review limit')
+    return manifest
+
+
+def validate_resolutions(manifest, resolutions):
+    if not isinstance(resolutions, list) or len(resolutions) != len(manifest):
+        raise ValueError('Approval must resolve every trusted prior rejection')
+    expected = {item['review_id']: item['body_sha256'] for item in manifest}
+    seen = set()
+    for item in resolutions:
+        if (not isinstance(item, dict)
+                or set(item) != {'review_id', 'body_sha256', 'disposition', 'reason'}
+                or not isinstance(item['review_id'], int) or isinstance(item['review_id'], bool)
+                or item['review_id'] in seen
+                or item['review_id'] not in expected
+                or not isinstance(item['body_sha256'], str)
+                or not re.fullmatch(r'[0-9a-f]{64}', item['body_sha256'])
+                or expected[item['review_id']] != item['body_sha256']
+                or item['disposition'] not in ('false_positive', 'not_applicable', 'resolved_by_evidence')
+                or not isinstance(item['reason'], str) or not item['reason'].strip()):
+            raise ValueError('Invalid trusted-rejection resolution')
+        seen.add(item['review_id'])
+
+
+def review_marker(pr, manifest, resolutions):
+    if (not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool) or REVIEWER_ID <= 0
+            or not isinstance(REVIEWER_LOGIN, str) or not REVIEWER_LOGIN.strip()):
+        raise ValueError("Trusted reviewer account must be provisioned")
+    if not isinstance(REVIEW_PROFILE, str) or not re.fullmatch(r'[a-z0-9-]+', REVIEW_PROFILE):
+        raise ValueError('Trusted review profile must be provisioned')
+    return ('<!-- h0-ai-review head=' + pr['head']['sha'] + ' base=' + pr['base']['sha']
+            + ' policy=' + str(REVIEW_POLICY) + ' description=' + description_id(pr)
+            + ' context=' + review_context_id(pr) + ' profile=' + REVIEW_PROFILE
+            + ' rejections=' + canonical_digest(manifest)
+            + ' resolutions=' + canonical_digest(resolutions) + ' -->')
+
+
+def resolution_record(resolutions):
+    payload = base64.b64encode(json.dumps(resolutions, sort_keys=True).encode()).decode('ascii')
+    return '<!-- h0-rejection-resolutions ' + payload + ' -->'
+
+
+def cached_verdict(pr, history, manifest):
+    for item in reversed(history):
+        match = authenticated_review(item, pr)
+        if (not match or int(match.group(3)) != REVIEW_POLICY
+                or match.group(4) != description_id(pr) or match.group(5) != review_context_id(pr)
+                or match.group(6) != REVIEW_PROFILE):
+            continue
+        verdict = item['body'].rsplit('Decision: ', 1)[-1].strip()
+        # Posting a rejection changes the manifest, but must not trigger a new
+        # model invocation on every poll. A rejection stays terminal in context.
+        if verdict == 'reject':
+            return verdict
+        if match.group(7) != canonical_digest(manifest):
+            return 'rejection-context-changed' if verdict == 'approve' else None
+        if verdict == 'coverage-blocked':
+            return verdict
+        if verdict != 'approve':
+            continue
+        records = re.findall(r'^<!-- h0-rejection-resolutions ([A-Za-z0-9+/=]+) -->$', item['body'], re.M)
+        if len(records) != 1:
+            return 'rejection-context-changed'
+        try:
+            resolutions = json.loads(base64.b64decode(records[0], validate=True))
+            validate_resolutions(manifest, resolutions)
+        except (ValueError, TypeError, KeyError):
+            return 'rejection-context-changed'
+        if canonical_digest(resolutions) != match.group(8):
+            return 'rejection-context-changed'
+        return verdict
+    return None
+
+
+def rejections_unchanged(pr, manifest):
+    return rejection_manifest(pr, review_history('/pulls/' + str(NUMBER))) == manifest
 
 
 def main():
@@ -360,12 +482,11 @@ def main():
     branch = quote(pr["base"]["ref"], safe="")
     base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
     pr["base"]["sha"] = base_sha
-    marker = ("<!-- h0-ai-review head=" + sha + " base=" + base_sha
-              + " policy=13 description=" + description_id(pr)
-              + " context=" + review_context_id(pr) + " -->")
-    # Reuse a verdict only for this exact head/base pair and the trusted bot.
-    verdict = previous_verdict(path, sha, marker)
-    if verdict == "coverage-blocked":
+    history = review_history(path)
+    manifest = rejection_manifest(pr, history)
+    marker = review_marker(pr, manifest, [])
+    verdict = cached_verdict(pr, history, manifest)
+    if verdict in ("coverage-blocked", "rejection-context-changed"):
         return
     decision = None
     notice = None
@@ -375,7 +496,9 @@ def main():
         notice = str(error)
         verdict = "coverage-blocked"
     if notice is None and verdict not in ("approve", "reject"):
-        decision = review_changes(pr, files)
+        decision = review_changes(pr, files, manifest)
+        if decision["decision"] == "approve":
+            validate_resolutions(manifest, decision.get("resolutions", []))
         verdict = decision["decision"]
     current = github(path)
     if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
@@ -393,6 +516,10 @@ def main():
         })
         return
     if decision is not None:
+        if verdict == "approve" and not rejections_unchanged(pr, manifest):
+            return
+        resolutions = decision.get("resolutions", [])
+        marker = review_marker(pr, manifest, resolutions)
         body = (marker + "\nAI review of " + sha
                 + "\nTarget branch: " + pr["base"]["ref"]
                 + "\nReviewed base: " + base_sha
@@ -403,7 +530,7 @@ def main():
         # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
         github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
-            "body": body + "\n\nDecision: " + verdict,
+            "body": body + "\n" + resolution_record(resolutions) + "\n\nDecision: " + verdict,
         })
     if verdict == "reject" or not MERGE_ENABLED:
         return
@@ -458,6 +585,8 @@ def main():
                     or current["base"]["ref"] != TARGET_BRANCH
                     or current["merge_commit_sha"] != merge_sha
                     or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha):
+                return
+            if not rejections_unchanged(pr, manifest):
                 return
             # Integrate the immutable, tested snapshot into the configured target.
             # Concurrent PR retargeting cannot redirect this write. A competing
