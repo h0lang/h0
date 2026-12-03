@@ -502,6 +502,8 @@ def recover_pending_rejections(pr, history):
     for record in pending_rejections(pr):
         if (record.get('repository') != REPO or record.get('reviewer_id') != REVIEWER_ID
                 or isinstance(record.get('reviewer_id'), bool)
+                or record.get('pr_number') != pr['number'] or record.get('pr_number') != NUMBER
+                or isinstance(record.get('pr_number'), bool)
                 or record.get('head') != pr['head']['sha'] or record.get('base') != pr['base']['sha']):
             raise ValueError('Pending rejection account or snapshot mismatch')
         body = record['publication_body']

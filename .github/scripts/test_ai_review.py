@@ -247,7 +247,7 @@ class PublicationPersistenceTests(unittest.TestCase):
         adapter, controller, pr, decision = self.pending_fixture()
         scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
         scratch.mkdir(parents=True, exist_ok=True)
-        for field, value in [('reviewer_id', 999), ('repository', 'other/repo'), ('head', 'c' * 40)]:
+        for field, value in [('reviewer_id', 999), ('repository', 'other/repo'), ('head', 'c' * 40), ('pr_number', 10)]:
             with self.subTest(field=field), tempfile.TemporaryDirectory(dir=scratch) as directory:
                 runtime = Path(directory)
                 path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
@@ -265,6 +265,80 @@ class PublicationPersistenceTests(unittest.TestCase):
             path.write_bytes(path.read_bytes() + b' ')
             with self.assertRaisesRegex(ValueError, 'digest mismatch'):
                 adapter.load_pending_rejections(runtime, controller, pr)
+
+    def test_same_snapshot_different_pr_has_separate_records_and_delivery_claim(self):
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        other = {**pr, 'number': 10}
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            public = 'Complete\nDecision: reject'
+            path = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+            self.assertEqual(adapter.load_pending_rejections(runtime, controller, other), [])
+            other_path = adapter.save_pending_rejection(runtime, controller, other, decision, public, public)
+            self.assertNotEqual(path.parent, other_path.parent)
+            self.assertTrue(adapter.claim_pending_delivery(runtime, controller, pr, public))
+            self.assertTrue(adapter.claim_pending_delivery(runtime, controller, other, public))
+            self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
+            self.assertEqual(adapter.load_pending_rejections(runtime, controller, other)[0]['reviewed_pr']['number'], 10)
+
+    def test_pending_and_claim_sync_new_parent_entries_and_file_entries(self):
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        events = []
+        real_sync_directory = adapter.sync_directory
+        real_fsync = adapter.os.fsync
+        def sync_directory(path):
+            events.append(('directory', Path(path)))
+            return real_sync_directory(path)
+        def fsync(descriptor):
+            import stat
+            if stat.S_ISREG(os.fstat(descriptor).st_mode):
+                events.append(('file', None))
+            return real_fsync(descriptor)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            public = 'Complete\nDecision: reject'
+            with patch.object(adapter, 'sync_directory', side_effect=sync_directory), patch.object(adapter.os, 'fsync', side_effect=fsync):
+                path = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+                file_index = next(i for i, item in enumerate(events) if item[0] == 'file')
+                self.assertEqual(events[-1], ('directory', path.parent))
+                for parent in [path.parent, *path.parent.parents]:
+                    if parent == runtime or runtime in parent.parents:
+                        self.assertIn(('directory', parent), events[:file_index])
+                events.clear()
+                self.assertTrue(adapter.claim_pending_delivery(runtime, controller, pr, public))
+                file_index = next(i for i, item in enumerate(events) if item[0] == 'file')
+                self.assertEqual(events[-1][0], 'directory')
+                self.assertGreater(len(events) - 1, file_index)
+                self.assertIn(('directory', runtime), events[:file_index])
+
+    def test_delivery_sync_failure_propagates_without_a_second_attempt(self):
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            public = 'Complete\nDecision: reject'
+            adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+            real_sync = adapter.sync_directory
+            leaves = 0
+            def fail_after_file(path):
+                nonlocal leaves
+                if Path(path).name == pr['head']['sha'] + '-' + pr['base']['sha']:
+                    leaves += 1
+                    if leaves == 2:
+                        raise OSError('Directory sync failed after attempt file write')
+                return real_sync(path)
+            with patch.object(adapter, 'sync_directory', side_effect=fail_after_file):
+                with self.assertRaisesRegex(OSError, 'Directory sync failed'):
+                    adapter.claim_pending_delivery(runtime, controller, pr, public)
+            self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
 
     def test_complete_held_result_is_private_and_not_truncated(self):
         import hashlib
@@ -311,7 +385,7 @@ class ReviewTests(unittest.TestCase):
         native_reads = 0
         review_reads = 0
         pr = {
-            "state": "open", "draft": False, "title": "Change",
+            "number": 9, "state": "open", "draft": False, "title": "Change",
             "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
             "base": {"sha": "base", "ref": initial_target}, "merge_commit_sha": MERGE_SHA,
         }
@@ -1224,7 +1298,7 @@ class ReviewTests(unittest.TestCase):
 
 class RejectionContextTests(unittest.TestCase):
     def setUp(self):
-        self.pr = {'head': {'sha': 'head'}, 'base': {'sha': 'base'}, 'title': 'Change', 'body': ''}
+        self.pr = {'number': 9, 'head': {'sha': 'head'}, 'base': {'sha': 'base'}, 'title': 'Change', 'body': ''}
         self.context = patch.object(review, 'review_context_id', return_value='none')
         self.context.start()
         self.addCleanup(self.context.stop)
@@ -1251,7 +1325,7 @@ class RejectionContextTests(unittest.TestCase):
     def pending_record(self, body=None):
         body = self.record('reject')['body'] if body is None else body
         return {'repository': review.REPO, 'reviewer_id': review.REVIEWER_ID, 'profile': 'h0',
-                'head': 'head', 'base': 'base', 'publication_body': body}
+                'pr_number': 9, 'head': 'head', 'base': 'base', 'publication_body': body}
 
     def test_completed_reject_is_retained_and_published_after_description_edit(self):
         for summary in ('Completed finding', 'Completed finding. ' * 5000):
@@ -1356,7 +1430,7 @@ class RejectionContextTests(unittest.TestCase):
                 self.assertEqual(model.call_count, 0)
 
     def test_private_pending_cannot_authorize_approval_or_wrong_account(self):
-        for change in ({'reviewer_id': 999}, {'repository': 'other/repo'}, {'head': 'changed'},
+        for change in ({'reviewer_id': 999}, {'repository': 'other/repo'}, {'head': 'changed'}, {'pr_number': 10},
                        {'publication_body': self.record('approve', [], [])['body']}):
             record = {**self.pending_record(), **change}
             with self.subTest(change=change), patch.object(review, 'pending_rejections', return_value=[record]):

@@ -241,24 +241,55 @@ def save_publication_hold(runtime, pr, decision, body):
 
 def pending_directory(runtime, controller, pr):
     identity = controller.REVIEWER_ID
+    number = pr['number']
     head, base = pr['head']['sha'], pr['base']['sha']
     if (not isinstance(identity, int) or isinstance(identity, bool) or identity <= 0
+            or not isinstance(number, int) or isinstance(number, bool) or number <= 0
             or not re.fullmatch('[0-9a-f]{40}', head) or not re.fullmatch('[0-9a-f]{40}', base)):
         raise ValueError('Invalid authenticated pending rejection scope')
     repository = hashlib.sha256(controller.REPO.encode()).hexdigest()
-    return runtime / 'pending-rejections' / repository / str(identity) / (head + '-' + base)
+    return runtime / 'pending-rejections' / repository / str(identity) / str(number) / (head + '-' + base)
+
+
+def sync_directory(directory):
+    if os.name == 'nt':
+        # Python does not expose a portable directory-fsync operation on Windows.
+        # File fsync remains required; POSIX power-loss durability is stronger.
+        return
+    descriptor = os.open(directory, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+    try:
+        if not stat.S_ISDIR(os.fstat(descriptor).st_mode):
+            raise ValueError('Not a private state directory')
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def ensure_private_directory(runtime, directory):
+    current = runtime
+    chain = [runtime]
+    for component in directory.relative_to(runtime).parts:
+        current = current / component
+        current.mkdir(mode=0o700, exist_ok=True)
+        if current.is_symlink() or not current.is_dir() or not current.resolve().is_relative_to(runtime.resolve()):
+            raise ValueError('Private state directory escaped its runtime')
+        chain.append(current)
+    # Sync children before their parents so every newly created entry up to the
+    # already-established runtime root is durable before relying on the leaf.
+    for current in reversed(chain):
+        sync_directory(current)
 
 
 def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
     if decision.get('decision') != 'reject':
         raise ValueError('Only completed rejections enter pending storage')
-    payload = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID,
+    payload = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID, 'pr_number': pr['number'],
                'profile': controller.REVIEW_PROFILE, 'head': pr['head']['sha'], 'base': pr['base']['sha'],
                'reviewed_pr': pr, 'decision': decision, 'complete_review_body': complete_body,
                'publication_body': publication_body}
     encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
     directory = pending_directory(runtime, controller, pr)
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
     try:
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
@@ -270,6 +301,7 @@ def save_pending_rejection(runtime, controller, pr, decision, complete_body, pub
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
+    sync_directory(directory)
     return path
 
 
@@ -301,10 +333,12 @@ def load_pending_rejections(runtime, controller, pr):
         if len(raw) > 2 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != path.stem:
             raise ValueError('Pending rejection content digest mismatch')
         value = json.loads(raw)
-        if (set(value) != {'schema', 'repository', 'reviewer_id', 'profile', 'head', 'base',
+        if (set(value) != {'schema', 'repository', 'reviewer_id', 'pr_number', 'profile', 'head', 'base',
                            'reviewed_pr', 'decision', 'complete_review_body', 'publication_body'}
                 or value['schema'] != 1 or value['repository'] != controller.REPO
                 or value['reviewer_id'] != controller.REVIEWER_ID or isinstance(value['reviewer_id'], bool)
+                or value['pr_number'] != pr['number'] or isinstance(value['pr_number'], bool)
+                or value['reviewed_pr']['number'] != value['pr_number']
                 or value['head'] != pr['head']['sha'] or value['base'] != pr['base']['sha']
                 or value['profile'] not in CHECK_PROFILES or value['decision'].get('decision') != 'reject'
                 or value['reviewed_pr']['head']['sha'] != value['head']
@@ -322,11 +356,12 @@ def load_pending_rejections(runtime, controller, pr):
 def claim_pending_delivery(runtime, controller, pr, body):
     scoped = pending_directory(runtime, controller, pr)
     directory = runtime / 'pending-deliveries' / scoped.relative_to(runtime / 'pending-rejections')
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ensure_private_directory(runtime, directory)
     if directory.is_symlink() or not directory.resolve().is_relative_to(runtime.resolve()):
         raise ValueError('Delivery directory escaped the private runtime')
     digest = hashlib.sha256(body.encode('utf-8')).hexdigest()
     encoded = json.dumps({'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID,
+                          'pr_number': pr['number'],
                           'head': pr['head']['sha'], 'base': pr['base']['sha'], 'body_sha256': digest},
                          sort_keys=True, separators=(',', ':')).encode()
     path = directory / (digest + '.attempt')
@@ -340,6 +375,7 @@ def claim_pending_delivery(runtime, controller, pr, body):
         stream.write(encoded)
         stream.flush()
         os.fsync(stream.fileno())
+    sync_directory(directory)
     return True
 
 
