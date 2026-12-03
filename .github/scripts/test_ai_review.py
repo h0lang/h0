@@ -206,6 +206,41 @@ class ProfileTests(unittest.TestCase):
 
 
 class PublicationPersistenceTests(unittest.TestCase):
+    def test_findings_become_rejection_before_approval_only_resolution_validation(self):
+        import json
+        import tempfile
+        adapter, _, pr, _ = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        response = {'decision': 'approve', 'summary': 'A concrete defect exists',
+                    'findings': ['Concrete new finding'], 'resolutions': []}
+        def model_process(command, **kwargs):
+            Path(command[command.index('-o') + 1]).write_text(json.dumps(response), encoding='utf-8')
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            (runtime / 'tmp').mkdir()
+            with patch.object(adapter.subprocess, 'run', side_effect=model_process):
+                result = adapter.codex_review(pr, [], runtime, prior_rejections=[{'review_id': 1, 'body_sha256': 'a' * 64}])
+            self.assertEqual(result['decision'], 'reject')
+            self.assertEqual(result['findings'], response['findings'])
+            self.assertEqual(result['summary'], response['summary'])
+
+    def test_true_approval_still_requires_prior_rejection_resolutions(self):
+        import json
+        import tempfile
+        adapter, _, pr, _ = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        def model_process(command, **kwargs):
+            Path(command[command.index('-o') + 1]).write_text(json.dumps({
+                'decision': 'approve', 'summary': 'No new findings', 'findings': [], 'resolutions': []}), encoding='utf-8')
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            (runtime / 'tmp').mkdir()
+            with patch.object(adapter.subprocess, 'run', side_effect=model_process):
+                with self.assertRaisesRegex(ValueError, 'Approval omitted'):
+                    adapter.codex_review(pr, [], runtime, prior_rejections=[{'review_id': 1, 'body_sha256': 'a' * 64}])
+
     def pending_fixture(self):
         import types
         spec = importlib.util.spec_from_file_location('pending_adapter', Path(__file__).with_name('review_local.py'))
@@ -312,7 +347,7 @@ class PublicationPersistenceTests(unittest.TestCase):
                         self.assertIn(('directory', parent), events[:file_index])
                 events.clear()
                 self.assertTrue(adapter.claim_pending_delivery(runtime, controller, pr, public))
-                file_index = next(i for i, item in enumerate(events) if item[0] == 'file')
+                file_index = max(i for i, item in enumerate(events) if item[0] == 'file')
                 self.assertEqual(events[-1][0], 'directory')
                 self.assertGreater(len(events) - 1, file_index)
                 self.assertIn(('directory', runtime), events[:file_index])
@@ -330,7 +365,8 @@ class PublicationPersistenceTests(unittest.TestCase):
             leaves = 0
             def fail_after_file(path):
                 nonlocal leaves
-                if Path(path).name == pr['head']['sha'] + '-' + pr['base']['sha']:
+                if ('pending-deliveries' in Path(path).parts
+                        and Path(path).name == pr['head']['sha'] + '-' + pr['base']['sha']):
                     leaves += 1
                     if leaves == 2:
                         raise OSError('Directory sync failed after attempt file write')
@@ -372,6 +408,80 @@ class PublicationPersistenceTests(unittest.TestCase):
                     adapter.load_pending_rejections(runtime, controller, pr)
                 with self.assertRaisesRegex(OSError, 'Record file sync failed'):
                     adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+
+    def assert_private_coverage_hold_blocks_model_and_delivery(self, adapter, controller, pr, runtime):
+        hold = adapter.load_pending_coverage_hold(runtime, controller, pr)
+        self.assertIsNotNone(hold)
+        self.assertEqual(hold['pr_number'], pr['number'])
+        with self.assertRaisesRegex(ValueError, 'coverage hold'):
+            adapter.load_pending_rejections(runtime, controller, pr)
+        with self.assertRaisesRegex(ValueError, 'coverage hold'):
+            adapter.claim_pending_delivery(runtime, controller, pr, 'No publication')
+        active = {**pr, 'state': 'open', 'draft': False}
+        def github(path, method='GET', body=None):
+            if method != 'GET':
+                raise AssertionError('No review or integration write during private coverage hold')
+            return {'object': {'sha': pr['base']['sha']}} if path.startswith('/git/ref/') else active
+        with patch.object(review, 'github', side_effect=github), patch.object(review, 'review_history', return_value=[]), \
+                patch.object(review, 'pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
+                patch.object(review, 'review_changes') as model:
+            with self.assertRaisesRegex(ValueError, 'coverage hold'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+        for other in ({**pr, 'number': pr['number'] + 1}, {**pr, 'head': {'sha': 'c' * 40}},
+                      {**pr, 'base': {**pr['base'], 'sha': 'c' * 40}}):
+            self.assertIsNone(adapter.load_pending_coverage_hold(runtime, controller, other))
+
+    def test_oversized_pending_record_preserves_full_diagnostic_and_terminal_hold(self):
+        import json
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        decision['summary'] = 'X' * adapter.MAX_PENDING_RECORD_BYTES
+        complete = decision['summary'] + '\nDecision: reject'
+        public = 'Compact unavailable rejection\nDecision: coverage-blocked'
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.assertEqual(adapter.MAX_PENDING_RECORD_BYTES, 2 * 1024 * 1024)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            with self.assertRaisesRegex(ValueError, 'diagnostic evidence'):
+                adapter.save_pending_rejection(runtime, controller, pr, decision, complete, public)
+            self.assertEqual(list(adapter.pending_directory(runtime, controller, pr).iterdir()), [])
+            diagnostic = list((runtime / 'publication-holds').glob('*.json'))
+            self.assertEqual(len(diagnostic), 1)
+            saved = json.loads(diagnostic[0].read_bytes())
+            self.assertEqual(saved['decision'], decision)
+            self.assertEqual(saved['complete_review_body'], complete)
+            self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
+
+    def test_pending_inventory_limit_does_not_create_a_129th_operational_record(self):
+        import hashlib
+        import json
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.assertEqual(adapter.MAX_PENDING_RECORDS, 128)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            public = 'Complete\nDecision: reject'
+            original = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+            base = json.loads(original.read_bytes())
+            for index in range(1, 128):
+                payload = {**base, 'decision': {**decision, 'summary': 'Finding ' + str(index)}}
+                encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()
+                path = original.parent / (hashlib.sha256(encoded).hexdigest() + '.json')
+                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(descriptor, 'wb') as stream:
+                    stream.write(encoded)
+            self.assertEqual(len(list(original.parent.iterdir())), 128)
+            candidate = {**decision, 'summary': '129th complete finding'}
+            with self.assertRaisesRegex(ValueError, 'diagnostic evidence'):
+                adapter.save_pending_rejection(runtime, controller, pr, candidate, public, public)
+            self.assertEqual(len(list(original.parent.iterdir())), 128)
+            diagnostic = list((runtime / 'publication-holds').glob('*.json'))
+            self.assertEqual(json.loads(diagnostic[0].read_bytes())['decision'], candidate)
+            self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
 
     def test_complete_held_result_is_private_and_not_truncated(self):
         import hashlib

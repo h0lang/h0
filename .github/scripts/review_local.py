@@ -4,6 +4,7 @@ import copy
 from collections import OrderedDict
 import hashlib
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -14,6 +15,10 @@ import subprocess
 import tempfile
 import time
 import uuid
+
+MAX_PENDING_RECORD_BYTES = 2 * 1024 * 1024
+MAX_PENDING_RECORDS = 128
+MAX_PENDING_HOLD_BYTES = 4096
 
 
 SCHEMA = {
@@ -226,16 +231,26 @@ def save_publication_hold(runtime, pr, decision, body):
                'decision': decision, 'complete_review_body': body}
     encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
     directory = runtime / 'publication-holds'
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
     try:
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
     except FileExistsError:
         if path.is_symlink() or path.read_bytes() != encoded:
             raise OSError('Conflicting publication-hold diagnostic')
+        descriptor = os.open(path, os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise ValueError('Diagnostic is not a regular file')
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
     else:
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+    sync_directory(directory)
     return path
 
 
@@ -280,24 +295,82 @@ def ensure_private_directory(runtime, directory):
         sync_directory(current)
 
 
-def read_synced_pending_record(path):
+def read_synced_pending_record(path, max_bytes=MAX_PENDING_RECORD_BYTES):
     if path.is_symlink():
         raise ValueError('Pending rejection cannot be a symlink')
     descriptor = os.open(path, os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
     with os.fdopen(descriptor, 'r+b') as stream:
         metadata = os.fstat(stream.fileno())
-        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > max_bytes:
             raise ValueError('Invalid private pending rejection file')
         if os.name != 'nt' and (metadata.st_uid != os.getuid() or metadata.st_mode & 0o077):
             raise ValueError('Pending rejection is not owner-private')
-        raw = stream.read(2 * 1024 * 1024 + 1)
-        if len(raw) > 2 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != path.stem:
+        raw = stream.read(max_bytes + 1)
+        if len(raw) > max_bytes or hashlib.sha256(raw).hexdigest() != path.stem:
             raise ValueError('Pending rejection content digest mismatch')
         # A previous writer may have stopped at a failed file or directory sync.
         # Visibility and a matching digest alone do not prove durable persistence.
         os.fsync(stream.fileno())
     sync_directory(path.parent)
     return raw
+
+
+def pending_coverage_directory(runtime, controller, pr):
+    scoped = pending_directory(runtime, controller, pr)
+    return runtime / 'pending-coverage-holds' / scoped.relative_to(runtime / 'pending-rejections')
+
+
+def load_pending_coverage_hold(runtime, controller, pr):
+    directory = pending_coverage_directory(runtime, controller, pr)
+    if directory.is_symlink():
+        raise ValueError('Pending coverage directory cannot be a symlink')
+    if not directory.exists():
+        return None
+    ensure_private_directory(runtime, directory)
+    paths = list(itertools.islice(directory.iterdir(), 2))
+    if not paths:
+        return None
+    if len(paths) != 1 or not re.fullmatch(r'[0-9a-f]{64}\.json', paths[0].name):
+        raise ValueError('Invalid compact pending coverage hold inventory')
+    value = json.loads(read_synced_pending_record(paths[0], MAX_PENDING_HOLD_BYTES))
+    if (set(value) != {'schema', 'repository', 'reviewer_id', 'pr_number', 'head', 'base',
+                       'profile', 'reason', 'diagnostic_sha256'}
+            or value['schema'] != 1 or value['repository'] != controller.REPO
+            or value['reviewer_id'] != controller.REVIEWER_ID or isinstance(value['reviewer_id'], bool)
+            or value['pr_number'] != pr['number'] or isinstance(value['pr_number'], bool)
+            or value['head'] != pr['head']['sha'] or value['base'] != pr['base']['sha']
+            or value['profile'] not in CHECK_PROFILES
+            or value['reason'] not in ('record-bytes', 'record-count')
+            or not isinstance(value['diagnostic_sha256'], str)
+            or not re.fullmatch('[0-9a-f]{64}', value['diagnostic_sha256'])):
+        raise ValueError('Compact pending coverage hold identity mismatch')
+    return value
+
+
+def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_body, reason):
+    diagnostic = save_publication_hold(runtime, pr, decision, complete_body)
+    if load_pending_coverage_hold(runtime, controller, pr) is not None:
+        return
+    value = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID,
+             'pr_number': pr['number'], 'head': pr['head']['sha'], 'base': pr['base']['sha'],
+             'profile': controller.REVIEW_PROFILE, 'reason': reason, 'diagnostic_sha256': diagnostic.stem}
+    encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    if len(encoded) > MAX_PENDING_HOLD_BYTES:
+        raise ValueError('Compact pending coverage hold exceeds its byte limit')
+    directory = pending_coverage_directory(runtime, controller, pr)
+    ensure_private_directory(runtime, directory)
+    path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
+    except FileExistsError:
+        if read_synced_pending_record(path, MAX_PENDING_HOLD_BYTES) != encoded:
+            raise ValueError('Conflicting compact pending coverage hold')
+    else:
+        with os.fdopen(descriptor, 'wb') as stream:
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+    sync_directory(directory)
 
 
 def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
@@ -311,6 +384,14 @@ def save_pending_rejection(runtime, controller, pr, decision, complete_body, pub
     directory = pending_directory(runtime, controller, pr)
     ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
+    existing = list(itertools.islice(directory.iterdir(), MAX_PENDING_RECORDS + 1))
+    held = load_pending_coverage_hold(runtime, controller, pr)
+    over_bytes = len(encoded) > MAX_PENDING_RECORD_BYTES
+    over_count = len(existing) > MAX_PENDING_RECORDS or (not path.exists() and len(existing) >= MAX_PENDING_RECORDS)
+    if held is not None or over_bytes or over_count:
+        reason = held['reason'] if held else ('record-bytes' if over_bytes else 'record-count')
+        preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_body, reason)
+        raise ValueError('Completed rejection retained as diagnostic evidence; private pending coverage is held')
     try:
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
     except FileExistsError:
@@ -326,6 +407,8 @@ def save_pending_rejection(runtime, controller, pr, decision, complete_body, pub
 
 
 def load_pending_rejections(runtime, controller, pr):
+    if load_pending_coverage_hold(runtime, controller, pr) is not None:
+        raise ValueError('Private pending coverage hold prevents publication and model work for this PR snapshot')
     directory = pending_directory(runtime, controller, pr)
     if directory.is_symlink():
         raise ValueError('Pending directory cannot be a symlink')
@@ -334,8 +417,8 @@ def load_pending_rejections(runtime, controller, pr):
     if directory.is_symlink() or not directory.resolve().is_relative_to(runtime.resolve()):
         raise ValueError('Pending directory escaped the private runtime')
     ensure_private_directory(runtime, directory)
-    paths = sorted(directory.iterdir())
-    if len(paths) > 128:
+    paths = sorted(itertools.islice(directory.iterdir(), MAX_PENDING_RECORDS + 1))
+    if len(paths) > MAX_PENDING_RECORDS:
         raise ValueError('Pending rejection inventory exceeds 128 records')
     result = []
     for path in paths:
@@ -364,6 +447,9 @@ def load_pending_rejections(runtime, controller, pr):
 
 
 def claim_pending_delivery(runtime, controller, pr, body):
+    records = load_pending_rejections(runtime, controller, pr)
+    if not any(value['publication_body'] == body for value in records):
+        raise ValueError('Rejection delivery requires an in-bounds retained record')
     scoped = pending_directory(runtime, controller, pr)
     directory = runtime / 'pending-deliveries' / scoped.relative_to(runtime / 'pending-rejections')
     ensure_private_directory(runtime, directory)
@@ -496,10 +582,10 @@ def codex_review(pr, files, runtime, evidence=None, profile="h0", prior_rejectio
     if not isinstance(decision.get("resolutions", []), list):
         raise ValueError("Invalid prior-rejection resolutions")
     decision.setdefault("resolutions", [])
-    if prior_rejections and decision["decision"] == "approve" and not decision["resolutions"]:
-        raise ValueError("Approval omitted prior-rejection resolutions")
     if decision["findings"]:
         decision["decision"] = "reject"
+    if prior_rejections and decision["decision"] == "approve" and not decision["resolutions"]:
+        raise ValueError("Approval omitted prior-rejection resolutions")
     return decision
 
 
