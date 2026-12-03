@@ -152,6 +152,22 @@ class PrivateIOTests(unittest.TestCase):
             self.write()
         self.assertTrue(path.is_dir())
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX restrictive umask and owner permissions')
+    def test_restrictive_umask_still_allows_written_record_read_and_reuse(self):
+        private_io.ensure_private_directory(self.runtime, self.directory)
+        previous = os.umask(0o200)
+        try:
+            control = self.directory / 'masked-mode-control'
+            fd = os.open(control, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            os.close(fd)
+            self.assertEqual(control.stat().st_mode & 0o777, 0o400)
+            path = self.write()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(private_io.read_synced_record(path, 1024), self.raw)
+            self.assertEqual(self.write(), path)
+        finally:
+            os.umask(previous)
+
     @unittest.skipIf(os.name == 'nt', 'POSIX owner mode and directory fsync contract')
     def test_owner_private_modes_and_directory_descriptor_validation(self):
         path = self.write()

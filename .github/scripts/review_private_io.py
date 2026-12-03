@@ -87,6 +87,8 @@ def write_private_record(runtime, directory, encoded, max_bytes):
             raise ValueError('Conflicting private record')
         return path
     with os.fdopen(descriptor, 'wb') as stream:
+        if os.name != 'nt':
+            os.fchmod(stream.fileno(), 0o600)
         stream.write(encoded)
         stream.flush()
         os.fsync(stream.fileno())
