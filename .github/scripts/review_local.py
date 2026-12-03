@@ -495,7 +495,9 @@ def retained_attempt_record(runtime, controller, pr, start, pending_sha256, resu
                 or controller.description_id(record['reviewed_pr']) != start['description_id']
                 or not marker or int(marker.group(3)) != start['policy']
                 or marker.group(4) != start['description_id'] or marker.group(5) != start['context_id']
-                or marker.group(6) != start['profile'] or marker.group(7) != start['rejections_digest']):
+                or marker.group(6) != start['profile'] or marker.group(7) != start['rejections_digest']
+                or record['complete_review_body'] != controller.render_review_body(
+                    record['reviewed_pr'], [], decision, marker=marker.group(0).rstrip('\n'))):
             raise ValueError('Handled review attempt is not bound to its retained rejection')
         return record
     raise ValueError('Handled review attempt has no matching durable rejection record')
