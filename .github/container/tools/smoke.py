@@ -57,7 +57,7 @@ def json_bindings_smoke(image):
         else:
             assert result.returncode == 0 and not result.stderr, (
                 args, result.returncode, result.stderr)
-            assert json.loads(result.stdout) == expected, (args, result.stdout, expected)
+            assert json.dumps(json.loads(result.stdout), sort_keys=True) == json.dumps(expected, sort_keys=True), (args, result.stdout, expected)
         checks += 1
 
     for value in [None, False, True, 0, -3.5, "한😀글", [1, None], {"nested": [False, "x"]}]:
