@@ -579,7 +579,7 @@ class ReviewAttemptTests(unittest.TestCase):
         def github(path, method='GET', body=None):
             if method != 'GET':
                 self.posts.append(body)
-                return {}
+                return self.public_record(body['body'])
             return {'object': {'sha': self.pr['base']['sha']}} if path.startswith('/git/ref/') else self.pr
         def begin(pr, prior):
             token = self.adapter.begin_private_review_attempt(self.runtime, review, pr, prior)
@@ -604,6 +604,18 @@ class ReviewAttemptTests(unittest.TestCase):
         for name, value in values.items():
             self.stack.enter_context(controller_patch(name, value))
 
+    def begin_attempt(self):
+        return self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+
+    def record_result(self, token, decision):
+        return self.adapter.record_private_review_result(self.runtime, review, self.pr, token, decision)
+
+    def finish_attempt(self, token, decision, *bodies):
+        return self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, decision, *bodies)
+
+    def check_attempts(self):
+        return self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+
     def public_record(self, body, review_id=11):
         return submitted_review(body, review_id=review_id, head=self.pr['head']['sha'], user={'id': 123})
 
@@ -618,7 +630,7 @@ class ReviewAttemptTests(unittest.TestCase):
             self.assertEqual(model.call_count, 1)
             self.assertEqual(len(self.tokens), 1)
             self.assertEqual(len(self.posts), 1)
-        self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+        self.check_attempts()
 
     def test_model_error_is_unknown_hold_across_context_profile_and_restart(self):
         with controller_patch('review_changes', side_effect=RuntimeError('Model failed')) as model:
@@ -694,12 +706,12 @@ class ReviewAttemptTests(unittest.TestCase):
         self.context = '1' * 64
         token = self.tokens[-1]
         with self.assertRaisesRegex(ValueError, 'bound|matching'):
-            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, older, older_body, older_body)
+            self.finish_attempt(token, older, older_body, older_body)
         manifest = review.rejection_manifest(self.pr, self.history)
         complete = review.render_review_body(self.pr, manifest, newer)
         self.adapter.save_pending_rejection(self.runtime, review, self.pr, newer, complete, complete)
-        self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, newer, complete, complete)
-        self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+        self.finish_attempt(token, newer, complete, complete)
+        self.check_attempts()
         with controller_patch('review_changes', return_value=self.approval) as model:
             review.main()
             self.assertEqual(model.call_count, 0)
@@ -724,10 +736,10 @@ class ReviewAttemptTests(unittest.TestCase):
             self.assertEqual(model.call_count, 0)
 
     def test_receipt_cannot_replay_to_a_different_attempt(self):
-        first = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
-        self.adapter.record_private_review_result(self.runtime, review, self.pr, first, self.approval)
-        self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, first, self.approval)
-        second = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        first = self.begin_attempt()
+        self.record_result(first, self.approval)
+        self.finish_attempt(first, self.approval)
+        second = self.begin_attempt()
         self.assertNotEqual(first['start_sha256'], second['start_sha256'])
         root = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
         receipt = next((root / first['attempt_id'] / 'done').iterdir())
@@ -736,7 +748,7 @@ class ReviewAttemptTests(unittest.TestCase):
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(receipt.read_bytes())
         with self.assertRaisesRegex(ValueError, 'completion receipt'):
-            self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+            self.check_attempts()
 
     def test_missing_profile_or_wrong_identity_is_not_inferred_from_current_controller(self):
         for field, value in [('profile', None), ('reviewer_id', 999), ('pr_number', 10)]:
@@ -759,16 +771,16 @@ class ReviewAttemptTests(unittest.TestCase):
     def test_missing_or_substituted_original_result_cannot_complete_attempt(self):
         original = {'decision': 'reject', 'summary': 'Original', 'findings': ['Original defect'], 'resolutions': []}
         substitute = {**original, 'findings': ['Different defect']}
-        token = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        token = self.begin_attempt()
         body = review.render_review_body(self.pr, [], substitute)
         self.adapter.save_pending_rejection(self.runtime, review, self.pr, substitute, body, body)
         with self.assertRaisesRegex(ValueError, 'original review-attempt result'):
-            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, substitute, body, body)
-        self.adapter.record_private_review_result(self.runtime, review, self.pr, token, original)
+            self.finish_attempt(token, substitute, body, body)
+        self.record_result(token, original)
         with self.assertRaisesRegex(ValueError, 'original review-attempt result'):
-            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, substitute, body, body)
+            self.finish_attempt(token, substitute, body, body)
         with self.assertRaisesRegex(ValueError, 'Conflicting'):
-            self.adapter.record_private_review_result(self.runtime, review, self.pr, token, substitute)
+            self.record_result(token, substitute)
         with controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(ValueError, 'Unfinished'):
                 review.main()
@@ -796,14 +808,34 @@ class ReviewTests(unittest.TestCase):
         review.HISTORY_RUNS = []
         review.POLL_CYCLE = 0
 
+    def execute_review(self, **options):
+        self.review_options = {key: options.pop(key) for key in (
+            'resolve_prior', 'review_sequence', 'edited_during_review_refresh',
+            'retargeted_during_review_refresh', 'closed_during_review_refresh',
+            'second_history_change', 'model_summary', 'resolution_reason') if key in options}
+        try:
+            return self.execute(**options)
+        finally:
+            self.review_options = {}
+
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False, second_history_change=None, model_summary='Review', resolution_reason=None):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False):
+        options = getattr(self, "review_options", {})
+        resolve_prior = options.get('resolve_prior', False)
+        review_sequence = options.get('review_sequence', None)
+        edited_during_review_refresh = options.get('edited_during_review_refresh', False)
+        retargeted_during_review_refresh = options.get('retargeted_during_review_refresh', False)
+        closed_during_review_refresh = options.get('closed_during_review_refresh', False)
+        second_history_change = options.get('second_history_change', None)
+        model_summary = options.get('model_summary', 'Review')
+        resolution_reason = options.get('resolution_reason', None)
         self.writes = []
         self.api_reads = []
         reads = 0
         history_reads = 0
         native_reads = 0
         review_reads = 0
+        posted_reviews = []
         pr = {
             "number": 9, "state": "open", "draft": False, "title": "Change",
             "body": "", "changed_files": 1, "mergeable_state": "behind" if behind else "clean", "head": {"sha": "head", "ref": "feature", "repo": {"full_name": "h0lang/h0"}},
@@ -814,6 +846,9 @@ class ReviewTests(unittest.TestCase):
             nonlocal reads, history_reads, native_reads, review_reads
             if method != "GET":
                 self.writes.append((path, method, body))
+                if path.endswith('/reviews'):
+                    posted_reviews.append(submitted_review(body['body'], review_id=9999))
+                    return posted_reviews[-1]
                 return {"sha": "refresh", "object": {"sha": MERGE_SHA}}
             self.api_reads.append(path)
             if path.startswith("/compare/"):
@@ -848,7 +883,12 @@ class ReviewTests(unittest.TestCase):
                 return {"tree": {"sha": "tree"}, "parents": [{"sha": "old-base" if stale_merge else "base"}, {"sha": "head"}]}
             if "/reviews?" in path:
                 review_reads += 1
-                items = review_sequence[min(review_reads - 1, len(review_sequence) - 1)] if review_sequence is not None else previous or []
+                items = review_sequence[min(review_reads - 1, len(review_sequence) - 1)] if review_sequence is not None else (previous or []) + posted_reviews
+                if review_reads >= 2 and items:
+                    if second_history_change == 'approval-deleted':
+                        items = items[:-1]
+                    elif second_history_change == 'approval-edited':
+                        items = items[:-1] + [dict(items[-1], body=items[-1]['body'].replace('W10=', 'WyBd'))]
                 page = int(path.rsplit('page=', 1)[1])
                 start = (page - 1) * 100
                 return [dict(item, state=item.get("state", "COMMENTED"), id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items[start:start + 100], start)]
@@ -1113,7 +1153,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.writes, [])
 
     def test_new_evidence_reconsiders_previous_rejection(self):
-        self.execute(context="new-evidence", resolve_prior=True, previous=[{
+        self.execute_review(context="new-evidence", resolve_prior=True, previous=[{
             "user": {"login": "github-actions[bot]"}, "commit_id": "head",
             "body": f"<!-- h0-ai-review head=head base=base policy=13 description={DESCRIPTION_ID} context=none -->\nReview\nDecision: reject",
         }])
@@ -1723,6 +1763,20 @@ class RejectionContextTests(unittest.TestCase):
         self.context.start()
         self.addCleanup(self.context.stop)
 
+    def run_scenario(self, **options):
+        scenario = ReviewTests()
+        scenario.execute_review(**options)
+        return scenario
+
+    def assert_no_work(self, scenario):
+        self.assertEqual(scenario.model_calls, 0)
+        self.assertEqual(scenario.writes, [])
+
+    def assert_review_only(self, scenario):
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertFalse(scenario.merged())
+        self.assertEqual(len(scenario.writes), 1)
+
     def record(self, decision='reject', manifest=None, resolutions=None, review_id=1):
         manifest = [] if manifest is None else manifest
         resolutions = [] if resolutions is None else resolutions
@@ -1764,8 +1818,7 @@ class RejectionContextTests(unittest.TestCase):
         events = []
         with controller_patch('retain_pending_rejection', side_effect=lambda *args: events.append('retain')), \
                 controller_patch('preserve_publication_hold', side_effect=lambda *args: events.append('diagnostic')):
-            scenario = ReviewTests()
-            scenario.execute(decision='reject', model_summary='X' * 70000)
+            scenario = self.run_scenario(decision='reject', model_summary='X' * 70000)
         self.assertEqual(events, ['retain', 'diagnostic'])
         self.assertFalse(scenario.merged())
         self.assertEqual(len(scenario.writes), 1)
@@ -1773,8 +1826,7 @@ class RejectionContextTests(unittest.TestCase):
     def test_completed_reject_is_retained_and_published_after_description_edit(self):
         for summary in ('Completed finding', 'Completed finding. ' * 5000):
             with self.subTest(oversized=len(summary) > 65536), controller_patch('retain_pending_rejection') as retain:
-                first = ReviewTests()
-                first.execute(decision='reject', model_summary=summary, edited_description=True)
+                first = self.run_scenario(decision='reject', model_summary=summary, edited_description=True)
                 self.assertEqual(retain.call_count, 1)
                 original_pr, decision, complete, public = retain.call_args.args
                 self.assertEqual(original_pr['body'], '')
@@ -1815,7 +1867,7 @@ class RejectionContextTests(unittest.TestCase):
         with controller_patch('pending_rejections', return_value=[pending]) as load, \
                 controller_patch('claim_rejection_delivery', return_value=True) as claim:
             with self.assertRaisesRegex(ValueError, 'review limit'):
-                scenario.execute(previous=[large])
+                scenario.execute_review(previous=[large])
         self.assertEqual(load.call_count, 0)
         self.assertEqual(claim.call_count, 0)
         self.assertEqual(scenario.writes, [])
@@ -1846,8 +1898,7 @@ class RejectionContextTests(unittest.TestCase):
                 review.main()
             self.assertEqual(model.call_count, 0)
             self.assertEqual(len(writes), 1)
-        # A timeout may have committed remotely. An authenticated exact readback
-        # is sufficient proof; neither a duplicate POST nor a new model call is needed.
+        # Exact authenticated readback proves a timed-out POST; do not repost/reinfer.
         published = submitted_review(record['publication_body'], review_id=11, user={'id': review.REVIEWER_ID})
         fail_post = False
         with controller_patch('github', side_effect=github), controller_patch('pending_rejections', return_value=[record]), \
@@ -1865,7 +1916,7 @@ class RejectionContextTests(unittest.TestCase):
         published = submitted_review(record['publication_body'], review_id=11, user={'id': review.REVIEWER_ID})
         scenario = ReviewTests()
         with controller_patch('pending_rejections', return_value=[record]), controller_patch('claim_rejection_delivery') as claim:
-            scenario.execute(previous=[published], resolve_prior=True, context='new-independent-evidence')
+            scenario.execute_review(previous=[published], resolve_prior=True, context='new-independent-evidence')
         self.assertEqual(scenario.model_calls, 1)
         self.assertTrue(scenario.merged())
         self.assertEqual(claim.call_count, 0)
@@ -1908,8 +1959,7 @@ class RejectionContextTests(unittest.TestCase):
             self.assertEqual(model.call_count, 0)
 
     def test_exact_publication_budget_preserves_complete_approval(self):
-        scenario = ReviewTests()
-        scenario.execute(model_summary=self.publication_summary())
+        scenario = self.run_scenario(model_summary=self.publication_summary())
         self.assertEqual(scenario.model_calls, 1)
         self.assertTrue(scenario.merged())
         posts = [body for path, method, body in scenario.writes if path.endswith('/reviews')]
@@ -1920,48 +1970,36 @@ class RejectionContextTests(unittest.TestCase):
     def test_one_byte_over_budget_is_terminal_without_model_retry(self):
         scenario = ReviewTests()
         with controller_patch('preserve_publication_hold', side_effect=OSError('Diagnostic unavailable')) as preserve:
-            scenario.execute(model_summary=self.publication_summary(1))
-        self.assertEqual(scenario.model_calls, 1)
-        self.assertFalse(scenario.merged())
-        self.assertEqual(len(scenario.writes), 1)
+            scenario.execute_review(model_summary=self.publication_summary(1))
+        self.assert_review_only(scenario)
         self.assertEqual(preserve.call_count, 1)
         self.assertEqual(len(preserve.call_args.args[2].encode('utf-8')), review.REVIEW_BODY_LIMIT + 1)
         body = scenario.writes[0][2]['body']
         self.assertLessEqual(len(body.encode('utf-8')), review.REVIEW_BODY_LIMIT)
         self.assertTrue(body.endswith('Decision: coverage-blocked'))
         hold = submitted_review(body)
-        retry = ReviewTests()
-        retry.execute(previous=[self.record('approve', [], [], review_id=8), hold])
-        self.assertEqual(retry.model_calls, 0)
-        self.assertEqual(retry.writes, [])
+        retry = self.run_scenario(previous=[self.record('approve', [], [], review_id=8), hold])
+        self.assert_no_work(retry)
 
     def test_coverage_hold_is_terminal_after_rejection_added_edited_or_removed(self):
         prior = self.record(review_id=1)
         prior['body'] = ('<!-- h0-ai-review head=head base=base policy=13 description='
                          + DESCRIPTION_ID + ' context=none -->\nEarlier finding\nDecision: reject')
-        first = ReviewTests()
-        first.execute(previous=[prior], resolve_prior=True, model_summary='X' * 70000)
-        self.assertEqual(first.model_calls, 1)
-        self.assertFalse(first.merged())
-        self.assertEqual(len(first.writes), 1)
+        first = self.run_scenario(previous=[prior], resolve_prior=True, model_summary='X' * 70000)
+        self.assert_review_only(first)
         hold = submitted_review(first.writes[0][2]['body'])
         self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
         edited = {**prior, 'body': prior['body'].replace('Earlier finding', 'Edited finding')}
         added = {**prior, 'id': 2}
         for label, history in [('added', [prior, added]), ('edited', [edited]), ('removed', [])]:
             with self.subTest(change=label):
-                retry = ReviewTests()
-                retry.execute(previous=history + [hold], resolve_prior=True)
-                self.assertEqual(retry.model_calls, 0)
-                self.assertEqual(retry.writes, [])
+                retry = self.run_scenario(previous=history + [hold], resolve_prior=True)
+                self.assert_no_work(retry)
                 self.assertFalse(retry.merged())
 
     def test_oversized_rejection_marks_unavailable_findings_across_contexts(self):
-        first = ReviewTests()
-        first.execute(decision='reject', model_summary='Rejected finding. ' * 5000)
-        self.assertEqual(first.model_calls, 1)
-        self.assertFalse(first.merged())
-        self.assertEqual(len(first.writes), 1)
+        first = self.run_scenario(decision='reject', model_summary='Rejected finding. ' * 5000)
+        self.assert_review_only(first)
         hold = submitted_review(first.writes[0][2]['body'])
         self.assertIn('<!-- h0-unpublished-rejection -->', hold['body'].splitlines())
         self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
@@ -1994,12 +2032,10 @@ class RejectionContextTests(unittest.TestCase):
             self.assertEqual(review.rejection_manifest(changed, [hold]), [])
 
     def test_oversized_approval_hold_does_not_invent_unavailable_rejections(self):
-        first = ReviewTests()
-        first.execute(model_summary='X' * 70000)
+        first = self.run_scenario(model_summary='X' * 70000)
         hold = submitted_review(first.writes[0][2]['body'])
         self.assertNotIn('<!-- h0-unpublished-rejection -->', hold['body'])
-        retry = ReviewTests()
-        retry.execute(previous=[hold], context='new-evidence')
+        retry = self.run_scenario(previous=[hold], context='new-evidence')
         self.assertEqual(retry.model_calls, 1)
         self.assertTrue(retry.merged())
 
@@ -2016,31 +2052,24 @@ class RejectionContextTests(unittest.TestCase):
         reason = 'Independent reference evidence validates this behavior. ' * 5
         scenario = ReviewTests()
         with controller_patch('preserve_publication_hold') as preserve:
-            scenario.execute(previous=history, resolve_prior=True, resolution_reason=reason)
-        self.assertEqual(scenario.model_calls, 1)
-        self.assertFalse(scenario.merged())
-        self.assertEqual(len(scenario.writes), 1)
+            scenario.execute_review(previous=history, resolve_prior=True, resolution_reason=reason)
+        self.assert_review_only(scenario)
         self.assertEqual(preserve.call_count, 1)
         complete = preserve.call_args.args[1]['resolutions']
         self.assertEqual(len(complete), 200)
         self.assertTrue(all(item['reason'] == reason for item in complete))
         self.assertGreater(len(preserve.call_args.args[2].encode('utf-8')), review.REVIEW_BODY_LIMIT)
         hold = submitted_review(scenario.writes[0][2]['body'], review_id=201)
-        retry = ReviewTests()
-        retry.execute(previous=history + [hold])
-        self.assertEqual(retry.model_calls, 0)
-        self.assertEqual(retry.writes, [])
+        retry = self.run_scenario(previous=history + [hold])
+        self.assert_no_work(retry)
 
     def test_publication_budget_counts_utf8_bytes_conservatively(self):
         pr = dict(self.pr, base=dict(self.pr['base'], ref='main'))
         base = review.render_review_body(pr, [], {'decision': 'approve', 'summary': '',
                                                   'findings': [], 'resolutions': []})
         summary = '\U0001f600' * ((review.REVIEW_BODY_LIMIT - len(base.encode('utf-8'))) // 4 + 1)
-        scenario = ReviewTests()
-        scenario.execute(model_summary=summary)
-        self.assertEqual(scenario.model_calls, 1)
-        self.assertFalse(scenario.merged())
-        self.assertEqual(len(scenario.writes), 1)
+        scenario = self.run_scenario(model_summary=summary)
+        self.assert_review_only(scenario)
         self.assertTrue(scenario.writes[0][2]['body'].endswith('Decision: coverage-blocked'))
 
     def check_history_bound_hold(self, history, error_message, context='none'):
@@ -2086,13 +2115,12 @@ class RejectionContextTests(unittest.TestCase):
         for context in ('none', 'fresh-matching-evidence-context'):
             with self.subTest(context=context):
                 result = self.check_history_bound_hold(
-                    history, 'Trusted rejection context exceeds review limit', context)
+                    history, 'Complete review history exceeds review limit', context)
                 self.assertEqual(result['pages_read'], [1])
 
     def test_incomplete_32_page_history_holds_before_stale_cache_or_model(self):
         def full_page(page):
-            return [self.record('approve', [], [], review_id=(page - 1) * 100 + index + 1)
-                    for index in range(100)]
+            return [{} for index in range(100)]
         result = self.check_history_bound_hold(full_page, 'Incomplete review inventory')
         self.assertEqual(result['pages_read'], list(range(1, 33)))
 
@@ -2105,7 +2133,7 @@ class RejectionContextTests(unittest.TestCase):
             review.validate_resolutions(manifest, [])
         scenario = ReviewTests()
         with self.assertRaises(ValueError):
-            scenario.execute(previous=[rejected], context='new-description')
+            scenario.execute_review(previous=[rejected], context='new-description')
         self.assertFalse(scenario.merged())
 
     def test_stable_numeric_identity_retains_renamed_reviewer_and_rejects_impostor(self):
@@ -2154,8 +2182,7 @@ class RejectionContextTests(unittest.TestCase):
         manifest = review.rejection_manifest(self.pr, [rejected])
         self.assertEqual(review.cached_verdict(self.pr, [rejected], manifest), 'reject')
         for _ in range(2):
-            scenario = ReviewTests()
-            scenario.execute(previous=[rejected])
+            scenario = self.run_scenario(previous=[rejected])
             self.assertEqual(scenario.model_calls, 0)
             self.assertFalse(scenario.merged())
 
@@ -2175,8 +2202,7 @@ class RejectionContextTests(unittest.TestCase):
 
     def test_current_bound_approval_is_reused_without_another_model_call(self):
         approval = self.record('approve', [], [], review_id=2)
-        scenario = ReviewTests()
-        scenario.execute(previous=[approval])
+        scenario = self.run_scenario(previous=[approval])
         self.assertEqual(scenario.model_calls, 0)
         self.assertTrue(scenario.merged())
 
@@ -2188,12 +2214,12 @@ class RejectionContextTests(unittest.TestCase):
         newer = self.record('approve', manifest, resolutions, review_id=3)
         newer['body'] = newer['body'].replace('resolutions=' + review.canonical_digest(resolutions),
                                               'resolutions=' + '0' * 64)
-        history = [rejection, older, newer]
-        self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
-        scenario = ReviewTests()
-        scenario.execute(previous=history)
-        self.assertEqual(scenario.model_calls, 0)
-        self.assertFalse(scenario.merged())
+        for record in (newer, dict(older, id=4, body=older['body'].replace('Decision: approve', 'Decision: invalid'))):
+            history = [rejection, older, record]
+            self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
+            scenario = self.run_scenario(previous=history)
+            self.assert_no_work(scenario)
+            self.assertFalse(scenario.merged())
 
     def test_unknown_resolution_id_and_null_hash_fail_closed_in_cache(self):
         rejection = self.record()
@@ -2206,9 +2232,8 @@ class RejectionContextTests(unittest.TestCase):
         newer = self.record('approve', manifest, malformed, review_id=3)
         history = [rejection, older, newer]
         self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
-        scenario = ReviewTests()
-        scenario.execute(previous=history)
-        self.assertEqual(scenario.model_calls, 0)
+        scenario = self.run_scenario(previous=history)
+        self.assert_no_work(scenario)
         self.assertFalse(scenario.merged())
 
     def test_edit_or_deletion_invalidates_cached_approval_without_auto_retry(self):
@@ -2219,27 +2244,25 @@ class RejectionContextTests(unittest.TestCase):
         for history in ([approval], [edited, approval]):
             current = review.rejection_manifest(self.pr, history)
             self.assertEqual(review.cached_verdict(self.pr, history, current), 'rejection-context-changed')
-            scenario = ReviewTests()
-            scenario.execute(previous=history)
+            scenario = self.run_scenario(previous=history)
             self.assertEqual(scenario.model_calls, 0)
             self.assertFalse(scenario.merged())
 
     def test_new_rejection_during_model_review_prevents_approval_publication(self):
-        scenario = ReviewTests()
-        scenario.execute(review_sequence=[[], [self.record()]])
+        scenario = self.run_scenario(review_sequence=[[], [self.record()]])
         self.assertEqual(scenario.model_calls, 1)
         self.assertEqual(scenario.writes, [])
 
     def test_new_rejection_after_approval_blocks_final_integration(self):
-        scenario = ReviewTests()
-        scenario.execute(review_sequence=[[], [], [self.record()]])
-        self.assertEqual(scenario.model_calls, 1)
-        self.assertFalse(scenario.merged())
-        self.assertTrue(any(path.endswith('/reviews') for path, _, _ in scenario.writes))
+        for change in (None, 'approval-deleted', 'approval-edited'):
+            scenario = self.run_scenario(review_sequence=[[], [], [self.record()]] if change is None else None,
+                             second_history_change=change)
+            self.assertEqual(scenario.model_calls, 1)
+            self.assertFalse(scenario.merged())
+            self.assertTrue(any(path.endswith('/reviews') for path, _, _ in scenario.writes))
 
     def test_fresh_evidence_can_explicitly_resolve_false_positive(self):
-        scenario = ReviewTests()
-        scenario.execute(previous=[self.record()], context='new-exact-head-evidence', resolve_prior=True)
+        scenario = self.run_scenario(previous=[self.record()], context='new-exact-head-evidence', resolve_prior=True)
         self.assertTrue(scenario.merged())
         self.assertEqual(scenario.model_calls, 1)
         body = scenario.writes[0][2]['body']
@@ -2247,48 +2270,47 @@ class RejectionContextTests(unittest.TestCase):
         self.assertIn('profile=h0 ', body)
 
     def test_description_change_during_final_history_refresh_stops_integration(self):
-        scenario = ReviewTests()
-        scenario.execute(edited_during_review_refresh=True)
+        scenario = self.run_scenario(edited_during_review_refresh=True)
         self.assertFalse(scenario.merged())
 
     def test_retarget_during_final_history_refresh_stops_integration(self):
-        scenario = ReviewTests()
-        scenario.execute(retargeted_during_review_refresh=True)
+        scenario = self.run_scenario(retargeted_during_review_refresh=True)
         self.assertFalse(scenario.merged())
 
     def test_close_during_final_history_refresh_stops_integration(self):
-        scenario = ReviewTests()
-        scenario.execute(closed_during_review_refresh=True)
+        scenario = self.run_scenario(closed_during_review_refresh=True)
         self.assertFalse(scenario.merged())
 
     def test_description_change_during_publication_history_stops_review(self):
-        scenario = ReviewTests()
-        scenario.execute(second_history_change='description')
+        scenario = self.run_scenario(second_history_change='description')
         self.assertEqual(scenario.writes, [])
 
     def test_retarget_during_publication_history_stops_review(self):
-        scenario = ReviewTests()
-        scenario.execute(second_history_change='retarget')
+        scenario = self.run_scenario(second_history_change='retarget')
         self.assertEqual(scenario.writes, [])
 
     def test_close_during_publication_history_stops_review(self):
-        scenario = ReviewTests()
-        scenario.execute(second_history_change='closed')
+        scenario = self.run_scenario(second_history_change='closed')
         self.assertEqual(scenario.writes, [])
 
     def test_cached_approval_checks_metadata_after_its_final_history_fetch(self):
         approval = self.record('approve', [], [], review_id=2)
-        # Cached approvals do not post a review; their second history fetch is
-        # the final integration refresh rather than the publication refresh.
-        for change in ('description', 'retarget', 'closed'):
+        # Cached approval's second history fetch is the integration refresh.
+        for change in ('description', 'retarget', 'closed', 'approval-deleted', 'approval-edited'):
             with self.subTest(change=change):
-                scenario = ReviewTests()
-                scenario.execute(previous=[approval], second_history_change=change)
-                self.assertEqual(scenario.model_calls, 0)
-                self.assertEqual(scenario.writes, [])
+                scenario = self.run_scenario(previous=[dict(approval, id=1), approval], second_history_change=change)
+                self.assert_no_work(scenario)
+
+    def test_unfiltered_history_bytes_hold_before_cache_or_model(self):
+        for body in ('unrelated' * 20000, self.record('approve', [], [])['body'] + 'x' * 150000):
+            item = dict(self.record(), body=body)
+            result = self.check_history_bound_hold([item], 'Complete review history exceeds review limit')
+            self.assertEqual(result['pages_read'], [1])
+        with controller_patch('github', return_value=[{'body': 'x' * 149986}]):
+            self.assertEqual(len(review.review_history('/pulls/9')), 1)
 
     def test_incomplete_review_history_and_duplicate_rejections_fail_closed(self):
-        with controller_patch('github', return_value=[self.record()] * 100):
+        with controller_patch('github', return_value=[{}] * 100):
             with self.assertRaisesRegex(ValueError, 'Incomplete review inventory'):
                 review.review_history('/pulls/9')
         with self.assertRaises(ValueError):

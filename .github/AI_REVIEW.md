@@ -4,34 +4,34 @@ The local controller uses an existing Codex ChatGPT login and saved GitHub crede
 
 ## Prior findings and review attempts
 
-Policy 14 authenticates review-API records by `/user` numeric ID, commit/head/base, submitted state and marker. Login is display data. Pending drafts never prove public delivery or enter manifests/caches. The trusted CLI fixes profiles; legacy unknown profiles are not inferred authority.
+Policy 14 binds submitted reviews to `/user` numeric ID, commit/head/base and marker. Login is display-only. Pending drafts prove no verdict/delivery; CLI profiles cannot infer unknown legacy profiles.
 
-Same-snapshot inference receives every trusted rejection as data. Approval needs explicit per-ID/body-hash resolutions, including evidence-based false-positive resolutions. Policy/profile/context and complete rejection/resolution digests bind caches. Changed/malformed caches hold without older-approval fallback. Rejected/coverage-blocked contexts are terminal.
+Inference receives all trusted rejections as data; approval resolves each ID/body hash, including false-positive evidence. Policy/profile/context and rejection/resolution digests bind caches. Invalid caches hold without fallback; reject/coverage-blocked contexts stay terminal.
 
-Complete history precedes recovery/cache/inference: 32 pages of 100 reviews, at most 150,000 serialized JSON bytes including rejection bodies. Incomplete/over-bound history means model0/new-verdict0/merge0; no truncation or guaranteed arbitrarily large reevaluation.
+Before recovery/cache/inference, read all history: 32 pages of 100 reviews, 150,000 serialized JSON bytes. Count each page before filtering. Incomplete/over-bound history holds with model0/new-verdict0/merge0. No truncation or unbounded reevaluation.
 
 ### Private state
 
-Scope is account/repository/PR/head/base. Contexts/profiles share its caps; other scopes do not. Cache reuse creates no attempt. Immediately before inference, persist a unique nonce intent binding policy/profile/checks, description/context and rejection digest. Then durably bind the completed decision digest/count before retention. Completion requires that original result binding and either validated approval without findings or the exact durable rejected record. Another record/nonce cannot substitute; missing bindings remain held.
+Caps scope to account/repository/PR/head/base across contexts/profiles. Cache reuse creates no intent. Before inference persist a nonce binding policy/checks/profile, description/context and rejection digest. Bind the result digest/count before retention. Completion needs that result plus validated approval without findings or exact durable rejection; no record/nonce substitution.
 
-Partial pre-call storage invokes no model. Model errors/uncertain interruption or failed result/retention/receipt storage block cache, inference and publication across contexts/profiles, even with older delivered records. They are unknown holds, not fabricated verdicts or watch retries. Never delete holds to retry. Original validated results may recover; genuine new head/base is separate, with old evidence retained rather than resolved.
+Pre-call storage failure means model0. Model errors, interruption or result/retention/receipt failure hold cache/inference/publication despite older delivered records. Do not delete holds to retry. Original results may recover; new head/base is separate, not resolution of old evidence.
 
-Normalize approve-plus-findings to reject before approval-only resolution checks. Retain original rejected identity/description/decision/bodies before preflight/optional diagnostics. Description edits may still publish rejection; approval guards stay strict. Draft/closed/API failures retain evidence; recovery targets only the original PR snapshot.
+Normalize approve-with-findings before resolution validation. Retain rejection identity/description/decision/bodies before preflight/optional diagnostics. Only rejection permits description drift. Draft/closed/API failures preserve original-snapshot evidence.
 
 | Bound | Limit |
 | --- | --- |
-| Complete public body, with markers/resolutions | 65,536 UTF-8 bytes |
+| Public body including markers/resolutions | 65,536 UTF-8 bytes |
 | Pending records per scope | 128; 2,097,152 serialized UTF-8 bytes each |
 | Coverage-hold metadata | 4,096 serialized UTF-8 bytes |
 | Attempts per scope | 128; start/result/receipt metadata 4,096 bytes each |
 
-Over-bound public output gets a compact terminal hold, never truncated approval. `h0-unpublished-rejection` blocks same-snapshot approval across contexts/profiles while findings are unavailable; an oversized approval invents no findings. Before private overflow, persist the scope blocker, then the complete canonical-hash-bound diagnostic. Missing diagnostics keep model0/write0. No oversized/129th operational record or splitting around caps; diagnostics are evidence, not guaranteed automatic recovery.
+Oversized public output gets terminal hold, never truncated approval. `h0-unpublished-rejection` blocks approval across contexts/profiles while findings are unavailable; oversized approval invents none. Before private overflow persist blocker then complete hash-bound diagnostic. Missing diagnostics keep model0/write0. No oversized/129th record, cap splitting or guaranteed recovery.
 
-One durable claim permits one rejection POST. Only authenticated exact submitted-body readback proves delivery. Unknown outcomes stay held without duplicate POST or inference; claim-before-POST crashes may hold conservatively. Publicly recovered findings still need ordinary resolution.
+One durable claim permits one rejection POST. Only authenticated exact submitted-body readback proves delivery. Unknown POST/crash outcomes hold without duplicate POST or inference. Recovered findings still require resolution.
 
-Shared [IO](scripts/review_private_io.py) validates/resyncs regular owner-private SHA files; callers check schema/identity. Hashes confer no remote authority. POSIX syncs files and directory chains; Windows evidence stops at file sync/restart, without equivalent power-loss or physical power-cut claims. Empty pending namespaces hold interrupted retention. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds` and `publication-holds` on upgrades. Export/hash-verify `ai_review.py`, `review_local.py` and `review_private_io.py` together from one verified source; a missing helper fails startup. Unsupported state fails closed; no new remote storage/permissions.
+Shared [IO](scripts/review_private_io.py) resyncs/validates regular owner-private SHA files; callers check schema/identity. Hashes grant no remote authority. POSIX syncs files/directories; Windows proves file sync/restart, not equivalent power-loss durability. Empty pending namespaces hold. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds`, `publication-holds` on upgrade. Export/hash-verify `ai_review.py`, `review_local.py`, `review_private_io.py` together; missing helper fails startup. No remote storage/permission changes.
 
-Approval publication/integration refresh manifests/private attempts before final metadata/main checks, including cached approvals. GitHub observation/ref updates remain non-atomic. All native/protection/trusted-snapshot gates below remain mandatory. This source change deploys no workers. The existing required native controller-test runner also loads the independent `PrivateIOTests`; no check names or trusted workflow are changed.
+Refresh manifests/attempts then metadata/main before approval publication/integration. Integration revalidates the same approval ID/body hash/resolutions; deletion/edit/replacement holds cached/new approvals. GitHub observation/ref update is non-atomic. Native/protection/snapshot gates stay mandatory. No deployment/workflow/check-name changes; native tests include `PrivateIOTests`.
 
 
 ## Controller operation

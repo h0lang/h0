@@ -391,6 +391,8 @@ def review_history(path):
         if not isinstance(batch, list) or len(batch) > 100:
             raise ValueError('Invalid review inventory')
         history.extend(batch)
+        if len(json.dumps(history).encode()) > 150000:
+            raise ReviewCoverageError("Complete review history exceeds review limit")
         if len(batch) < 100:
             return history
     raise ValueError('Incomplete review inventory')
@@ -428,8 +430,7 @@ def rejection_manifest(pr, history):
         if verdict != 'reject':
             continue
         profile = match.group(6)
-        # Historical markers cannot prove their profile. Retain their finding as
-        # explicitly unscoped data; never invent a profile or reuse their approval.
+        # Legacy markers retain unscoped findings, not profile/approval authority.
         review_id = item.get('id')
         if not isinstance(review_id, int) or isinstance(review_id, bool) or review_id in ids:
             raise ValueError('Invalid trusted rejection identity')
@@ -542,8 +543,7 @@ def recover_pending_rejections(pr, history):
                 or github('/git/ref/heads/' + quote(pr['base']['ref'], safe=''))['object']['sha'] != pr['base']['sha']
                 or current['state'] != 'open' or current['draft']):
             return False
-        # The original description marker is intentional: rejected findings apply
-        # to the reviewed code snapshot even if its description has since changed.
+        # Keep the rejection's original marker across description drift.
         if not claim_rejection_delivery(pr, body):
             return False
         github('/pulls/' + str(NUMBER) + '/reviews', 'POST', {
@@ -552,7 +552,7 @@ def recover_pending_rejections(pr, history):
     return True
 
 
-def cached_verdict(pr, history, manifest):
+def cached_verdict(pr, history, manifest, receipt=False):
     for item in reversed(history):
         match = authenticated_review(item, pr)
         if (not match or int(match.group(3)) != REVIEW_POLICY
@@ -560,14 +560,11 @@ def cached_verdict(pr, history, manifest):
                 or match.group(6) != REVIEW_PROFILE):
             continue
         verdict = item['body'].rsplit('Decision: ', 1)[-1].strip()
-        # A rejected or coverage-blocked context stays terminal even if its
-        # rejection inventory changes. Only approvals require the current digest.
+        # Reject/blocked stays terminal; only approval binds the current digest.
         if verdict in ('reject', 'coverage-blocked'):
             return verdict
-        if match.group(7) != canonical_digest(manifest):
-            return 'rejection-context-changed' if verdict == 'approve' else None
-        if verdict != 'approve':
-            continue
+        if verdict != 'approve' or match.group(7) != canonical_digest(manifest):
+            return 'rejection-context-changed'
         records = re.findall(r'^<!-- h0-rejection-resolutions ([A-Za-z0-9+/=]+) -->$', item['body'], re.M)
         if len(records) != 1:
             return 'rejection-context-changed'
@@ -578,12 +575,16 @@ def cached_verdict(pr, history, manifest):
             return 'rejection-context-changed'
         if canonical_digest(resolutions) != match.group(8):
             return 'rejection-context-changed'
-        return verdict
+        if type(item.get('id')) is not int or item['id'] <= 0:
+            return 'rejection-context-changed'
+        return (item['id'], canonical_digest(item['body'])) if receipt else verdict
     return None
 
 
-def rejections_unchanged(pr, manifest):
-    return rejection_manifest(pr, review_history('/pulls/' + str(NUMBER))) == manifest
+def rejections_unchanged(pr, manifest, approval=None):
+    history = review_history('/pulls/' + str(NUMBER))
+    return (rejection_manifest(pr, history) == manifest
+            and (approval is None or cached_verdict(pr, history, manifest, receipt=True) == approval))
 
 
 def main():
@@ -601,7 +602,9 @@ def main():
     if not recover_pending_rejections(pr, history):
         return
     marker = review_marker(pr, manifest, [])
-    verdict = cached_verdict(pr, history, manifest)
+    cached = cached_verdict(pr, history, manifest, receipt=True)
+    approval = cached if isinstance(cached, tuple) else None
+    verdict = 'approve' if approval else cached
     if verdict in ("coverage-blocked", "rejection-context-changed"):
         return
     decision = None
@@ -682,10 +685,14 @@ def main():
         # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
         if completed_rejection and not claim_rejection_delivery(pr, review_body):
             return
-        github(path + "/reviews", "POST", {
+        posted = github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
             "body": review_body,
         })
+        if verdict == "approve":
+            approval = cached_verdict(pr, [posted], manifest, receipt=True)
+            if not isinstance(approval, tuple) or posted['body'] != review_body:
+                return
     if verdict == "reject" or not MERGE_ENABLED:
         return
     deadline = time.monotonic() + 1800
@@ -733,7 +740,7 @@ def main():
                 return
             if not native_checks_passed(sha):
                 return
-            if not rejections_unchanged(pr, manifest):
+            if not rejections_unchanged(pr, manifest, approval):
                 return
             check_review_attempts(pr)
             current = github(path)
