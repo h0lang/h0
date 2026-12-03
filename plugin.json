@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "h0",
-  "version": "0.1.1",
-  "description": "Use the native Project H0 workflow to edit, check, build, and verify H0 Tape.",
+  "version": "0.1.2",
+  "description": "Edit and verify H0 Tape or use released H0 native tools in local agent workflows.",
   "author": {
     "name": "Project H0"
   },
@@ -12,16 +12,17 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "H0 Tape",
-        "shortDescription": "Edit and verify H0 Tape",
-        "longDescription": "Edit .h0 programs with the Project H0 language guide, build with the native compiler, and verify the executable on its target. The skill is intended for developers and coding agents working with H0. Install the native H0 toolchain for Windows or Linux x64 to run compiler commands.",
+        "displayName": "Project H0",
+        "shortDescription": "H0 Tape and standalone native tools",
+        "longDescription": "Edit .h0 programs with the native compiler, or use released H0 tools for local CI reports and MCP checks. The skills link task-specific examples and verification recipes for Windows and Linux x64. Compiler commands require the H0 toolchain; running a prebuilt utility does not.",
         "developerName": "Project H0",
         "category": "Developer Tools",
         "websiteURL": "https://h0lang.com/",
         "supportURL": "https://github.com/h0lang/h0/issues",
         "defaultPrompt": [
           "Check this .h0 file with the project compiler and explain any diagnostic.",
-          "Build the H0 program and verify its output with a focused test."
+          "Build the H0 program and verify its output with a focused test.",
+          "Use H0 native tools to turn a CI JSON summary and build log into a checked HTML report."
         ]
       }
     }

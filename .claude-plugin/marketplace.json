@@ -8,7 +8,7 @@
     {
       "name": "h0",
       "source": "./",
-      "description": "H0 Tape editing and native verification for coding agents."
+      "description": "H0 Tape editing, native verification, and released local tools for coding agents."
     }
   ]
 }

@@ -75,6 +75,16 @@ Copilot and Gemini list the skill as `h0-tape`. Install the native toolchain bel
 npx skills add h0lang/h0 --skill h0-tape
 ```
 
+### Use standalone tools with an agent
+
+For agent tasks using released utilities, install the [H0 Native Tools skill](skills/h0-native-tools/SKILL.md):
+
+```sh
+npx skills add h0lang/h0 --skill h0-native-tools
+```
+
+The skill routes local tool tasks to the task guide and verification recipes. It preserves the user's chosen tools and uses each utility's documented behavior.
+
 ### Native toolchain
 
 Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-03-r2.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-03-r2.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. The 2026-12-03 r2 archives include the [corpus JSON escaping fix](https://github.com/h0lang/h0/pull/56) and [POSIX path handling fix](https://github.com/h0lang/h0/pull/57); the native seed compiler is unchanged. A Git checkout or separate compiler toolchain is optional.
