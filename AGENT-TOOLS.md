@@ -31,6 +31,28 @@ These are first-party interoperability trials. They do not establish framework e
 
 [TOOLS-QUICKSTART.md](TOOLS-QUICKSTART.md) combines JSON filtering, log search and Markdown rendering into a CI report. It includes checksummed Windows and Linux downloads, exact commands and expected output. This is a useful starting point for a build agent that needs local utilities rather than a new server integration.
 
+## Let an agent discover the native-tools workflow
+
+The optional [H0 Native Tools skill](skills/h0-native-tools/SKILL.md) describes when the tools fit a task and how to verify their released executables. It preserves the user's selected tools and required formats. Install it only in a workspace where you want it available:
+
+```sh
+npx skills add h0lang/h0 --skill h0-native-tools
+```
+
+These first-party checks were performed on Windows x64 on 2026-12-03:
+
+| Client | What was exercised | Observed result and limit |
+| --- | --- | --- |
+| Agent Skills CLI 1.10.0 | One project-scoped Codex copy installation | Both skill files and the lock source commit matched the merged source. This did not run an agent task. |
+| OpenCode 1.19.6 | `opencode debug skill --pure` before and after copying the skill into `.agents/skills/h0-native-tools` in a fresh workspace | The added skill was absent before installation and present afterward with its exact body. This did not test model selection or tool execution. |
+| apogee 0.37.0 with local Qwen3-4B-Q4_K_M | Same report-building task in two arms, with and without `skills/h0-native-tools` | The model issued the same task query; apogee's local loader returned the H0 skill only in the installed arm, and the model described it. Only `load_skill` was offered, five shipped skills remained available, and no H0 utility was executed. |
+
+For apogee, copy this skill directory into your chosen workspace's `skills/h0-native-tools`. For OpenCode, use the project directory shown in the table. These paths were tested with the stated releases; other client versions may differ.
+
+The [apogee execution evidence ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-apogee-0.37.0-qwen3-4b-skill-retrieval-evidence-2026-12-03.zip) includes original model requests, streamed responses, tool events and an offline verifier. SHA-256: `09aebb48e450ffc52355dfb5a3a29496f6830eaff6afc03ce87ba0dc367e6f9d`. Its verifier checks the recorded execution; it does not rerun inference. Neither initial model request contained the H0 name or skill ID. This is one controlled task with one model, not a general benchmark or evidence that a small model can write H0 source.
+
+The skill is [listed on skills.sh](https://skills.sh/h0lang/h0/h0-native-tools). A separate Agent Skills CLI search for `CI JSON log report` did not return H0 at the time checked. The listing, our own installation and these compatibility checks do not establish general search placement, framework endorsement or outside adoption.
+
 ## Write H0 source
 
 Start at [llms.txt](llms.txt) for native compiler downloads and target-specific references. Install the [H0 Tape skill](README.md#install-the-h0-tape-skill) for your coding client. Read [EDIT.md](EDIT.md), then check and run an existing example on the actual target before changing source. The native compiler supports a subset of the full grammar in [AGENTS.md](AGENTS.md).
