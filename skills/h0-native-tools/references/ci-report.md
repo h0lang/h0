@@ -14,10 +14,15 @@ $grep = '.\h0-tools\bin\h0-grep.exe'
 $md = '.\h0-tools\bin\h0-md.exe'
 $jsonPath = '.\ci.json'
 $logPath = '.\ci.log'
-$markdownPath = '.\ci-report.md'
 $htmlPath = '.\ci-report.html'
+$jsonHandle = $null
+$logHandle = $null
 try {
-$htmlPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($htmlPath)
+foreach ($name in @('jq', 'grep', 'md', 'jsonPath', 'logPath', 'htmlPath')) {
+    Set-Variable -Name $name -Value ($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Get-Variable -Name $name -ValueOnly)))
+}
+$jsonHandle = [System.IO.File]::Open($jsonPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+$logHandle = [System.IO.File]::Open($logPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
 $ciJson = Get-Content -LiteralPath $jsonPath -Raw -ErrorAction Stop
 $failedJob = $ciJson | & $jq -r '.jobs[] | select(.exit_code != 0) | .name'
 if ($LASTEXITCODE -ne 0) { throw 'JSON selection failed' }
@@ -27,7 +32,9 @@ $report = @('# CI report', '', '## Failed jobs', '')
 $report += @($failedJob | ForEach-Object { '    ' + $_ })
 $report += @('', '## ERROR log matches', '')
 $report += @($errorLine | ForEach-Object { '    ' + $_ })
-$report | Set-Content -LiteralPath $markdownPath -Encoding utf8 -ErrorAction Stop
+$markdownPath = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($htmlPath), ('.ci-report-' + [guid]::NewGuid().ToString('N') + '.md'))
+$report | Out-File -LiteralPath $markdownPath -NoClobber -Encoding utf8 -ErrorAction Stop
+Write-Output "Markdown: $markdownPath"
 $pendingHtml = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($htmlPath), ('.ci-report-' + [guid]::NewGuid().ToString('N') + '.tmp'))
 [System.IO.File]::Open($pendingHtml, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None).Dispose()
 & $md $markdownPath | Set-Content -LiteralPath $pendingHtml -Encoding utf8 -ErrorAction Stop
@@ -36,6 +43,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Markdown rendering failed' }
 Get-Content -LiteralPath $htmlPath -Raw -ErrorAction Stop
 } catch {
     throw
+} finally {
+    if ($null -ne $logHandle) { $logHandle.Dispose() }
+    if ($null -ne $jsonHandle) { $jsonHandle.Dispose() }
 }
 ```
 
@@ -47,10 +57,15 @@ grep=./h0-tools/bin/h0-grep
 md=./h0-tools/bin/h0-md
 json=./ci.json
 log=./ci.log
-markdown=./ci-report.md
 html=./ci-report.html
+if [ "$html" -ef "$json" ] || [ "$html" -ef "$log" ]; then
+    printf '%s\n' 'HTML output aliases an input' >&2
+    exit 1
+fi
 failed_job=$("$jq" -r '.jobs[] | select(.exit_code != 0) | .name' < "$json") || exit 1
 error_line=$("$grep" -Fn ERROR "$log") || exit 1
+markdown_dir=$(mktemp -d "${html}.markdown.XXXXXX") || exit 1
+markdown="$markdown_dir/ci-report.md"
 indent_lines() {
     while IFS= read -r line || [ -n "$line" ]; do
         printf '    %s\n' "$line" || return 1
@@ -62,6 +77,7 @@ indent_lines() {
     printf '\n## ERROR log matches\n\n' || exit 1
     printf '%s\n' "$error_line" | indent_lines || exit 1
 ) > "$markdown" || exit 1
+printf 'Markdown: %s\n' "$markdown" || exit 1
 pending_html=$(mktemp "${html}.tmp.XXXXXX") || exit 1
 "$md" "$markdown" > "$pending_html" || exit 1
 mv -fT -- "$pending_html" "$html" || exit 1
@@ -74,7 +90,9 @@ These recipes expect a JSON object with a jobs array containing name and numeric
 
 The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job and numbered log match occupies its own source line; multiple matches retain their line breaks in the rendered code block.
 
-Both recipes render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave its temporary file for inspection. The shell recipe uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 and uses literal file paths, including names containing brackets.
+Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. A failed run can leave temporary files for inspection.
+
+The shell rejects HTML destinations that identify either input, including existing hard links and symlinks. It uses Linux mktemp, mv with -T support, and cat. The -T option treats the destination as the exact output path, so it does not move a report inside a directory. The Windows recipe requires PowerShell 7 on Windows x64, resolves paths against the PowerShell provider location and uses literal file paths, including names containing brackets. It holds read handles on both inputs without delete sharing until processing finishes, so final replacement cannot replace either open input. These recipes assume trusted local tools and no hostile concurrent input or temporary-file mutation; they do not provide execution isolation or a consistent snapshot against concurrent writers.
 
 Check the generated HTML for a CI report heading, the actual nonzero-exit job names and every matching ERROR line with its line number. Inspect the saved file rather than assuming successful tool exit proves the report is correct. Return the requested output path and disclose any unresolved mismatch.
 
