@@ -15,11 +15,11 @@ Use `mise exec --` before an H0 command to run it with this project's tools. To 
 | Command | Version | Project |
 | --- | --- | --- |
 | `h0-grep` | 0.2.0 | [Text search](https://github.com/h0lang/h0-grep) |
-| `h0-jq` | 0.2.3 | [JSON queries](https://github.com/h0lang/h0-jq) |
+| `h0-jq` | 0.2.4 | [JSON queries](https://github.com/h0lang/h0-jq) |
 | `h0-mcp` | 0.1.1 | [Local stdio MCP server](https://github.com/h0lang/h0-mcp) |
 | `h0-md` | 0.1.2 | [Markdown rendering](https://github.com/h0lang/h0-md) |
 | `h0-redis` | 0.2.0 | [Local RESP2 server](https://github.com/h0lang/h0-redis) |
 
 When updating a pin, update its version, asset URLs, and both SHA-256 values together. The values in this file match the checksum manifests from the respective releases.
 
-The h0-jq 0.2.3 package still prints `h0-jq 0.2.2` in its legacy version banner. Identify it by the pinned release URL and SHA-256; this is disclosed in the [release notes](https://github.com/h0lang/h0-jq/releases/tag/v0.2.3).
+The pinned h0-jq 0.2.4 release reports `h0-jq 0.2.4`. It rejects trailing JSON in `--argjson` values and malformed JSON in `--slurpfile` inputs; see the [release notes](https://github.com/h0lang/h0-jq/releases/tag/v0.2.4).
