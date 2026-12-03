@@ -205,6 +205,37 @@ class ProfileTests(unittest.TestCase):
                     self.assertEqual(result is not None, not missing and not wrong_checkout)
 
 
+class PublicationPersistenceTests(unittest.TestCase):
+    def test_complete_held_result_is_private_and_not_truncated(self):
+        import hashlib
+        import json
+        import tempfile
+        adapter_spec = importlib.util.spec_from_file_location(
+            'hold_adapter', Path(__file__).with_name('review_local.py'))
+        adapter = importlib.util.module_from_spec(adapter_spec)
+        adapter_spec.loader.exec_module(adapter)
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        pr = {'number': 9, 'head': {'sha': 'head'}, 'base': {'sha': 'base'},
+              'title': 'Fixture', 'body': ''}
+        decision = {'decision': 'approve', 'summary': 'Complete candidate', 'findings': [],
+                    'resolutions': [{'review_id': 1, 'body_sha256': 'a' * 64,
+                                     'disposition': 'resolved_by_evidence', 'reason': 'reason' * 20000}]}
+        body = 'Complete review body\n' * 5000
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            path = adapter.save_publication_hold(runtime, pr, decision, body)
+            raw = path.read_bytes()
+            saved = json.loads(raw)
+            self.assertEqual(saved['decision'], decision)
+            self.assertEqual(saved['complete_review_body'], body)
+            self.assertEqual(path.stem, hashlib.sha256(raw).hexdigest())
+            self.assertEqual(adapter.save_publication_hold(runtime, pr, decision, body), path)
+            self.assertEqual(len(list((runtime / 'publication-holds').glob('*.json'))), 1)
+            if os.name != 'nt':
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+
 class ReviewTests(unittest.TestCase):
     def setUp(self):
         review.HISTORY_CYCLE = -1
@@ -212,7 +243,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False, second_history_change=None):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False, second_history_change=None, model_summary='Review', resolution_reason=None):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -264,7 +295,9 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 review_reads += 1
                 items = review_sequence[min(review_reads - 1, len(review_sequence) - 1)] if review_sequence is not None else previous or []
-                return [dict(item, id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items)]
+                page = int(path.rsplit('page=', 1)[1])
+                start = (page - 1) * 100
+                return [dict(item, id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items[start:start + 100], start)]
             if "/actions/workflows/ci.yml/runs?" in path:
                 return {"workflow_runs": [{"id": suite, "head_sha": "head", "event": "pull_request", "check_suite_id": suite,
                     "created_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
@@ -323,9 +356,9 @@ class ReviewTests(unittest.TestCase):
 
         def model_decision(pr, files, manifest):
             resolutions = [{"review_id": item["review_id"], "body_sha256": item["body_sha256"],
-                            "disposition": "resolved_by_evidence", "reason": "Independent exact-head reference proof establishes the earlier claim was a false positive"}
+                            "disposition": "resolved_by_evidence", "reason": resolution_reason if resolution_reason is not None else "Independent exact-head reference proof establishes the earlier claim was a false positive"}
                            for item in manifest] if resolve_prior else []
-            return {"decision": decision, "summary": "Review", "findings": [], "resolutions": resolutions}
+            return {"decision": decision, "summary": model_summary, "findings": [], "resolutions": resolutions}
 
         with patch.dict(review.DISPATCHES, {}, clear=True), patch.object(review, "github", github), patch.object(
                 review, "review_changes",
@@ -1148,6 +1181,82 @@ class RejectionContextTests(unittest.TestCase):
         return [{'review_id': item['review_id'], 'body_sha256': item['body_sha256'],
                  'disposition': 'resolved_by_evidence', 'reason': 'Exact-head independent replay disproves this finding'}
                 for item in manifest]
+
+    def publication_summary(self, extra_bytes=0):
+        pr = dict(self.pr, base=dict(self.pr['base'], ref='main'))
+        decision = {'decision': 'approve', 'summary': '', 'findings': [], 'resolutions': []}
+        base_size = len(review.render_review_body(pr, [], decision).encode('utf-8'))
+        return 'x' * (review.REVIEW_BODY_LIMIT - base_size + extra_bytes)
+
+    def test_exact_publication_budget_preserves_complete_approval(self):
+        scenario = ReviewTests()
+        scenario.execute(model_summary=self.publication_summary())
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertTrue(scenario.merged())
+        posts = [body for path, method, body in scenario.writes if path.endswith('/reviews')]
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(len(posts[0]['body'].encode('utf-8')), review.REVIEW_BODY_LIMIT)
+        self.assertTrue(posts[0]['body'].endswith('Decision: approve'))
+
+    def test_one_byte_over_budget_is_terminal_without_model_retry(self):
+        scenario = ReviewTests()
+        with patch.object(review, 'preserve_publication_hold') as preserve:
+            scenario.execute(model_summary=self.publication_summary(1))
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertFalse(scenario.merged())
+        self.assertEqual(len(scenario.writes), 1)
+        self.assertEqual(preserve.call_count, 1)
+        self.assertEqual(len(preserve.call_args.args[2].encode('utf-8')), review.REVIEW_BODY_LIMIT + 1)
+        body = scenario.writes[0][2]['body']
+        self.assertLessEqual(len(body.encode('utf-8')), review.REVIEW_BODY_LIMIT)
+        self.assertTrue(body.endswith('Decision: coverage-blocked'))
+        hold = {'id': 9, 'user': {'login': review.REVIEWER_LOGIN, 'id': review.REVIEWER_ID},
+                'commit_id': 'head', 'body': body}
+        retry = ReviewTests()
+        retry.execute(previous=[self.record('approve', [], [], review_id=8), hold])
+        self.assertEqual(retry.model_calls, 0)
+        self.assertEqual(retry.writes, [])
+
+    def test_in_bounds_manifest_with_large_resolutions_holds_without_dropping_them(self):
+        history = []
+        for number in range(1, 201):
+            item = self.record(review_id=number)
+            item['body'] = ('<!-- h0-ai-review head=head base=base policy=13 description='
+                            + DESCRIPTION_ID + ' context=none -->\nEarlier finding\nDecision: reject')
+            history.append(item)
+        import json
+        manifest = review.rejection_manifest(self.pr, history)
+        self.assertLess(len(json.dumps(manifest).encode()), 150000)
+        reason = 'Independent reference evidence validates this behavior. ' * 5
+        scenario = ReviewTests()
+        with patch.object(review, 'preserve_publication_hold') as preserve:
+            scenario.execute(previous=history, resolve_prior=True, resolution_reason=reason)
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertFalse(scenario.merged())
+        self.assertEqual(len(scenario.writes), 1)
+        self.assertEqual(preserve.call_count, 1)
+        complete = preserve.call_args.args[1]['resolutions']
+        self.assertEqual(len(complete), 200)
+        self.assertTrue(all(item['reason'] == reason for item in complete))
+        self.assertGreater(len(preserve.call_args.args[2].encode('utf-8')), review.REVIEW_BODY_LIMIT)
+        hold = {'id': 201, 'user': {'login': review.REVIEWER_LOGIN, 'id': review.REVIEWER_ID},
+                'commit_id': 'head', 'body': scenario.writes[0][2]['body']}
+        retry = ReviewTests()
+        retry.execute(previous=history + [hold])
+        self.assertEqual(retry.model_calls, 0)
+        self.assertEqual(retry.writes, [])
+
+    def test_publication_budget_counts_utf8_bytes_conservatively(self):
+        pr = dict(self.pr, base=dict(self.pr['base'], ref='main'))
+        base = review.render_review_body(pr, [], {'decision': 'approve', 'summary': '',
+                                                  'findings': [], 'resolutions': []})
+        summary = '\U0001f600' * ((review.REVIEW_BODY_LIMIT - len(base.encode('utf-8'))) // 4 + 1)
+        scenario = ReviewTests()
+        scenario.execute(model_summary=summary)
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertFalse(scenario.merged())
+        self.assertEqual(len(scenario.writes), 1)
+        self.assertTrue(scenario.writes[0][2]['body'].endswith('Decision: coverage-blocked'))
 
     def check_history_bound_hold(self, history, error_message, context='none'):
         import copy

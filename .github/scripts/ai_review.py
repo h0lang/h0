@@ -156,6 +156,10 @@ def review_changes(pr, files, prior_rejections):
     raise RuntimeError("Run review_local.py to configure the Codex reviewer")
 
 
+def preserve_publication_hold(pr, decision, body):
+    """The configured local adapter may retain the complete unpublished result."""
+
+
 def symlink_target(entry):
     if entry.get("mode") != "120000":
         return None
@@ -341,6 +345,7 @@ def reviewable_files(pr, base_sha, sha):
 REVIEW_POLICY = 14
 REVIEW_PROFILE = None
 REVIEWER_ID = None
+REVIEW_BODY_LIMIT = 65536
 REVIEW_MARKER = re.compile(r'\A<!-- h0-ai-review head=(\S+) base=(\S+) policy=(\d+) description=(\S+) context=(\S+)(?: profile=(\S+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\n')
 
 
@@ -437,6 +442,31 @@ def resolution_record(resolutions):
     return '<!-- h0-rejection-resolutions ' + payload + ' -->'
 
 
+def render_review_body(pr, manifest, decision):
+    resolutions = decision.get('resolutions', [])
+    marker = review_marker(pr, manifest, resolutions)
+    body = (marker + '\nAI review of ' + pr['head']['sha']
+            + '\nTarget branch: ' + pr['base']['ref']
+            + '\nReviewed base: ' + pr['base']['sha']
+            + '\nThis verdict applies only to this head and target snapshot.'
+            + '\n\n' + decision['summary'])
+    if decision['findings']:
+        body += '\n\n' + '\n'.join('- ' + item for item in decision['findings'])
+    return body + '\n' + resolution_record(resolutions) + '\n\nDecision: ' + decision['decision']
+
+
+def check_review_body(body):
+    try:
+        size = len(body.encode('utf-8'))
+    except UnicodeError as error:
+        raise ReviewCoverageError('The complete review body is not valid UTF-8.') from error
+    if size > REVIEW_BODY_LIMIT:
+        raise ReviewCoverageError('The complete review body needs ' + str(size)
+                                  + ' UTF-8 bytes; the publication budget is '
+                                  + str(REVIEW_BODY_LIMIT) + ' bytes.')
+    return size
+
+
 def cached_verdict(pr, history, manifest):
     for item in reversed(history):
         match = authenticated_review(item, pr)
@@ -490,6 +520,8 @@ def main():
         return
     decision = None
     notice = None
+    publication_hold = False
+    review_body = None
     try:
         files = reviewable_files(pr, base_sha, sha)
     except ReviewCoverageError as error:
@@ -500,6 +532,19 @@ def main():
         if decision["decision"] == "approve":
             validate_resolutions(manifest, decision.get("resolutions", []))
         verdict = decision["decision"]
+    if decision is not None:
+        review_body = render_review_body(pr, manifest, decision)
+        try:
+            check_review_body(review_body)
+        except ReviewCoverageError as error:
+            publication_hold = True
+            notice = str(error)
+            verdict = "coverage-blocked"
+            try:
+                preserve_publication_hold(pr, decision, review_body)
+            except OSError as diagnostic_error:
+                print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
+            decision = None
     if decision is not None and verdict == "approve" and not rejections_unchanged(pr, manifest):
         return
     current = github(path)
@@ -508,29 +553,28 @@ def main():
             or current["state"] != "open" or current["draft"]):
         return
     if notice is not None:
+        if publication_hold:
+            message = (marker + "\nAutomated review publication held for " + sha + "\n\n"
+                       + notice + " No approval or integration was performed. The complete result "
+                       "was not truncated into an approval. Local diagnostic records retain the "
+                       "candidate when available. This context stays coverage-blocked."
+                       "\n\nDecision: coverage-blocked")
+        else:
+            message = (marker + "\nAutomated review paused for " + sha + "\n\n"
+                       + notice + " The controller did not send this change to the AI reviewer. "
+                       "Split large text changes into smaller pull requests. "
+                       "Ask a maintainer to review changes that require binary files."
+                       "\n\nDecision: coverage-blocked")
         github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
-            "body": (marker + "\nAutomated review paused for " + sha + "\n\n"
-                     + notice + " The controller did not send this change to the AI reviewer. "
-                     "Split large text changes into smaller pull requests. "
-                     "Ask a maintainer to review changes that require binary files."
-                     "\n\nDecision: coverage-blocked"),
+            "body": message,
         })
         return
     if decision is not None:
-        resolutions = decision.get("resolutions", [])
-        marker = review_marker(pr, manifest, resolutions)
-        body = (marker + "\nAI review of " + sha
-                + "\nTarget branch: " + pr["base"]["ref"]
-                + "\nReviewed base: " + base_sha
-                + "\nThis verdict applies only to this head and target snapshot."
-                + "\n\n" + decision["summary"])
-        if decision["findings"]:
-            body += "\n\n" + "\n".join("- " + item for item in decision["findings"])
         # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
         github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
-            "body": body + "\n" + resolution_record(resolutions) + "\n\nDecision: " + verdict,
+            "body": review_body,
         })
     if verdict == "reject" or not MERGE_ENABLED:
         return

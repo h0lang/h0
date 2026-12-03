@@ -217,6 +217,26 @@ def matching_evidence(pr, evidence):
     return None
 
 
+def save_publication_hold(runtime, pr, decision, body):
+    """Keep the complete unpublished result locally, outside GitHub review text."""
+    payload = {'pr_number': pr.get('number'), 'head_sha': pr['head']['sha'],
+               'base_sha': pr['base']['sha'], 'title': pr['title'], 'body': pr['body'],
+               'decision': decision, 'complete_review_body': body}
+    encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    directory = runtime / 'publication-holds'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
+    except FileExistsError:
+        if path.read_bytes() != encoded:
+            raise OSError('Conflicting publication-hold diagnostic')
+    else:
+        with os.fdopen(descriptor, 'wb') as stream:
+            stream.write(encoded)
+    return path
+
+
 def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
     """Add the fixed base to a head, using Git transport's expected-old ref update."""
     repository = runtime / "refresh.git"
@@ -390,6 +410,8 @@ def main():
     configure_profile(controller, args.profile, evidence, args.review_only)
     controller.review_changes = lambda pr, files, prior_rejections=None: codex_review(
         pr, files, runtime, evidence, profile=args.profile, prior_rejections=prior_rejections)
+    controller.preserve_publication_hold = lambda pr, decision, body: save_publication_hold(
+        runtime, pr, decision, body)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:
