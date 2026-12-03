@@ -13,7 +13,8 @@ $jq = '.\h0-tools\bin\h0-jq.exe'
 $grep = '.\h0-tools\bin\h0-grep.exe'
 $md = '.\h0-tools\bin\h0-md.exe'
 try {
-$failedJob = Get-Content -Raw .\ci.json | & $jq -r '.jobs[] | select(.exit_code != 0) | .name'
+$ciJson = Get-Content -Raw -ErrorAction Stop .\ci.json
+$failedJob = $ciJson | & $jq -r '.jobs[] | select(.exit_code != 0) | .name'
 if ($LASTEXITCODE -ne 0) { throw 'JSON selection failed' }
 $errorLine = & $grep -Fn ERROR .\ci.log
 if ($LASTEXITCODE -ne 0) { throw 'Expected ERROR log line absent or search failed' }
@@ -24,7 +25,7 @@ $report += @($errorLine | ForEach-Object { '    ' + $_ })
 $report | Set-Content -Encoding utf8 -ErrorAction Stop .\ci-report.md
 & $md .\ci-report.md | Set-Content -Encoding utf8 -ErrorAction Stop .\ci-report.html
 if ($LASTEXITCODE -ne 0) { throw 'Markdown rendering failed' }
-Get-Content -Raw .\ci-report.html
+Get-Content -Raw -ErrorAction Stop .\ci-report.html
 } catch {
     throw
 }
