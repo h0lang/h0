@@ -212,7 +212,7 @@ class ReviewTests(unittest.TestCase):
         review.POLL_CYCLE = 0
 
     def execute(self, decision="approve", head="head", base="base",
-                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False):
+                ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False, resolve_prior=False, review_sequence=None, edited_during_review_refresh=False, retargeted_during_review_refresh=False, closed_during_review_refresh=False, second_history_change=None):
         self.writes = []
         self.api_reads = []
         reads = 0
@@ -305,6 +305,13 @@ class ReviewTests(unittest.TestCase):
             if reads >= 4:
                 result["base"] = {"sha": base, "ref": final_target}
                 result["state"] = "open" if final_open else "closed"
+            if review_reads >= 2:
+                if second_history_change == "description":
+                    result["body"] = "Changed during the second review-history inventory"
+                elif second_history_change == "retarget":
+                    result["base"] = {"sha": base, "ref": "another-target"}
+                elif second_history_change == "closed":
+                    result["state"] = "closed"
             if review_reads >= 3:
                 if edited_during_review_refresh:
                     result["body"] = "Changed while paginating final rejection history"
@@ -1306,6 +1313,32 @@ class RejectionContextTests(unittest.TestCase):
         scenario = ReviewTests()
         scenario.execute(closed_during_review_refresh=True)
         self.assertFalse(scenario.merged())
+
+    def test_description_change_during_publication_history_stops_review(self):
+        scenario = ReviewTests()
+        scenario.execute(second_history_change='description')
+        self.assertEqual(scenario.writes, [])
+
+    def test_retarget_during_publication_history_stops_review(self):
+        scenario = ReviewTests()
+        scenario.execute(second_history_change='retarget')
+        self.assertEqual(scenario.writes, [])
+
+    def test_close_during_publication_history_stops_review(self):
+        scenario = ReviewTests()
+        scenario.execute(second_history_change='closed')
+        self.assertEqual(scenario.writes, [])
+
+    def test_cached_approval_checks_metadata_after_its_final_history_fetch(self):
+        approval = self.record('approve', [], [], review_id=2)
+        # Cached approvals do not post a review; their second history fetch is
+        # the final integration refresh rather than the publication refresh.
+        for change in ('description', 'retarget', 'closed'):
+            with self.subTest(change=change):
+                scenario = ReviewTests()
+                scenario.execute(previous=[approval], second_history_change=change)
+                self.assertEqual(scenario.model_calls, 0)
+                self.assertEqual(scenario.writes, [])
 
     def test_incomplete_review_history_and_duplicate_rejections_fail_closed(self):
         with patch.object(review, 'github', return_value=[self.record()] * 100):

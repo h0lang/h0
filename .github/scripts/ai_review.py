@@ -500,6 +500,8 @@ def main():
         if decision["decision"] == "approve":
             validate_resolutions(manifest, decision.get("resolutions", []))
         verdict = decision["decision"]
+    if decision is not None and verdict == "approve" and not rejections_unchanged(pr, manifest):
+        return
     current = github(path)
     if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
             or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
@@ -516,8 +518,6 @@ def main():
         })
         return
     if decision is not None:
-        if verdict == "approve" and not rejections_unchanged(pr, manifest):
-            return
         resolutions = decision.get("resolutions", [])
         marker = review_marker(pr, manifest, resolutions)
         body = (marker + "\nAI review of " + sha
