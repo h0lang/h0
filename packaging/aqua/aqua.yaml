@@ -11,7 +11,7 @@ registries:
 packages:
   - name: h0lang/h0-grep@v0.1.1
     registry: h0-tools
-  - name: h0lang/h0-jq@v0.2.2
+  - name: h0lang/h0-jq@v0.2.3
     registry: h0-tools
   - name: h0lang/h0-mcp@v0.1.1
     registry: h0-tools
