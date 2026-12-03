@@ -2198,10 +2198,14 @@ class RejectionContextTests(unittest.TestCase):
         scenario = self.run_scenario(previous=[approval])
         self.assertEqual(scenario.model_calls, 0)
         self.assertTrue(scenario.merged())
-        for profile in ('h0_extra', 'h0!'):
+        for profile in ('h0_extra', 'h0!', 'h0x!'):
             wrong = dict(approval, id=3, body=approval['body'].replace('profile=h0 ', 'profile=' + profile + ' '))
             self.assertEqual(review.cached_verdict(self.pr, [approval, wrong], []), 'rejection-context-changed')
             self.assert_no_work(self.run_scenario(previous=[approval, wrong]))
+
+            wrong['body'] = wrong['body'].replace('Decision: approve', 'Decision: reject')
+            with self.assertRaises(ValueError):
+                review.rejection_manifest(self.pr, [wrong])
 
 
     def test_newer_digest_mismatch_holds_instead_of_reusing_older_approval(self):

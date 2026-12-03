@@ -378,8 +378,8 @@ REVIEW_PROFILE = None
 REVIEWER_ID = None
 REVIEW_BODY_LIMIT = 65536
 REVIEW_PREFIX = '\\A<!-- h0-ai-review head=(\\S+) base=(\\S+) policy=(\\d+) description=(\\S+) context=(\\S+)'
-REVIEW_MARKER = re.compile(REVIEW_PREFIX + '(?: profile=(\\S+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\\n')
-REVIEW_CONTEXT = re.compile(REVIEW_PREFIX + '(?: profile=([a-z0-9-]+))?')
+REVIEW_MARKER = re.compile(REVIEW_PREFIX + r'(?: profile=([a-z0-9-]+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\n')
+REVIEW_CONTEXT = re.compile(REVIEW_PREFIX)
 REVIEW_SNAPSHOT = re.compile(r'\A<!-- h0-ai-review head=(\S+) base=(\S+)')
 
 
@@ -564,11 +564,11 @@ def cached_verdict(pr, history, manifest, receipt=False):
         if (not match or int(match.group(3)) != REVIEW_POLICY
                 or match.group(4) != description_id(pr) or match.group(5) != review_context_id(pr)):
             continue
-        if match.group(6) not in (None, REVIEW_PROFILE):
-            continue
         match = REVIEW_MARKER.match(item['body'])
-        if not match or match.group(6) != REVIEW_PROFILE:
+        if not match or match.group(6) is None:
             return 'rejection-context-changed'
+        if match.group(6) != REVIEW_PROFILE:
+            continue
         verdict = item['body'].rsplit('Decision: ', 1)[-1].strip()
         # Reject/blocked stays terminal; only approval binds the current digest.
         if verdict in ('reject', 'coverage-blocked'):

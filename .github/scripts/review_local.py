@@ -231,11 +231,15 @@ def matching_evidence(pr, evidence):
     return None
 
 
+def json_bytes(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+
 def publication_hold_bytes(pr, decision, body):
     payload = {'pr_number': pr.get('number'), 'head_sha': pr['head']['sha'],
                'base_sha': pr['base']['sha'], 'title': pr['title'], 'body': pr['body'],
                'decision': decision, 'complete_review_body': body}
-    return json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return json_bytes(payload)
 
 
 def save_publication_hold(runtime, pr, decision, body):
@@ -307,7 +311,7 @@ def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_b
     value = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID,
              'pr_number': pr['number'], 'head': pr['head']['sha'], 'base': pr['base']['sha'],
              'profile': controller.REVIEW_PROFILE, 'reason': reason, 'diagnostic_sha256': diagnostic_sha256}
-    encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    encoded = json_bytes(value)
     if len(encoded) > MAX_PENDING_HOLD_BYTES:
         raise ValueError('Compact pending coverage hold exceeds its byte limit')
     directory = pending_coverage_directory(runtime, controller, pr)
@@ -321,7 +325,7 @@ def pending_rejection_bytes(controller, pr, decision, complete_body, publication
                'profile': controller.REVIEW_PROFILE, 'head': pr['head']['sha'], 'base': pr['base']['sha'],
                'reviewed_pr': pr, 'decision': decision, 'complete_review_body': complete_body,
                'publication_body': publication_body}
-    return json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return json_bytes(payload)
 
 
 def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
@@ -421,7 +425,7 @@ def review_attempt_directory(runtime, controller, pr):
 
 
 def private_json_digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+    return hashlib.sha256(json_bytes(value)).hexdigest()
 
 
 def read_attempt_metadata(runtime, directory, allow_empty=False):
@@ -441,7 +445,7 @@ def read_attempt_metadata(runtime, directory, allow_empty=False):
 
 
 def write_attempt_metadata(runtime, directory, value):
-    encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    encoded = json_bytes(value)
     if len(encoded) > MAX_REVIEW_ATTEMPT_BYTES:
         raise ValueError('Private review-attempt metadata exceeds 4096 bytes')
     ensure_private_directory(runtime, directory)
