@@ -579,26 +579,17 @@ class ReviewAttemptTests(unittest.TestCase):
                 self.posts.append(body)
                 return self.public_record(body['body'])
             return {'object': {'sha': self.pr['base']['sha']}} if path.startswith('/git/ref/') else self.pr
+        hooks = self.adapter.private_review_hooks(self.runtime, review)
         def begin(pr, prior):
-            token = self.adapter.begin_private_review_attempt(self.runtime, review, pr, prior)
+            token = hooks['begin_review_attempt'](pr, prior)
             self.tokens.append(token)
             return token
         values = {'REPO': 'h0lang/h0', 'NUMBER': 9, 'REVIEWER_ID': 123, 'REVIEW_PROFILE': 'h0',
                   'REQUIRED_CHECKS': set(self.adapter.CHECK_PROFILES['h0']), 'MERGE_ENABLED': False,
                   'github': github, 'review_context_id': lambda pr: self.context,
                   'review_history': lambda path: self.history, 'reviewable_files': lambda *args: [],
-                  'check_review_attempts': lambda pr: self.adapter.check_private_review_attempts(self.runtime, review, pr),
-                  'begin_review_attempt': begin,
-                  'record_review_attempt_result': lambda pr, token, decision:
-                      self.adapter.record_private_review_result(self.runtime, review, pr, token, decision),
-                  'finish_review_attempt': lambda pr, token, decision, complete=None, public=None:
-                      self.adapter.finish_private_review_attempt(self.runtime, review, pr, token, decision, complete, public),
-                  'pending_rejections': lambda pr: self.adapter.load_pending_rejections(self.runtime, review, pr),
-                  'retain_pending_rejection': lambda pr, decision, complete, public:
-                      self.adapter.save_pending_rejection(self.runtime, review, pr, decision, complete, public),
-                  'claim_rejection_delivery': lambda pr, body: self.adapter.claim_pending_delivery(self.runtime, review, pr, body),
-                  'preserve_publication_hold': lambda pr, decision, body:
-                      self.adapter.save_publication_hold(self.runtime, pr, decision, body)}
+                  'begin_review_attempt': begin}
+        values = {**hooks, **values}
         for name, value in values.items():
             self.stack.enter_context(controller_patch(name, value))
 
@@ -925,14 +916,14 @@ class ReviewTests(unittest.TestCase):
                 result["state"] = "open" if final_open else "closed"
             if review_reads >= 2:
                 if second_history_change == "description":
-                    result["body"] = "Changed during the second review-history inventory"
+                    result["body"] = "Edited on second history fetch"
                 elif second_history_change == "retarget":
                     result["base"] = {"sha": base, "ref": "another-target"}
                 elif second_history_change == "closed":
                     result["state"] = "closed"
             if review_reads >= 3:
                 if edited_during_review_refresh:
-                    result["body"] = "Changed while paginating final rejection history"
+                    result["body"] = "Edited on final history fetch"
                 if retargeted_during_review_refresh:
                     result["base"] = {"sha": base, "ref": "another-target"}
                 if closed_during_review_refresh:
@@ -941,7 +932,7 @@ class ReviewTests(unittest.TestCase):
 
         def model_decision(pr, files, manifest):
             resolutions = [{"review_id": item["review_id"], "body_sha256": item["body_sha256"],
-                            "disposition": "resolved_by_evidence", "reason": resolution_reason if resolution_reason is not None else "Exact-head independent replay disproves this finding"}
+                            "disposition": "resolved_by_evidence", "reason": resolution_reason if resolution_reason is not None else "Reference replay disproves this finding"}
                            for item in manifest] if resolve_prior else []
             return {"decision": decision, "summary": model_summary, "findings": [], "resolutions": resolutions}
 
@@ -1779,9 +1770,13 @@ class RejectionContextTests(unittest.TestCase):
                 + review.resolution_record(resolutions) + '\nDecision: ' + decision)
         return submitted_review(body, review_id=review_id)
 
+    def rejected_context(self):
+        record = self.record()
+        return record, review.rejection_manifest(self.pr, [record])
+
     def resolution(self, manifest):
         return [{'review_id': item['review_id'], 'body_sha256': item['body_sha256'],
-                 'disposition': 'resolved_by_evidence', 'reason': 'Exact-head independent replay disproves this finding'}
+                 'disposition': 'resolved_by_evidence', 'reason': 'Reference replay disproves this finding'}
                 for item in manifest]
 
     def publication_summary(self, extra_bytes=0):
@@ -2130,6 +2125,12 @@ class RejectionContextTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scenario.execute_review(previous=[rejected], context='new-description')
         self.assertFalse(scenario.merged())
+        for field in ('rejections', 'resolutions'):
+            malformed = dict(rejected, body=rejected['body'].replace(
+                field + '=' + review.canonical_digest([]), field + '=' + '0' * 63))
+            with controller_patch('MERGE_ENABLED', False):
+                self.check_history_bound_hold([malformed], 'marker is malformed', 'fresh-context')
+
 
     def test_stable_numeric_identity_retains_renamed_reviewer_and_rejects_impostor(self):
         legitimate = self.record()
@@ -2173,16 +2174,14 @@ class RejectionContextTests(unittest.TestCase):
         self.assertIsNone(review.cached_verdict(self.pr, [other], review.rejection_manifest(self.pr, [other])))
 
     def test_reject_remains_terminal_after_its_own_manifest_change(self):
-        rejected = self.record()
-        manifest = review.rejection_manifest(self.pr, [rejected])
+        rejected, manifest = self.rejected_context()
         self.assertEqual(review.cached_verdict(self.pr, [rejected], manifest), 'reject')
         for _ in range(2):
             scenario = self.run_scenario(previous=[rejected])
             self.assert_no_integration(scenario)
 
     def test_approval_cache_requires_complete_explicit_resolutions(self):
-        rejection = self.record()
-        manifest = review.rejection_manifest(self.pr, [rejection])
+        rejection, manifest = self.rejected_context()
         resolutions = self.resolution(manifest)
         approval = self.record('approve', manifest, resolutions, review_id=2)
         self.assertEqual(review.cached_verdict(self.pr, [rejection, approval], manifest), 'approve')
@@ -2199,10 +2198,14 @@ class RejectionContextTests(unittest.TestCase):
         scenario = self.run_scenario(previous=[approval])
         self.assertEqual(scenario.model_calls, 0)
         self.assertTrue(scenario.merged())
+        for profile in ('h0_extra', 'h0!'):
+            wrong = dict(approval, id=3, body=approval['body'].replace('profile=h0 ', 'profile=' + profile + ' '))
+            self.assertEqual(review.cached_verdict(self.pr, [approval, wrong], []), 'rejection-context-changed')
+            self.assert_no_work(self.run_scenario(previous=[approval, wrong]))
+
 
     def test_newer_digest_mismatch_holds_instead_of_reusing_older_approval(self):
-        rejection = self.record()
-        manifest = review.rejection_manifest(self.pr, [rejection])
+        rejection, manifest = self.rejected_context()
         resolutions = self.resolution(manifest)
         older = self.record('approve', manifest, resolutions, review_id=2)
         newer = self.record('approve', manifest, resolutions, review_id=3)
@@ -2220,8 +2223,7 @@ class RejectionContextTests(unittest.TestCase):
             self.assertFalse(scenario.merged())
 
     def test_unknown_resolution_id_and_null_hash_fail_closed_in_cache(self):
-        rejection = self.record()
-        manifest = review.rejection_manifest(self.pr, [rejection])
+        rejection, manifest = self.rejected_context()
         malformed = [{'review_id': 999, 'body_sha256': None,
                       'disposition': 'resolved_by_evidence', 'reason': 'Malformed cached JSON'}]
         with self.assertRaises(ValueError):
@@ -2235,8 +2237,7 @@ class RejectionContextTests(unittest.TestCase):
         self.assertFalse(scenario.merged())
 
     def test_edit_or_deletion_invalidates_cached_approval_without_auto_retry(self):
-        rejected = self.record()
-        manifest = review.rejection_manifest(self.pr, [rejected])
+        rejected, manifest = self.rejected_context()
         approval = self.record('approve', manifest, self.resolution(manifest), review_id=2)
         edited = dict(rejected, body=rejected['body'].replace('Specific startup', 'Edited startup'))
         for history in ([approval], [edited, approval]):

@@ -380,6 +380,7 @@ REVIEW_BODY_LIMIT = 65536
 REVIEW_PREFIX = '\\A<!-- h0-ai-review head=(\\S+) base=(\\S+) policy=(\\d+) description=(\\S+) context=(\\S+)'
 REVIEW_MARKER = re.compile(REVIEW_PREFIX + '(?: profile=(\\S+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\\n')
 REVIEW_CONTEXT = re.compile(REVIEW_PREFIX + '(?: profile=([a-z0-9-]+))?')
+REVIEW_SNAPSHOT = re.compile(r'\A<!-- h0-ai-review head=(\S+) base=(\S+)')
 
 
 def canonical_digest(value):
@@ -400,7 +401,7 @@ def review_history(path):
     raise ValueError('Incomplete review inventory')
 
 
-def authenticated_review(item, pr, private=False, context=False):
+def authenticated_review(item, pr, private=False, marker=REVIEW_MARKER):
     if not private and item.get('state') not in ('APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED'):
         return None
     user = item.get('user') or {}
@@ -411,7 +412,7 @@ def authenticated_review(item, pr, private=False, context=False):
             or item.get('commit_id') != pr['head']['sha']):
         return None
     body = item.get('body') or ''
-    matched = (REVIEW_CONTEXT if context else REVIEW_MARKER).match(body)
+    matched = marker.match(body)
     if not matched or matched.group(1) != pr['head']['sha'] or matched.group(2) != pr['base']['sha']:
         return None
     return matched
@@ -421,7 +422,7 @@ def rejection_manifest(pr, history):
     manifest = []
     ids = set()
     for item in history:
-        match = authenticated_review(item, pr)
+        match = authenticated_review(item, pr, marker=REVIEW_SNAPSHOT)
         if not match:
             continue
         verdict = item.get('body', '').rsplit('Decision: ', 1)[-1].strip()
@@ -431,6 +432,9 @@ def rejection_manifest(pr, history):
                                       'this head and base remain held across review contexts.')
         if verdict != 'reject':
             continue
+        match = REVIEW_MARKER.match(item['body'])
+        if not match:
+            raise ReviewCoverageError('Trusted rejection marker is malformed')
         profile = match.group(6)
         # Legacy markers retain unscoped findings, not profile/approval authority.
         review_id = item.get('id')
@@ -556,14 +560,14 @@ def recover_pending_rejections(pr, history):
 
 def cached_verdict(pr, history, manifest, receipt=False):
     for item in reversed(history):
-        match = authenticated_review(item, pr, context=True)
+        match = authenticated_review(item, pr, marker=REVIEW_CONTEXT)
         if (not match or int(match.group(3)) != REVIEW_POLICY
                 or match.group(4) != description_id(pr) or match.group(5) != review_context_id(pr)):
             continue
         if match.group(6) not in (None, REVIEW_PROFILE):
             continue
         match = REVIEW_MARKER.match(item['body'])
-        if not match or match.group(6) is None:
+        if not match or match.group(6) != REVIEW_PROFILE:
             return 'rejection-context-changed'
         verdict = item['body'].rsplit('Decision: ', 1)[-1].strip()
         # Reject/blocked stays terminal; only approval binds the current digest.

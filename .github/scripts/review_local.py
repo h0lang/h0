@@ -767,6 +767,22 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
+def private_review_hooks(runtime, controller):
+    return {
+        'preserve_publication_hold': lambda pr, decision, body: save_publication_hold(runtime, pr, decision, body),
+        'retain_pending_rejection': lambda pr, decision, complete, public:
+            save_pending_rejection(runtime, controller, pr, decision, complete, public),
+        'pending_rejections': lambda pr: load_pending_rejections(runtime, controller, pr),
+        'claim_rejection_delivery': lambda pr, body: claim_pending_delivery(runtime, controller, pr, body),
+        'check_review_attempts': lambda pr: check_private_review_attempts(runtime, controller, pr),
+        'begin_review_attempt': lambda pr, prior: begin_private_review_attempt(runtime, controller, pr, prior),
+        'record_review_attempt_result': lambda pr, token, decision:
+            record_private_review_result(runtime, controller, pr, token, decision),
+        'finish_review_attempt': lambda pr, token, decision, complete=None, public=None:
+            finish_private_review_attempt(runtime, controller, pr, token, decision, complete, public),
+    }
+
+
 def main():
     args = parse_args()
     runtime = args.runtime.resolve()
@@ -795,17 +811,8 @@ def main():
     configure_profile(controller, args.profile, evidence, args.review_only)
     controller.review_changes = lambda pr, files, prior_rejections=None: codex_review(
         pr, files, runtime, evidence, profile=args.profile, prior_rejections=prior_rejections)
-    controller.preserve_publication_hold = lambda pr, decision, body: save_publication_hold(
-        runtime, pr, decision, body)
-    controller.retain_pending_rejection = lambda pr, decision, complete, public: save_pending_rejection(
-        runtime, controller, pr, decision, complete, public)
-    controller.pending_rejections = lambda pr: load_pending_rejections(runtime, controller, pr)
-    controller.claim_rejection_delivery = lambda pr, body: claim_pending_delivery(runtime, controller, pr, body)
-    controller.check_review_attempts = lambda pr: check_private_review_attempts(runtime, controller, pr)
-    controller.begin_review_attempt = lambda pr, prior: begin_private_review_attempt(runtime, controller, pr, prior)
-    controller.record_review_attempt_result = lambda pr, token, decision: record_private_review_result(runtime, controller, pr, token, decision)
-    controller.finish_review_attempt = lambda pr, token, decision, complete=None, public=None: finish_private_review_attempt(
-        runtime, controller, pr, token, decision, complete, public)
+    for name, hook in private_review_hooks(runtime, controller).items():
+        setattr(controller, name, hook)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:
