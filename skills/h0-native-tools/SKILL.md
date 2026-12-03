@@ -9,9 +9,9 @@ Complete the requested local task with an appropriate released H0 utility and ve
 
 ## Choose a tool
 
-Read the relevant row in the [task-to-tool guide](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md). It covers JSON processing, log search, Markdown rendering, local MCP tools, RESP2 fixtures, HTTP and SQL. Follow that project's README for the exact supported options and data model. A matching repository name does not establish complete compatibility with another implementation.
-
 For a CI report assembled from JSON and a build log, read the bundled file [references/ci-report.md](references/ci-report.md). It includes an offline workflow for supplied inputs. If the task supplies tool locations or usage notes, read that file first and use its actual paths. Read the referenced file, rather than treating the skill directory as a file. The remote [TOOLS-QUICKSTART.md](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md) covers optional downloads and sample inputs when installation is part of the task.
+
+For other tasks, consult supplied local tool documentation first. When network access is available, the [task-to-tool guide](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md) covers JSON processing, log search, Markdown rendering, local MCP tools, RESP2 fixtures, HTTP and SQL. Follow that project's README for the exact supported options and data model. A matching repository name does not establish complete compatibility with another implementation.
 
 ## Run and check
 

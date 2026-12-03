@@ -16,8 +16,11 @@ $failedJob = Get-Content -Raw .\ci.json | & $jq -r '.jobs[] | select(.exit_code 
 if ($LASTEXITCODE -ne 0) { throw 'JSON selection failed' }
 $errorLine = & $grep -Fn ERROR .\ci.log
 if ($LASTEXITCODE -ne 0) { throw 'Expected ERROR log line absent or search failed' }
-@('# CI report', '', ('Failed job: `{0}`' -f ($failedJob -join ', ')), '', ('Log: `{0}`' -f ($errorLine -join '; '))) |
-    Set-Content -Encoding utf8 .\ci-report.md
+$report = @('# CI report', '', '## Failed jobs', '')
+$report += @($failedJob | ForEach-Object { '    ' + $_ })
+$report += @('', '## ERROR log matches', '')
+$report += @($errorLine | ForEach-Object { '    ' + $_ })
+$report | Set-Content -Encoding utf8 .\ci-report.md
 & $md .\ci-report.md | Set-Content -Encoding utf8 .\ci-report.html
 if ($LASTEXITCODE -ne 0) { throw 'Markdown rendering failed' }
 Get-Content -Raw .\ci-report.html
@@ -31,7 +34,17 @@ grep=./h0-tools/bin/h0-grep
 md=./h0-tools/bin/h0-md
 failed_job=$("$jq" -r '.jobs[] | select(.exit_code != 0) | .name' < ci.json) || exit 1
 error_line=$("$grep" -Fn ERROR ci.log) || exit 1
-printf '# CI report\n\nFailed job: `%s`\n\nLog: `%s`\n' "$failed_job" "$error_line" > ci-report.md || exit 1
+indent_lines() {
+    while IFS= read -r line || [ -n "$line" ]; do
+        printf '    %s\n' "$line" || return 1
+    done
+}
+(
+    printf '# CI report\n\n## Failed jobs\n\n' || exit 1
+    printf '%s\n' "$failed_job" | indent_lines || exit 1
+    printf '\n## ERROR log matches\n\n' || exit 1
+    printf '%s\n' "$error_line" | indent_lines || exit 1
+) > ci-report.md || exit 1
 "$md" ci-report.md > ci-report.html || exit 1
 cat ci-report.html
 ```
@@ -40,6 +53,8 @@ cat ci-report.html
 
 These recipes expect a JSON object with a jobs array containing name and numeric exit_code fields, and at least one literal ERROR log line. They never create or replace the supplied inputs. Adapt the report to the requested schema and format; do not substitute example names for observed values. A zero-failure report needs different wording, and a search with no matches must be distinguished from an execution error using the release's documented exit statuses.
 
-Check the generated HTML for a CI report heading, the actual nonzero-exit job name and the matching ERROR text with its line number. Inspect the saved file rather than assuming successful tool exit proves the report is correct. Return the requested output path and disclose any unresolved mismatch.
+The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job and numbered log match occupies its own source line; multiple matches retain their line breaks in the rendered code block.
+
+Check the generated HTML for a CI report heading, the actual nonzero-exit job names and every matching ERROR line with its line number. Inspect the saved file rather than assuming successful tool exit proves the report is correct. Return the requested output path and disclose any unresolved mismatch.
 
 The utilities implement documented subsets, not complete jq or CommonMark compatibility. The h0-jq v0.2.3 package has a legacy v0.2.2 banner; identify the release using its published checksum. This workflow does not establish that a model chose H0 without guidance or that it performs better than another tool.
