@@ -1149,6 +1149,59 @@ class RejectionContextTests(unittest.TestCase):
                  'disposition': 'resolved_by_evidence', 'reason': 'Exact-head independent replay disproves this finding'}
                 for item in manifest]
 
+    def check_history_bound_hold(self, history, error_message, context='none'):
+        import copy
+        pr = dict(self.pr, state='open', draft=False)
+        pr['base'] = dict(self.pr['base'], ref='main')
+        writes, review_pages = [], []
+        def github(path, method='GET', body=None):
+            if method != 'GET':
+                writes.append((path, method, body))
+                raise AssertionError('No write is allowed on incomplete review coverage')
+            if path == '/pulls/' + str(review.NUMBER):
+                return copy.deepcopy(pr)
+            if path == '/git/ref/heads/main':
+                return {'object': {'sha': pr['base']['sha']}}
+            if '/reviews?' in path:
+                page = int(path.rsplit('page=', 1)[1])
+                review_pages.append(page)
+                return history(page) if callable(history) else history
+            raise AssertionError('Unexpected API beyond coverage hold: ' + path)
+        with patch.object(review, 'github', github), patch.object(
+                review, 'review_context_id', return_value=context), patch.object(
+                review, 'cached_verdict', return_value='approve') as stale_cache, patch.object(
+                review, 'review_changes') as model, patch.object(
+                review, 'reviewable_files', return_value=[]) as patches:
+            with self.assertRaisesRegex(ValueError, error_message):
+                review.main()
+            self.assertEqual(stale_cache.call_count, 0)
+            self.assertEqual(model.call_count, 0)
+            self.assertEqual(patches.call_count, 0)
+            self.assertEqual(writes, [])
+        return {'model_calls': 0, 'cache_reuse_attempts': 0, 'writes': 0,
+                'pages_read': review_pages, 'explicit_error': error_message, 'context': context}
+
+    def test_oversized_rejections_hold_before_stale_cache_or_model(self):
+        history = [self.record('approve', [], [], review_id=4)]
+        for review_id in (1, 2, 3):
+            rejection = self.record(review_id=review_id)
+            rejection['body'] = rejection['body'].replace('Specific startup finding', 'x' * 51000)
+            self.assertLess(len(rejection['body']), 65536)
+            history.append(rejection)
+        self.assertGreater(sum(len(item['body']) for item in history[1:]), 150000)
+        for context in ('none', 'fresh-matching-evidence-context'):
+            with self.subTest(context=context):
+                result = self.check_history_bound_hold(
+                    history, 'Trusted rejection context exceeds review limit', context)
+                self.assertEqual(result['pages_read'], [1])
+
+    def test_incomplete_32_page_history_holds_before_stale_cache_or_model(self):
+        def full_page(page):
+            return [self.record('approve', [], [], review_id=(page - 1) * 100 + index + 1)
+                    for index in range(100)]
+        result = self.check_history_bound_hold(full_page, 'Incomplete review inventory')
+        self.assertEqual(result['pages_read'], list(range(1, 33)))
+
     def test_changed_description_does_not_remove_prior_finding(self):
         rejected = self.record()
         changed = dict(self.pr, body='New marketing description')
