@@ -340,6 +340,39 @@ class PublicationPersistenceTests(unittest.TestCase):
                     adapter.claim_pending_delivery(runtime, controller, pr, public)
             self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
 
+    def test_recovered_or_duplicate_record_resyncs_after_original_file_sync_failure(self):
+        import stat
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        real_fsync = os.fsync
+        def fail_file(descriptor):
+            if stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise OSError('Record file sync failed')
+            return real_fsync(descriptor)
+        public = 'Complete\nDecision: reject'
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            with patch.object(adapter.os, 'fsync', side_effect=fail_file):
+                with self.assertRaisesRegex(OSError, 'Record file sync failed'):
+                    adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+            synced_files = []
+            def observe(descriptor):
+                if stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    synced_files.append(descriptor)
+                return real_fsync(descriptor)
+            with patch.object(adapter.os, 'fsync', side_effect=observe):
+                self.assertEqual(len(adapter.load_pending_rejections(runtime, controller, pr)), 1)
+                self.assertEqual(len(synced_files), 1)
+                adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+                self.assertEqual(len(synced_files), 2)
+            with patch.object(adapter.os, 'fsync', side_effect=fail_file):
+                with self.assertRaisesRegex(OSError, 'Record file sync failed'):
+                    adapter.load_pending_rejections(runtime, controller, pr)
+                with self.assertRaisesRegex(OSError, 'Record file sync failed'):
+                    adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+
     def test_complete_held_result_is_private_and_not_truncated(self):
         import hashlib
         import json
@@ -1436,6 +1469,20 @@ class RejectionContextTests(unittest.TestCase):
             with self.subTest(change=change), patch.object(review, 'pending_rejections', return_value=[record]):
                 with self.assertRaises(ValueError):
                     review.recover_pending_rejections(self.pr, [])
+
+    def test_pending_recovery_sync_failure_blocks_stale_cache_and_model(self):
+        pr = {**self.pr, 'state': 'open', 'draft': False, 'base': {'sha': 'base', 'ref': 'main'}}
+        def github(path, method='GET', body=None):
+            if method != 'GET':
+                raise AssertionError('No write after failed pending sync')
+            return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else pr
+        with patch.object(review, 'github', side_effect=github), \
+                patch.object(review, 'review_history', return_value=[self.record('approve', [], [])]), \
+                patch.object(review, 'pending_rejections', side_effect=OSError('Pending file sync unavailable')), \
+                patch.object(review, 'review_changes') as model:
+            with self.assertRaisesRegex(OSError, 'Pending file sync unavailable'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
 
     def test_exact_publication_budget_preserves_complete_approval(self):
         scenario = ReviewTests()

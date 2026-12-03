@@ -280,6 +280,26 @@ def ensure_private_directory(runtime, directory):
         sync_directory(current)
 
 
+def read_synced_pending_record(path):
+    if path.is_symlink():
+        raise ValueError('Pending rejection cannot be a symlink')
+    descriptor = os.open(path, os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+    with os.fdopen(descriptor, 'r+b') as stream:
+        metadata = os.fstat(stream.fileno())
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
+            raise ValueError('Invalid private pending rejection file')
+        if os.name != 'nt' and (metadata.st_uid != os.getuid() or metadata.st_mode & 0o077):
+            raise ValueError('Pending rejection is not owner-private')
+        raw = stream.read(2 * 1024 * 1024 + 1)
+        if len(raw) > 2 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != path.stem:
+            raise ValueError('Pending rejection content digest mismatch')
+        # A previous writer may have stopped at a failed file or directory sync.
+        # Visibility and a matching digest alone do not prove durable persistence.
+        os.fsync(stream.fileno())
+    sync_directory(path.parent)
+    return raw
+
+
 def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
     if decision.get('decision') != 'reject':
         raise ValueError('Only completed rejections enter pending storage')
@@ -294,7 +314,7 @@ def save_pending_rejection(runtime, controller, pr, decision, complete_body, pub
     try:
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
     except FileExistsError:
-        if path.is_symlink() or path.read_bytes() != encoded:
+        if read_synced_pending_record(path) != encoded:
             raise ValueError('Pending rejection content conflict')
     else:
         with os.fdopen(descriptor, 'wb') as stream:
@@ -313,6 +333,7 @@ def load_pending_rejections(runtime, controller, pr):
         return []
     if directory.is_symlink() or not directory.resolve().is_relative_to(runtime.resolve()):
         raise ValueError('Pending directory escaped the private runtime')
+    ensure_private_directory(runtime, directory)
     paths = sorted(directory.iterdir())
     if len(paths) > 128:
         raise ValueError('Pending rejection inventory exceeds 128 records')
@@ -320,18 +341,7 @@ def load_pending_rejections(runtime, controller, pr):
     for path in paths:
         if not re.fullmatch(r'[0-9a-f]{64}\.json', path.name):
             raise ValueError('Invalid private pending rejection filename')
-        if path.is_symlink():
-            raise ValueError('Pending rejection cannot be a symlink')
-        descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
-        with os.fdopen(descriptor, 'rb') as stream:
-            metadata = os.fstat(stream.fileno())
-            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
-                raise ValueError('Invalid private pending rejection file')
-            if os.name != 'nt' and (metadata.st_uid != os.getuid() or metadata.st_mode & 0o077):
-                raise ValueError('Pending rejection is not owner-private')
-            raw = stream.read(2 * 1024 * 1024 + 1)
-        if len(raw) > 2 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != path.stem:
-            raise ValueError('Pending rejection content digest mismatch')
+        raw = read_synced_pending_record(path)
         value = json.loads(raw)
         if (set(value) != {'schema', 'repository', 'reviewer_id', 'pr_number', 'profile', 'head', 'base',
                            'reviewed_pr', 'decision', 'complete_review_body', 'publication_body'}
