@@ -160,6 +160,20 @@ def preserve_publication_hold(pr, decision, body):
     """The configured local adapter may retain the complete unpublished result."""
 
 
+def retain_pending_rejection(pr, decision, complete_body, publication_body):
+    """The local adapter durably retains completed rejections before preflight."""
+
+
+def pending_rejections(pr):
+    """The local adapter supplies private records for this exact account/snapshot."""
+    return []
+
+
+def claim_rejection_delivery(pr, body):
+    """The adapter claims one delivery attempt; unknown outcomes stay held."""
+    return True
+
+
 def symlink_target(entry):
     if entry.get("mode") != "120000":
         return None
@@ -474,6 +488,49 @@ def check_review_body(body):
     return size
 
 
+def publication_hold_body(marker, sha, notice, rejected=False):
+    unavailable = '\n<!-- h0-unpublished-rejection -->' if rejected else ''
+    return (marker + unavailable + '\nAutomated review publication held for ' + sha + '\n\n'
+            + notice + ' No approval or integration was performed. The complete result '
+            'was not truncated into an approval. Local diagnostic records retain the '
+            'candidate when available. This context stays coverage-blocked.'
+            '\n\nDecision: coverage-blocked')
+
+
+def recover_pending_rejections(pr, history):
+    """Publish a retained rejection before permitting cache reuse or new model work."""
+    for record in pending_rejections(pr):
+        if (record.get('repository') != REPO or record.get('reviewer_id') != REVIEWER_ID
+                or isinstance(record.get('reviewer_id'), bool)
+                or record.get('head') != pr['head']['sha'] or record.get('base') != pr['base']['sha']):
+            raise ValueError('Pending rejection account or snapshot mismatch')
+        body = record['publication_body']
+        check_review_body(body)
+        synthetic = {'user': {'id': REVIEWER_ID}, 'commit_id': record['head'], 'body': body}
+        marker = authenticated_review(synthetic, pr)
+        verdict = body.rsplit('Decision: ', 1)[-1].strip()
+        if (not marker or marker.group(6) != record['profile']
+                or verdict not in ('reject', 'coverage-blocked')
+                or (verdict == 'coverage-blocked'
+                    and '<!-- h0-unpublished-rejection -->' not in body.splitlines())):
+            raise ValueError('Invalid pending rejected publication')
+        if any(authenticated_review(item, pr) and item.get('body') == body for item in history):
+            continue
+        current = github('/pulls/' + str(NUMBER))
+        if (current['head']['sha'] != pr['head']['sha'] or current['base']['ref'] != pr['base']['ref']
+                or github('/git/ref/heads/' + quote(pr['base']['ref'], safe=''))['object']['sha'] != pr['base']['sha']
+                or current['state'] != 'open' or current['draft']):
+            return False
+        # The original description marker is intentional: rejected findings apply
+        # to the reviewed code snapshot even if its description has since changed.
+        if not claim_rejection_delivery(pr, body):
+            return False
+        github('/pulls/' + str(NUMBER) + '/reviews', 'POST', {
+            'commit_id': record['head'], 'event': 'COMMENT', 'body': body})
+        return False
+    return True
+
+
 def cached_verdict(pr, history, manifest):
     for item in reversed(history):
         match = authenticated_review(item, pr)
@@ -518,6 +575,8 @@ def main():
     base_sha = github("/git/ref/heads/" + branch)["object"]["sha"]
     pr["base"]["sha"] = base_sha
     history = review_history(path)
+    if not recover_pending_rejections(pr, history):
+        return
     manifest = rejection_manifest(pr, history)
     marker = review_marker(pr, manifest, [])
     verdict = cached_verdict(pr, history, manifest)
@@ -528,6 +587,8 @@ def main():
     publication_hold = False
     unpublished_rejection = False
     review_body = None
+    completed_rejection = False
+    completed_decision = None
     try:
         files = reviewable_files(pr, base_sha, sha)
     except ReviewCoverageError as error:
@@ -539,6 +600,8 @@ def main():
             validate_resolutions(manifest, decision.get("resolutions", []))
         verdict = decision["decision"]
     if decision is not None:
+        completed_rejection = decision['decision'] == 'reject'
+        completed_decision = decision
         review_body = render_review_body(pr, manifest, decision)
         try:
             check_review_body(review_body)
@@ -552,27 +615,28 @@ def main():
             except OSError as diagnostic_error:
                 print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
             decision = None
+    held_message = publication_hold_body(marker, sha, notice, unpublished_rejection) if publication_hold else None
+    if completed_rejection:
+        retain_pending_rejection(pr, completed_decision, review_body, held_message or review_body)
     if decision is not None and verdict == "approve" and not rejections_unchanged(pr, manifest):
         return
     current = github(path)
-    if (not same_description(pr, current) or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
+    if ((not completed_rejection and not same_description(pr, current))
+            or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
             or github("/git/ref/heads/" + branch)["object"]["sha"] != base_sha
             or current["state"] != "open" or current["draft"]):
         return
     if notice is not None:
         if publication_hold:
-            unavailable_marker = '\n<!-- h0-unpublished-rejection -->' if unpublished_rejection else ''
-            message = (marker + unavailable_marker + "\nAutomated review publication held for " + sha + "\n\n"
-                       + notice + " No approval or integration was performed. The complete result "
-                       "was not truncated into an approval. Local diagnostic records retain the "
-                       "candidate when available. This context stays coverage-blocked."
-                       "\n\nDecision: coverage-blocked")
+            message = held_message
         else:
             message = (marker + "\nAutomated review paused for " + sha + "\n\n"
                        + notice + " The controller did not send this change to the AI reviewer. "
                        "Split large text changes into smaller pull requests. "
                        "Ask a maintainer to review changes that require binary files."
                        "\n\nDecision: coverage-blocked")
+        if completed_rejection and not claim_rejection_delivery(pr, message):
+            return
         github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
             "body": message,
@@ -580,6 +644,8 @@ def main():
         return
     if decision is not None:
         # A GITHUB_TOKEN cannot approve its own author's PR. COMMENT records the verdict.
+        if completed_rejection and not claim_rejection_delivery(pr, review_body):
+            return
         github(path + "/reviews", "POST", {
             "commit_id": sha, "event": "COMMENT",
             "body": review_body,

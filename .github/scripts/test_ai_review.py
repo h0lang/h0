@@ -206,6 +206,66 @@ class ProfileTests(unittest.TestCase):
 
 
 class PublicationPersistenceTests(unittest.TestCase):
+    def pending_fixture(self):
+        import types
+        spec = importlib.util.spec_from_file_location('pending_adapter', Path(__file__).with_name('review_local.py'))
+        adapter = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(adapter)
+        controller = types.SimpleNamespace(REVIEWER_ID=123, REPO='h0lang/h0', REVIEW_PROFILE='h0')
+        pr = {'number': 9, 'title': 'Original title', 'body': 'Original description',
+              'head': {'sha': 'a' * 40}, 'base': {'sha': 'b' * 40, 'ref': 'main'}}
+        decision = {'decision': 'reject', 'summary': 'Completed defect', 'findings': ['Actual finding'], 'resolutions': []}
+        return adapter, controller, pr, decision
+
+    def test_pending_rejection_survives_restart_and_preserves_reviewed_identity(self):
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
+            reopened, _, _, _ = self.pending_fixture()
+            values = reopened.load_pending_rejections(runtime, controller, pr)
+            self.assertEqual(len(values), 1)
+            self.assertEqual(values[0]['reviewed_pr'], pr)
+            self.assertEqual(values[0]['decision'], decision)
+            self.assertTrue(adapter.claim_pending_delivery(runtime, controller, pr, 'Complete\nDecision: reject'))
+            self.assertFalse(reopened.claim_pending_delivery(runtime, controller, pr, 'Complete\nDecision: reject'))
+            controller.REVIEW_PROFILE = 'h0-mcp'
+            self.assertEqual(reopened.load_pending_rejections(runtime, controller, pr), values)
+            self.assertEqual(adapter.save_pending_rejection(runtime, self.pending_fixture()[1], pr, decision,
+                                                           'Complete\nDecision: reject', 'Complete\nDecision: reject'), path)
+            for field in ('head', 'base'):
+                changed = {**pr, field: {**pr[field], 'sha': 'c' * 40}}
+                self.assertEqual(reopened.load_pending_rejections(runtime, controller, changed), [])
+
+    def test_private_pending_rejects_forged_account_scope_and_modified_content(self):
+        import hashlib
+        import json
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        for field, value in [('reviewer_id', 999), ('repository', 'other/repo'), ('head', 'c' * 40)]:
+            with self.subTest(field=field), tempfile.TemporaryDirectory(dir=scratch) as directory:
+                runtime = Path(directory)
+                path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
+                payload = json.loads(path.read_bytes())
+                payload[field] = value
+                encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()
+                path.write_bytes(encoded)
+                renamed = path.with_name(hashlib.sha256(encoded).hexdigest() + '.json')
+                path.rename(renamed)
+                with self.assertRaisesRegex(ValueError, 'identity or payload mismatch'):
+                    adapter.load_pending_rejections(runtime, controller, pr)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
+            path.write_bytes(path.read_bytes() + b' ')
+            with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+                adapter.load_pending_rejections(runtime, controller, pr)
+
     def test_complete_held_result_is_private_and_not_truncated(self):
         import hashlib
         import json
@@ -1187,6 +1247,121 @@ class RejectionContextTests(unittest.TestCase):
         decision = {'decision': 'approve', 'summary': '', 'findings': [], 'resolutions': []}
         base_size = len(review.render_review_body(pr, [], decision).encode('utf-8'))
         return 'x' * (review.REVIEW_BODY_LIMIT - base_size + extra_bytes)
+
+    def pending_record(self, body=None):
+        body = self.record('reject')['body'] if body is None else body
+        return {'repository': review.REPO, 'reviewer_id': review.REVIEWER_ID, 'profile': 'h0',
+                'head': 'head', 'base': 'base', 'publication_body': body}
+
+    def test_completed_reject_is_retained_and_published_after_description_edit(self):
+        for summary in ('Completed finding', 'Completed finding. ' * 5000):
+            with self.subTest(oversized=len(summary) > 65536), patch.object(review, 'retain_pending_rejection') as retain:
+                first = ReviewTests()
+                first.execute(decision='reject', model_summary=summary, edited_description=True)
+                self.assertEqual(retain.call_count, 1)
+                original_pr, decision, complete, public = retain.call_args.args
+                self.assertEqual(original_pr['body'], '')
+                self.assertEqual(decision['decision'], 'reject')
+                self.assertIn(summary, complete)
+                self.assertEqual(len(first.writes), 1)
+                self.assertEqual(first.writes[0][2]['body'], public)
+                self.assertFalse(first.merged())
+
+    def test_completed_reject_is_retained_before_unavailable_target_preflight(self):
+        initial = {**self.pr, 'state': 'open', 'draft': False, 'base': {'sha': 'base', 'ref': 'main'}}
+        decision = {'decision': 'reject', 'summary': 'Completed defect', 'findings': ['Actual defect'], 'resolutions': []}
+        for change in ({'draft': True}, {'state': 'closed'}, {'head': {'sha': 'new-head'}}):
+            reads = 0
+            def github(path, method='GET', body=None):
+                nonlocal reads
+                if method != 'GET':
+                    raise AssertionError('No POST while the target is unavailable')
+                if path.startswith('/git/ref/'):
+                    return {'object': {'sha': 'base'}}
+                reads += 1
+                return initial if reads == 1 else {**initial, **change}
+            with self.subTest(change=change), patch.object(review, 'github', side_effect=github), \
+                    patch.object(review, 'review_history', return_value=[]), patch.object(review, 'reviewable_files', return_value=[]), \
+                    patch.object(review, 'review_changes', return_value=decision) as model, \
+                    patch.object(review, 'retain_pending_rejection') as retain, patch.object(review, 'claim_rejection_delivery') as claim:
+                review.main()
+                self.assertEqual(model.call_count, 1)
+                self.assertEqual(retain.call_count, 1)
+                self.assertEqual(retain.call_args.args[0], initial)
+                self.assertEqual(claim.call_count, 0)
+
+    def test_pending_recovery_precedes_model_and_holds_unknown_delivery(self):
+        record = self.pending_record()
+        current = {**self.pr, 'state': 'open', 'draft': False, 'body': 'Updated description',
+                   'base': {'sha': 'base', 'ref': 'main'}}
+        writes = []
+        fail_post = True
+        attempts = set()
+        def claim(pr, body):
+            if body in attempts:
+                return False
+            attempts.add(body)
+            return True
+        def github(path, method='GET', body=None):
+            if method != 'GET':
+                writes.append(body)
+                if fail_post:
+                    raise OSError('Unknown outcome after POST')
+                return {}
+            return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else current
+        with patch.object(review, 'github', side_effect=github), patch.object(review, 'pending_rejections', return_value=[record]), \
+                patch.object(review, 'review_history', return_value=[]), patch.object(review, 'review_changes') as model, \
+                patch.object(review, 'claim_rejection_delivery', side_effect=claim):
+            with self.assertRaises(OSError):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+            self.assertEqual(len(writes), 1)
+        # A timeout may have committed remotely. An authenticated exact readback
+        # is sufficient proof; neither a duplicate POST nor a new model call is needed.
+        published = {'id': 11, 'user': {'id': review.REVIEWER_ID}, 'commit_id': 'head', 'body': record['publication_body']}
+        fail_post = False
+        with patch.object(review, 'github', side_effect=github), patch.object(review, 'pending_rejections', return_value=[record]), \
+                patch.object(review, 'claim_rejection_delivery', side_effect=claim):
+            self.assertTrue(review.recover_pending_rejections(current, [published]))
+            self.assertEqual(len(writes), 1)
+            self.assertFalse(review.recover_pending_rejections(current, []))
+            self.assertEqual(len(writes), 1)
+            forged = {**published, 'user': {'id': 999, 'login': review.REVIEWER_LOGIN}}
+            self.assertFalse(review.recover_pending_rejections(current, [forged]))
+            self.assertEqual(len(writes), 1)
+
+    def test_publicly_recovered_reject_can_be_resolved_with_real_evidence(self):
+        record = self.pending_record()
+        published = {'id': 11, 'user': {'id': review.REVIEWER_ID}, 'commit_id': 'head', 'body': record['publication_body']}
+        scenario = ReviewTests()
+        with patch.object(review, 'pending_rejections', return_value=[record]), patch.object(review, 'claim_rejection_delivery') as claim:
+            scenario.execute(previous=[published], resolve_prior=True, context='new-independent-evidence')
+        self.assertEqual(scenario.model_calls, 1)
+        self.assertTrue(scenario.merged())
+        self.assertEqual(claim.call_count, 0)
+        self.assertEqual(sum(path.endswith('/reviews') for path, _, _ in scenario.writes), 1)
+
+    def test_pending_recovery_holds_on_draft_closed_and_changed_snapshot(self):
+        record = self.pending_record()
+        original = {**self.pr, 'state': 'open', 'draft': False, 'base': {'sha': 'base', 'ref': 'main'}}
+        for change in ({'draft': True}, {'state': 'closed'}, {'head': {'sha': 'changed'}}):
+            current = {**original, **change}
+            def github(path, method='GET', body=None):
+                if method != 'GET':
+                    raise AssertionError('No publication on unavailable target')
+                return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else current
+            with self.subTest(change=change), patch.object(review, 'github', side_effect=github), \
+                    patch.object(review, 'pending_rejections', return_value=[record]), patch.object(review, 'review_changes') as model:
+                self.assertFalse(review.recover_pending_rejections(original, []))
+                self.assertEqual(model.call_count, 0)
+
+    def test_private_pending_cannot_authorize_approval_or_wrong_account(self):
+        for change in ({'reviewer_id': 999}, {'repository': 'other/repo'}, {'head': 'changed'},
+                       {'publication_body': self.record('approve', [], [])['body']}):
+            record = {**self.pending_record(), **change}
+            with self.subTest(change=change), patch.object(review, 'pending_rejections', return_value=[record]):
+                with self.assertRaises(ValueError):
+                    review.recover_pending_rejections(self.pr, [])
 
     def test_exact_publication_budget_preserves_complete_approval(self):
         scenario = ReviewTests()
