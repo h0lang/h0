@@ -174,6 +174,19 @@ def claim_rejection_delivery(pr, body):
     return True
 
 
+def check_review_attempts(pr):
+    """The local adapter rejects unresolved private model attempts."""
+
+
+def begin_review_attempt(pr, prior_rejections):
+    """Persist a bounded private intent immediately before invoking the model."""
+    return None
+
+
+def finish_review_attempt(pr, attempt, decision, complete_body=None, publication_body=None):
+    """Record validated approval or a completed, durably retained rejection."""
+
+
 def symlink_target(entry):
     if entry.get("mode") != "120000":
         return None
@@ -578,6 +591,7 @@ def main():
     pr["base"]["sha"] = base_sha
     history = review_history(path)
     manifest = rejection_manifest(pr, history)
+    check_review_attempts(pr)
     if not recover_pending_rejections(pr, history):
         return
     marker = review_marker(pr, manifest, [])
@@ -591,15 +605,18 @@ def main():
     review_body = None
     completed_rejection = False
     completed_decision = None
+    review_attempt = None
     try:
         files = reviewable_files(pr, base_sha, sha)
     except ReviewCoverageError as error:
         notice = str(error)
         verdict = "coverage-blocked"
     if notice is None and verdict not in ("approve", "reject"):
+        review_attempt = begin_review_attempt(pr, manifest)
         decision = review_changes(pr, files, manifest)
         if decision["decision"] == "approve":
             validate_resolutions(manifest, decision.get("resolutions", []))
+            finish_review_attempt(pr, review_attempt, decision)
         verdict = decision["decision"]
     if decision is not None:
         completed_rejection = decision['decision'] == 'reject'
@@ -621,13 +638,16 @@ def main():
     held_message = publication_hold_body(marker, sha, notice, unpublished_rejection) if publication_hold else None
     if completed_rejection:
         retain_pending_rejection(pr, completed_decision, review_body, held_message or review_body)
+        finish_review_attempt(pr, review_attempt, completed_decision, review_body, held_message or review_body)
         if publication_hold:
             try:
                 preserve_publication_hold(pr, completed_decision, review_body)
             except OSError as diagnostic_error:
                 print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
-    if decision is not None and verdict == "approve" and not rejections_unchanged(pr, manifest):
-        return
+    if decision is not None and verdict == "approve":
+        if not rejections_unchanged(pr, manifest):
+            return
+        check_review_attempts(pr)
     current = github(path)
     if ((not completed_rejection and not same_description(pr, current))
             or current["head"]["sha"] != sha or current["base"]["ref"] != pr["base"]["ref"]
@@ -707,6 +727,7 @@ def main():
                 return
             if not rejections_unchanged(pr, manifest):
                 return
+            check_review_attempts(pr)
             current = github(path)
             if (not same_description(pr, current) or current["state"] != "open" or current["draft"]
                     or current["head"]["sha"] != sha

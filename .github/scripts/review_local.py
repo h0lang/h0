@@ -19,6 +19,8 @@ import uuid
 MAX_PENDING_RECORD_BYTES = 2 * 1024 * 1024
 MAX_PENDING_RECORDS = 128
 MAX_PENDING_HOLD_BYTES = 4096
+MAX_REVIEW_ATTEMPTS = 128
+MAX_REVIEW_ATTEMPT_BYTES = 4096
 
 
 SCHEMA = {
@@ -380,14 +382,18 @@ def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_b
     save_publication_hold(runtime, pr, decision, complete_body)
 
 
-def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
-    if decision.get('decision') != 'reject':
-        raise ValueError('Only completed rejections enter pending storage')
+def pending_rejection_bytes(controller, pr, decision, complete_body, publication_body):
     payload = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID, 'pr_number': pr['number'],
                'profile': controller.REVIEW_PROFILE, 'head': pr['head']['sha'], 'base': pr['base']['sha'],
                'reviewed_pr': pr, 'decision': decision, 'complete_review_body': complete_body,
                'publication_body': publication_body}
-    encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+
+def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
+    if decision.get('decision') != 'reject':
+        raise ValueError('Only completed rejections enter pending storage')
+    encoded = pending_rejection_bytes(controller, pr, decision, complete_body, publication_body)
     directory = pending_directory(runtime, controller, pr)
     ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
@@ -482,6 +488,191 @@ def claim_pending_delivery(runtime, controller, pr, body):
         os.fsync(stream.fileno())
     sync_directory(directory)
     return True
+
+
+def review_attempt_directory(runtime, controller, pr):
+    scoped = pending_directory(runtime, controller, pr)
+    return runtime / 'review-attempts' / scoped.relative_to(runtime / 'pending-rejections')
+
+
+def private_json_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+def read_attempt_metadata(runtime, directory, allow_empty=False):
+    if (directory.is_symlink() or not directory.is_dir()
+            or not directory.resolve().is_relative_to(runtime.resolve())):
+        raise ValueError('Invalid private review-attempt directory')
+    ensure_private_directory(runtime, directory)
+    paths = list(itertools.islice(directory.iterdir(), 2))
+    if not paths and allow_empty:
+        return None, None
+    if len(paths) != 1 or not re.fullmatch(r'[0-9a-f]{64}\.json', paths[0].name):
+        raise ValueError('Incomplete or conflicting private review-attempt metadata')
+    value = json.loads(read_synced_pending_record(paths[0], MAX_REVIEW_ATTEMPT_BYTES))
+    if not isinstance(value, dict):
+        raise ValueError('Invalid private review-attempt metadata')
+    return paths[0], value
+
+
+def write_attempt_metadata(runtime, directory, value):
+    encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    if len(encoded) > MAX_REVIEW_ATTEMPT_BYTES:
+        raise ValueError('Private review-attempt metadata exceeds 4096 bytes')
+    ensure_private_directory(runtime, directory)
+    path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
+    existing = list(itertools.islice(directory.iterdir(), 2))
+    if existing:
+        if existing != [path] or read_synced_pending_record(path, MAX_REVIEW_ATTEMPT_BYTES) != encoded:
+            raise ValueError('Conflicting private review-attempt metadata')
+        return path
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
+    with os.fdopen(descriptor, 'wb') as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+    sync_directory(directory)
+    return path
+
+
+def read_attempt_start(runtime, controller, pr, attempt_id):
+    if not isinstance(attempt_id, str) or not re.fullmatch('[0-9a-f]{32}', attempt_id):
+        raise ValueError('Invalid private review-attempt identifier')
+    directory = review_attempt_directory(runtime, controller, pr) / attempt_id
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError('Missing private review-attempt intent')
+    children = {path.name for path in itertools.islice(directory.iterdir(), 3)}
+    if children != {'start', 'done'}:
+        raise ValueError('Unfinished private review-attempt directory preparation')
+    path, value = read_attempt_metadata(runtime, directory / 'start')
+    if (set(value) != {'schema', 'attempt_id', 'repository', 'reviewer_id', 'pr_number', 'head', 'base',
+                       'profile', 'policy', 'description_id', 'context_id', 'checks_digest', 'rejections_digest'}
+            or value['schema'] != 1 or value['attempt_id'] != attempt_id
+            or value['repository'] != controller.REPO or value['reviewer_id'] != controller.REVIEWER_ID
+            or isinstance(value['reviewer_id'], bool)
+            or value['pr_number'] != pr['number'] or isinstance(value['pr_number'], bool)
+            or value['head'] != pr['head']['sha'] or value['base'] != pr['base']['sha']
+            or not isinstance(value['profile'], str) or value['profile'] not in CHECK_PROFILES
+            or not isinstance(value['policy'], int) or isinstance(value['policy'], bool) or value['policy'] <= 0
+            or not isinstance(value['context_id'], str)
+            or not re.fullmatch(r'none|[0-9a-f]{64}', value['context_id'])
+            or any(not isinstance(value[key], str) or not re.fullmatch('[0-9a-f]{64}', value[key])
+                   for key in ('description_id', 'checks_digest', 'rejections_digest'))
+            or value['checks_digest'] != private_json_digest(sorted(CHECK_PROFILES[value['profile']]))):
+        raise ValueError('Private review-attempt identity or policy mismatch')
+    return path, value
+
+
+def retained_attempt_record(runtime, controller, pr, start, pending_sha256, result_sha256, findings_count):
+    for record in load_pending_rejections(runtime, controller, pr):
+        if private_json_digest(record) != pending_sha256:
+            continue
+        decision = record['decision']
+        marker = controller.authenticated_review({'user': {'id': controller.REVIEWER_ID},
+            'commit_id': pr['head']['sha'], 'body': record['complete_review_body']}, pr)
+        if (decision.get('decision') != 'reject' or not isinstance(decision.get('findings'), list)
+                or private_json_digest(decision) != result_sha256 or len(decision['findings']) != findings_count
+                or record['profile'] != start['profile']
+                or controller.description_id(record['reviewed_pr']) != start['description_id']
+                or not marker or int(marker.group(3)) != start['policy']
+                or marker.group(4) != start['description_id'] or marker.group(5) != start['context_id']
+                or marker.group(6) != start['profile'] or marker.group(7) != start['rejections_digest']):
+            raise ValueError('Handled review attempt is not bound to its retained rejection')
+        return record
+    raise ValueError('Handled review attempt has no matching durable rejection record')
+
+
+def check_private_review_attempts(runtime, controller, pr):
+    directory = review_attempt_directory(runtime, controller, pr)
+    if directory.is_symlink():
+        raise ValueError('Private review-attempt scope cannot be a symlink')
+    if not directory.exists():
+        return
+    ensure_private_directory(runtime, directory)
+    attempts = sorted(itertools.islice(directory.iterdir(), MAX_REVIEW_ATTEMPTS + 1))
+    if len(attempts) > MAX_REVIEW_ATTEMPTS:
+        raise ValueError('Private review-attempt inventory exceeds 128 attempts')
+    for attempt in attempts:
+        start_path, start = read_attempt_start(runtime, controller, pr, attempt.name)
+        _, done = read_attempt_metadata(runtime, attempt / 'done', allow_empty=True)
+        if done is None:
+            raise ValueError('Unfinished private review attempt holds this PR snapshot across contexts and profiles')
+        if (set(done) != {'schema', 'start_sha256', 'outcome', 'result_sha256', 'findings_count', 'pending_record_sha256'}
+                or done['schema'] != 1 or done['start_sha256'] != start_path.stem
+                or not isinstance(done['result_sha256'], str) or not re.fullmatch('[0-9a-f]{64}', done['result_sha256'])
+                or not isinstance(done['findings_count'], int) or isinstance(done['findings_count'], bool)
+                or done['findings_count'] < 0):
+            raise ValueError('Invalid private review-attempt completion receipt')
+        if done['outcome'] == 'approved-no-findings':
+            if done['findings_count'] != 0 or done['pending_record_sha256'] is not None:
+                raise ValueError('Approval receipt cannot discard private findings')
+        elif done['outcome'] == 'retained-rejection':
+            if (not isinstance(done['pending_record_sha256'], str)
+                    or not re.fullmatch('[0-9a-f]{64}', done['pending_record_sha256'])):
+                raise ValueError('Invalid retained-rejection receipt')
+            retained_attempt_record(runtime, controller, pr, start, done['pending_record_sha256'],
+                                    done['result_sha256'], done['findings_count'])
+        else:
+            raise ValueError('Unknown private review-attempt completion outcome')
+
+
+def begin_private_review_attempt(runtime, controller, pr, prior_rejections):
+    check_private_review_attempts(runtime, controller, pr)
+    if (controller.REVIEW_PROFILE not in CHECK_PROFILES
+            or set(controller.REQUIRED_CHECKS) != set(CHECK_PROFILES[controller.REVIEW_PROFILE])):
+        raise ValueError('Review attempt requires the explicit trusted check profile')
+    directory = review_attempt_directory(runtime, controller, pr)
+    ensure_private_directory(runtime, directory)
+    if len(list(itertools.islice(directory.iterdir(), MAX_REVIEW_ATTEMPTS))) >= MAX_REVIEW_ATTEMPTS:
+        raise ValueError('Private review-attempt limit reached before model invocation')
+    attempt_id = uuid.uuid4().hex
+    attempt = directory / attempt_id
+    ensure_private_directory(runtime, attempt / 'start')
+    ensure_private_directory(runtime, attempt / 'done')
+    value = {'schema': 1, 'attempt_id': attempt_id, 'repository': controller.REPO,
+             'reviewer_id': controller.REVIEWER_ID, 'pr_number': pr['number'],
+             'head': pr['head']['sha'], 'base': pr['base']['sha'], 'profile': controller.REVIEW_PROFILE,
+             'policy': controller.REVIEW_POLICY, 'description_id': controller.description_id(pr),
+             'context_id': controller.review_context_id(pr),
+             'checks_digest': private_json_digest(sorted(controller.REQUIRED_CHECKS)),
+             'rejections_digest': private_json_digest(prior_rejections)}
+    path = write_attempt_metadata(runtime, attempt / 'start', value)
+    read_attempt_start(runtime, controller, pr, attempt_id)
+    return {'attempt_id': attempt_id, 'start_sha256': path.stem}
+
+
+def finish_private_review_attempt(runtime, controller, pr, token, decision, complete_body=None, publication_body=None):
+    if (not isinstance(token, dict) or set(token) != {'attempt_id', 'start_sha256'}
+            or not isinstance(token['start_sha256'], str) or not re.fullmatch('[0-9a-f]{64}', token['start_sha256'])):
+        raise ValueError('Invalid private review-attempt token')
+    start_path, start = read_attempt_start(runtime, controller, pr, token['attempt_id'])
+    if (start_path.stem != token['start_sha256'] or start['profile'] != controller.REVIEW_PROFILE
+            or start['policy'] != controller.REVIEW_POLICY
+            or start['description_id'] != controller.description_id(pr)
+            or start['context_id'] != controller.review_context_id(pr)
+            or start['checks_digest'] != private_json_digest(sorted(controller.REQUIRED_CHECKS))):
+        raise ValueError('Review-attempt completion changed its original identity or context')
+    if (not isinstance(decision, dict) or decision.get('decision') not in ('approve', 'reject')
+            or not isinstance(decision.get('findings'), list)
+            or not all(isinstance(value, str) for value in decision['findings'])):
+        raise ValueError('Invalid review-attempt completion decision')
+    pending_sha256 = None
+    if decision['decision'] == 'approve':
+        if decision['findings']:
+            raise ValueError('Approval receipt cannot discard concrete findings')
+        outcome = 'approved-no-findings'
+    else:
+        if not isinstance(complete_body, str) or not isinstance(publication_body, str):
+            raise ValueError('Rejection receipt requires its exact retained bodies')
+        pending_sha256 = hashlib.sha256(pending_rejection_bytes(
+            controller, pr, decision, complete_body, publication_body)).hexdigest()
+        retained_attempt_record(runtime, controller, pr, start, pending_sha256,
+                                private_json_digest(decision), len(decision['findings']))
+        outcome = 'retained-rejection'
+    value = {'schema': 1, 'start_sha256': start_path.stem, 'outcome': outcome,
+             'result_sha256': private_json_digest(decision), 'findings_count': len(decision['findings']),
+             'pending_record_sha256': pending_sha256}
+    write_attempt_metadata(runtime, start_path.parent.parent / 'done', value)
 
 
 def refresh_branch(pr, merge_sha, base_sha, runtime, validate):
@@ -663,6 +854,10 @@ def main():
         runtime, controller, pr, decision, complete, public)
     controller.pending_rejections = lambda pr: load_pending_rejections(runtime, controller, pr)
     controller.claim_rejection_delivery = lambda pr, body: claim_pending_delivery(runtime, controller, pr, body)
+    controller.check_review_attempts = lambda pr: check_private_review_attempts(runtime, controller, pr)
+    controller.begin_review_attempt = lambda pr, prior: begin_private_review_attempt(runtime, controller, pr, prior)
+    controller.finish_review_attempt = lambda pr, token, decision, complete=None, public=None: finish_private_review_attempt(
+        runtime, controller, pr, token, decision, complete, public)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(
         pr, merge_sha, base_sha, runtime, lambda: controller.refresh_is_current(pr, base_sha))
     while True:

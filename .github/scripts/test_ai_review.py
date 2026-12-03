@@ -1,5 +1,10 @@
 """Offline regression coverage for the privileged PR merge controller."""
 import importlib.util
+import hashlib
+import json
+import stat
+import tempfile
+from contextlib import contextmanager, ExitStack
 import os
 from pathlib import Path
 import unittest
@@ -206,18 +211,22 @@ class ProfileTests(unittest.TestCase):
 
 
 class PublicationPersistenceTests(unittest.TestCase):
+    def setUp(self):
+        self.scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        self.scratch.mkdir(parents=True, exist_ok=True)
+
+    @contextmanager
+    def private_runtime(self):
+        with tempfile.TemporaryDirectory(dir=self.scratch) as directory:
+            yield Path(directory)
+
     def test_findings_become_rejection_before_approval_only_resolution_validation(self):
-        import json
-        import tempfile
         adapter, _, pr, _ = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         response = {'decision': 'approve', 'summary': 'A concrete defect exists',
                     'findings': ['Concrete new finding'], 'resolutions': []}
         def model_process(command, **kwargs):
             Path(command[command.index('-o') + 1]).write_text(json.dumps(response), encoding='utf-8')
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             (runtime / 'tmp').mkdir()
             with patch.object(adapter.subprocess, 'run', side_effect=model_process):
                 result = adapter.codex_review(pr, [], runtime, prior_rejections=[{'review_id': 1, 'body_sha256': 'a' * 64}])
@@ -226,16 +235,11 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertEqual(result['summary'], response['summary'])
 
     def test_true_approval_still_requires_prior_rejection_resolutions(self):
-        import json
-        import tempfile
         adapter, _, pr, _ = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         def model_process(command, **kwargs):
             Path(command[command.index('-o') + 1]).write_text(json.dumps({
                 'decision': 'approve', 'summary': 'No new findings', 'findings': [], 'resolutions': []}), encoding='utf-8')
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             (runtime / 'tmp').mkdir()
             with patch.object(adapter.subprocess, 'run', side_effect=model_process):
                 with self.assertRaisesRegex(ValueError, 'Approval omitted'):
@@ -253,12 +257,8 @@ class PublicationPersistenceTests(unittest.TestCase):
         return adapter, controller, pr, decision
 
     def test_pending_rejection_survives_restart_and_preserves_reviewed_identity(self):
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
             reopened, _, _, _ = self.pending_fixture()
             values = reopened.load_pending_rejections(runtime, controller, pr)
@@ -276,15 +276,9 @@ class PublicationPersistenceTests(unittest.TestCase):
                 self.assertEqual(reopened.load_pending_rejections(runtime, controller, changed), [])
 
     def test_private_pending_rejects_forged_account_scope_and_modified_content(self):
-        import hashlib
-        import json
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         for field, value in [('reviewer_id', 999), ('repository', 'other/repo'), ('head', 'c' * 40), ('pr_number', 10)]:
-            with self.subTest(field=field), tempfile.TemporaryDirectory(dir=scratch) as directory:
-                runtime = Path(directory)
+            with self.subTest(field=field), self.private_runtime() as runtime:
                 path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
                 payload = json.loads(path.read_bytes())
                 payload[field] = value
@@ -294,21 +288,16 @@ class PublicationPersistenceTests(unittest.TestCase):
                 path.rename(renamed)
                 with self.assertRaisesRegex(ValueError, 'identity or payload mismatch'):
                     adapter.load_pending_rejections(runtime, controller, pr)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
             path.write_bytes(path.read_bytes() + b' ')
             with self.assertRaisesRegex(ValueError, 'digest mismatch'):
                 adapter.load_pending_rejections(runtime, controller, pr)
 
     def test_same_snapshot_different_pr_has_separate_records_and_delivery_claim(self):
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
         other = {**pr, 'number': 10}
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
             path = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
             self.assertEqual(adapter.load_pending_rejections(runtime, controller, other), [])
@@ -320,10 +309,7 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertEqual(adapter.load_pending_rejections(runtime, controller, other)[0]['reviewed_pr']['number'], 10)
 
     def test_pending_and_claim_sync_new_parent_entries_and_file_entries(self):
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         events = []
         real_sync_directory = adapter.sync_directory
         real_fsync = adapter.os.fsync
@@ -331,12 +317,10 @@ class PublicationPersistenceTests(unittest.TestCase):
             events.append(('directory', Path(path)))
             return real_sync_directory(path)
         def fsync(descriptor):
-            import stat
             if stat.S_ISREG(os.fstat(descriptor).st_mode):
                 events.append(('file', None))
             return real_fsync(descriptor)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
             with patch.object(adapter, 'sync_directory', side_effect=sync_directory), patch.object(adapter.os, 'fsync', side_effect=fsync):
                 path = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
@@ -353,12 +337,8 @@ class PublicationPersistenceTests(unittest.TestCase):
                 self.assertIn(('directory', runtime), events[:file_index])
 
     def test_delivery_sync_failure_propagates_without_a_second_attempt(self):
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
             adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
             real_sync = adapter.sync_directory
@@ -377,14 +357,10 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
 
     def test_initial_directory_sync_failure_remains_held_until_original_record_recovery(self):
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         public = review.render_review_body(pr, [], decision)
         active = {**pr, 'state': 'open', 'draft': False}
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             self.assertEqual(adapter.load_pending_rejections(runtime, controller, pr), [])
             self.assertFalse(adapter.pending_directory(runtime, controller, pr).exists())
             with patch.object(adapter, 'sync_directory', side_effect=OSError('Initial directory sync failed')):
@@ -419,19 +395,14 @@ class PublicationPersistenceTests(unittest.TestCase):
                 self.assertEqual(model.call_count, 0)
 
     def test_recovered_or_duplicate_record_resyncs_after_original_file_sync_failure(self):
-        import stat
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         real_fsync = os.fsync
         def fail_file(descriptor):
             if stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise OSError('Record file sync failed')
             return real_fsync(descriptor)
         public = 'Complete\nDecision: reject'
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             with patch.object(adapter.os, 'fsync', side_effect=fail_file):
                 with self.assertRaisesRegex(OSError, 'Record file sync failed'):
                     adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
@@ -475,20 +446,14 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertIsNone(adapter.load_pending_coverage_hold(runtime, controller, other))
 
     def test_private_coverage_blocker_survives_diagnostic_stage_interruptions(self):
-        import hashlib
-        import json
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
         decision['summary'] = 'X' * adapter.MAX_PENDING_RECORD_BYTES
         complete = decision['summary'] + '\nDecision: reject'
         public = 'Compact rejected result\nDecision: coverage-blocked'
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         real_save = adapter.save_publication_hold
         expected_diagnostic = hashlib.sha256(adapter.publication_hold_bytes(pr, decision, complete)).hexdigest()
         for after_save in (False, True):
-            with self.subTest(after_diagnostic=after_save), tempfile.TemporaryDirectory(dir=scratch) as directory:
-                runtime = Path(directory)
+            with self.subTest(after_diagnostic=after_save), self.private_runtime() as runtime:
                 def interrupt_diagnostic(*args):
                     if after_save:
                         real_save(*args)
@@ -505,17 +470,12 @@ class PublicationPersistenceTests(unittest.TestCase):
                 self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
 
     def test_oversized_pending_record_preserves_full_diagnostic_and_terminal_hold(self):
-        import json
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
         decision['summary'] = 'X' * adapter.MAX_PENDING_RECORD_BYTES
         complete = decision['summary'] + '\nDecision: reject'
         public = 'Compact unavailable rejection\nDecision: coverage-blocked'
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         self.assertEqual(adapter.MAX_PENDING_RECORD_BYTES, 2 * 1024 * 1024)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             with self.assertRaisesRegex(ValueError, 'diagnostic evidence'):
                 adapter.save_pending_rejection(runtime, controller, pr, decision, complete, public)
             self.assertEqual(list(adapter.pending_directory(runtime, controller, pr).iterdir()), [])
@@ -527,15 +487,9 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
 
     def test_pending_inventory_limit_does_not_create_a_129th_operational_record(self):
-        import hashlib
-        import json
-        import tempfile
         adapter, controller, pr, decision = self.pending_fixture()
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         self.assertEqual(adapter.MAX_PENDING_RECORDS, 128)
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
             original = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
             base = json.loads(original.read_bytes())
@@ -556,23 +510,17 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
 
     def test_complete_held_result_is_private_and_not_truncated(self):
-        import hashlib
-        import json
-        import tempfile
         adapter_spec = importlib.util.spec_from_file_location(
             'hold_adapter', Path(__file__).with_name('review_local.py'))
         adapter = importlib.util.module_from_spec(adapter_spec)
         adapter_spec.loader.exec_module(adapter)
-        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
-        scratch.mkdir(parents=True, exist_ok=True)
         pr = {'number': 9, 'head': {'sha': 'head'}, 'base': {'sha': 'base'},
               'title': 'Fixture', 'body': ''}
         decision = {'decision': 'approve', 'summary': 'Complete candidate', 'findings': [],
                     'resolutions': [{'review_id': 1, 'body_sha256': 'a' * 64,
                                      'disposition': 'resolved_by_evidence', 'reason': 'reason' * 20000}]}
         body = 'Complete review body\n' * 5000
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
-            runtime = Path(directory)
+        with self.private_runtime() as runtime:
             path = adapter.save_publication_hold(runtime, pr, decision, body)
             raw = path.read_bytes()
             saved = json.loads(raw)
@@ -583,6 +531,214 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertEqual(len(list((runtime / 'publication-holds').glob('*.json'))), 1)
             if os.name != 'nt':
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+
+class ReviewAttemptTests(unittest.TestCase):
+    def setUp(self):
+        self.adapter, _, pr, _ = PublicationPersistenceTests().pending_fixture()
+        self.pr = {**pr, 'state': 'open', 'draft': False}
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.temp = tempfile.TemporaryDirectory(dir=scratch)
+        self.runtime = Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.context = '1' * 64
+        self.history = []
+        self.posts = []
+        self.tokens = []
+        self.approval = {'decision': 'approve', 'summary': 'No new findings', 'findings': [], 'resolutions': []}
+        def github(path, method='GET', body=None):
+            if method != 'GET':
+                self.posts.append(body)
+                return {}
+            return {'object': {'sha': self.pr['base']['sha']}} if path.startswith('/git/ref/') else self.pr
+        def begin(pr, prior):
+            token = self.adapter.begin_private_review_attempt(self.runtime, review, pr, prior)
+            self.tokens.append(token)
+            return token
+        values = {'REPO': 'h0lang/h0', 'NUMBER': 9, 'REVIEWER_ID': 123, 'REVIEW_PROFILE': 'h0',
+                  'REQUIRED_CHECKS': set(self.adapter.CHECK_PROFILES['h0']), 'MERGE_ENABLED': False,
+                  'github': github, 'review_context_id': lambda pr: self.context,
+                  'review_history': lambda path: self.history, 'reviewable_files': lambda *args: [],
+                  'check_review_attempts': lambda pr: self.adapter.check_private_review_attempts(self.runtime, review, pr),
+                  'begin_review_attempt': begin,
+                  'finish_review_attempt': lambda pr, token, decision, complete=None, public=None:
+                      self.adapter.finish_private_review_attempt(self.runtime, review, pr, token, decision, complete, public),
+                  'pending_rejections': lambda pr: self.adapter.load_pending_rejections(self.runtime, review, pr),
+                  'retain_pending_rejection': lambda pr, decision, complete, public:
+                      self.adapter.save_pending_rejection(self.runtime, review, pr, decision, complete, public),
+                  'claim_rejection_delivery': lambda pr, body: self.adapter.claim_pending_delivery(self.runtime, review, pr, body),
+                  'preserve_publication_hold': lambda pr, decision, body:
+                      self.adapter.save_publication_hold(self.runtime, pr, decision, body)}
+        for name, value in values.items():
+            self.stack.enter_context(patch.object(review, name, value))
+
+    def public_record(self, body, review_id=11):
+        return {'id': review_id, 'user': {'id': 123}, 'commit_id': self.pr['head']['sha'], 'body': body}
+
+    def test_approval_receipt_and_cache_reuse_do_not_create_another_intent(self):
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            review.main()
+            self.assertEqual(model.call_count, 1)
+            self.assertEqual(len(self.tokens), 1)
+            self.assertEqual(len(self.posts), 1)
+            self.history = [self.public_record(self.posts[0]['body'])]
+            review.main()
+            self.assertEqual(model.call_count, 1)
+            self.assertEqual(len(self.tokens), 1)
+            self.assertEqual(len(self.posts), 1)
+        self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+
+    def test_model_error_is_unknown_hold_across_context_profile_and_restart(self):
+        with patch.object(review, 'review_changes', side_effect=RuntimeError('Model failed')) as model:
+            with self.assertRaisesRegex(RuntimeError, 'Model failed'):
+                review.main()
+            self.assertEqual(model.call_count, 1)
+        self.assertEqual(self.posts, [])
+        reopened, _, _, _ = PublicationPersistenceTests().pending_fixture()
+        with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
+            reopened.check_private_review_attempts(self.runtime, review, self.pr)
+        self.context = '2' * 64
+        with patch.object(review, 'REVIEW_PROFILE', 'h0-mcp'), \
+                patch.object(review, 'REQUIRED_CHECKS', set(self.adapter.CHECK_PROFILES['h0-mcp'])):
+            stale = review.render_review_body(self.pr, [], self.approval)
+            self.history = [self.public_record(stale)]
+            with patch.object(review, 'review_changes', return_value=self.approval) as model:
+                with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
+                    review.main()
+                self.assertEqual(model.call_count, 0)
+            self.assertEqual(self.posts, [])
+            old_scope = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
+            self.pr = {**self.pr, 'head': {'sha': 'c' * 40}}
+            self.history = []
+            with patch.object(review, 'review_changes', return_value=self.approval) as model:
+                review.main()
+                self.assertEqual(model.call_count, 1)
+            self.assertTrue(old_scope.exists())
+            self.assertEqual(len(self.posts), 1)
+
+    def test_pre_model_storage_failure_never_invokes_model(self):
+        with patch.object(self.adapter, 'write_attempt_metadata', side_effect=OSError('Start intent unavailable')), \
+                patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(OSError, 'Start intent unavailable'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+        self.assertEqual(self.posts, [])
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(ValueError, 'Incomplete|Unfinished'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+
+    def test_new_reject_storage_failure_cannot_hide_behind_older_delivered_record(self):
+        older = {'decision': 'reject', 'summary': 'Older finding', 'findings': ['Older defect'], 'resolutions': []}
+        newer = {'decision': 'reject', 'summary': 'New finding', 'findings': ['Newly found defect'], 'resolutions': []}
+        self.context = '0' * 64
+        older_body = review.render_review_body(self.pr, [], older)
+        self.adapter.save_pending_rejection(self.runtime, review, self.pr, older, older_body, older_body)
+        self.adapter.claim_pending_delivery(self.runtime, review, self.pr, older_body)
+        self.history = [self.public_record(older_body)]
+        self.context = '1' * 64
+        phase = {'model_completed': False, 'failed': False}
+        real_sync = self.adapter.sync_directory
+        def sync(path):
+            if phase['model_completed'] and not phase['failed'] and 'pending-rejections' in Path(path).parts:
+                phase['failed'] = True
+                raise OSError('Completed new-reject retention failed')
+            return real_sync(path)
+        def model_result(*args):
+            phase['model_completed'] = True
+            return newer
+        with patch.object(self.adapter, 'sync_directory', side_effect=sync), \
+                patch.object(review, 'review_changes', side_effect=model_result) as model:
+            with self.assertRaisesRegex(OSError, 'Completed new-reject retention failed'):
+                review.main()
+            self.assertEqual(model.call_count, 1)
+        self.assertEqual(len(self.adapter.load_pending_rejections(self.runtime, review, self.pr)), 1)
+        self.context = '2' * 64
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+        self.assertEqual(self.posts, [])
+        self.context = '1' * 64
+        token = self.tokens[-1]
+        with self.assertRaisesRegex(ValueError, 'bound|matching'):
+            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, older, older_body, older_body)
+        manifest = review.rejection_manifest(self.pr, self.history)
+        complete = review.render_review_body(self.pr, manifest, newer)
+        self.adapter.save_pending_rejection(self.runtime, review, self.pr, newer, complete, complete)
+        self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, newer, complete, complete)
+        self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            review.main()
+            self.assertEqual(model.call_count, 0)
+        self.assertEqual(len(self.posts), 1)
+        self.assertEqual(self.posts[0]['body'], complete)
+
+    def test_completion_receipt_failure_keeps_attempt_unresolved(self):
+        real_write = self.adapter.write_attempt_metadata
+        def write(runtime, directory, value):
+            if directory.name == 'done':
+                raise OSError('Completion receipt unavailable')
+            return real_write(runtime, directory, value)
+        with patch.object(self.adapter, 'write_attempt_metadata', side_effect=write), \
+                patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(OSError, 'Completion receipt unavailable'):
+                review.main()
+            self.assertEqual(model.call_count, 1)
+        self.assertEqual(self.posts, [])
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+
+    def test_receipt_cannot_replay_to_a_different_attempt(self):
+        first = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, first, self.approval)
+        second = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        self.assertNotEqual(first['start_sha256'], second['start_sha256'])
+        root = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
+        receipt = next((root / first['attempt_id'] / 'done').iterdir())
+        target = root / second['attempt_id'] / 'done' / receipt.name
+        descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, 'wb') as stream:
+            stream.write(receipt.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'completion receipt'):
+            self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
+
+    def test_missing_profile_or_wrong_identity_is_not_inferred_from_current_controller(self):
+        for field, value in [('profile', None), ('reviewer_id', 999), ('pr_number', 10)]:
+            with self.subTest(field=field), tempfile.TemporaryDirectory(dir=self.runtime) as directory:
+                runtime = Path(directory)
+                token = self.adapter.begin_private_review_attempt(runtime, review, self.pr, [])
+                root = self.adapter.review_attempt_directory(runtime, review, self.pr) / token['attempt_id']
+                original = next((root / 'start').iterdir())
+                payload = json.loads(original.read_bytes())
+                payload[field] = value
+                raw = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()
+                original.rename(runtime / ('original-' + original.name))
+                target = root / 'start' / (hashlib.sha256(raw).hexdigest() + '.json')
+                descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(descriptor, 'wb') as stream:
+                    stream.write(raw)
+                with self.assertRaisesRegex(ValueError, 'identity or policy mismatch'):
+                    self.adapter.check_private_review_attempts(runtime, review, self.pr)
+
+    def test_attempt_inventory_is_bounded_to_the_same_snapshot(self):
+        self.assertEqual(self.adapter.MAX_REVIEW_ATTEMPTS, 128)
+        directory = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
+        self.adapter.ensure_private_directory(self.runtime, directory)
+        for index in range(129):
+            (directory / format(index, '032x')).mkdir(mode=0o700)
+        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(ValueError, 'exceeds 128 attempts'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+        self.assertEqual(self.posts, [])
+        other = {**self.pr, 'number': 10}
+        self.adapter.check_private_review_attempts(self.runtime, review, other)
 
 
 class ReviewTests(unittest.TestCase):
