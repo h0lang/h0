@@ -51,6 +51,14 @@ CHECK_PROFILES = {
         "Linux x64 (Build + RESP2 Protocol Tests + Live TCP Benchmark)",
         "Windows x64 (Build + Live RESP2 & Explicit Port Test)",
     }),
+    "h0-http": frozenset({
+        "Linux x64 (Build + Live HTTP/REST/Security Suite)",
+        "Windows x64 (Build + Live HTTP/REST/Security Suite)",
+    }),
+    "h0-sql": frozenset({
+        "Linux x64 (Build + SQL & sqlite3 Equivalence Suite)",
+        "Windows x64 (Build + SQL & sqlite3 Equivalence Suite)",
+    }),
 }
 
 
