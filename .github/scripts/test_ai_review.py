@@ -432,6 +432,36 @@ class PublicationPersistenceTests(unittest.TestCase):
                       {**pr, 'base': {**pr['base'], 'sha': 'c' * 40}}):
             self.assertIsNone(adapter.load_pending_coverage_hold(runtime, controller, other))
 
+    def test_private_coverage_blocker_survives_diagnostic_stage_interruptions(self):
+        import hashlib
+        import json
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        decision['summary'] = 'X' * adapter.MAX_PENDING_RECORD_BYTES
+        complete = decision['summary'] + '\nDecision: reject'
+        public = 'Compact rejected result\nDecision: coverage-blocked'
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        real_save = adapter.save_publication_hold
+        expected_diagnostic = hashlib.sha256(adapter.publication_hold_bytes(pr, decision, complete)).hexdigest()
+        for after_save in (False, True):
+            with self.subTest(after_diagnostic=after_save), tempfile.TemporaryDirectory(dir=scratch) as directory:
+                runtime = Path(directory)
+                def interrupt_diagnostic(*args):
+                    if after_save:
+                        real_save(*args)
+                    raise KeyboardInterrupt('Interrupted diagnostic stage')
+                with patch.object(adapter, 'save_publication_hold', side_effect=interrupt_diagnostic):
+                    with self.assertRaises(KeyboardInterrupt):
+                        adapter.save_pending_rejection(runtime, controller, pr, decision, complete, public)
+                hold = adapter.load_pending_coverage_hold(runtime, controller, pr)
+                self.assertEqual(hold['diagnostic_sha256'], expected_diagnostic)
+                diagnostics = list((runtime / 'publication-holds').glob('*.json'))
+                self.assertEqual(len(diagnostics), int(after_save))
+                if after_save:
+                    self.assertEqual(json.loads(diagnostics[0].read_bytes())['complete_review_body'], complete)
+                self.assert_private_coverage_hold_blocks_model_and_delivery(adapter, controller, pr, runtime)
+
     def test_oversized_pending_record_preserves_full_diagnostic_and_terminal_hold(self):
         import json
         import tempfile
@@ -1469,6 +1499,16 @@ class RejectionContextTests(unittest.TestCase):
         body = self.record('reject')['body'] if body is None else body
         return {'repository': review.REPO, 'reviewer_id': review.REVIEWER_ID, 'profile': 'h0',
                 'pr_number': 9, 'head': 'head', 'base': 'base', 'publication_body': body}
+
+    def test_completed_reject_is_retained_before_optional_publication_diagnostic(self):
+        events = []
+        with patch.object(review, 'retain_pending_rejection', side_effect=lambda *args: events.append('retain')), \
+                patch.object(review, 'preserve_publication_hold', side_effect=lambda *args: events.append('diagnostic')):
+            scenario = ReviewTests()
+            scenario.execute(decision='reject', model_summary='X' * 70000)
+        self.assertEqual(events, ['retain', 'diagnostic'])
+        self.assertFalse(scenario.merged())
+        self.assertEqual(len(scenario.writes), 1)
 
     def test_completed_reject_is_retained_and_published_after_description_edit(self):
         for summary in ('Completed finding', 'Completed finding. ' * 5000):

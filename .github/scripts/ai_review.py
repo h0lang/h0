@@ -612,14 +612,20 @@ def main():
             unpublished_rejection = verdict == 'reject'
             notice = str(error)
             verdict = "coverage-blocked"
-            try:
-                preserve_publication_hold(pr, decision, review_body)
-            except OSError as diagnostic_error:
-                print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
+            if not completed_rejection:
+                try:
+                    preserve_publication_hold(pr, decision, review_body)
+                except OSError as diagnostic_error:
+                    print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
             decision = None
     held_message = publication_hold_body(marker, sha, notice, unpublished_rejection) if publication_hold else None
     if completed_rejection:
         retain_pending_rejection(pr, completed_decision, review_body, held_message or review_body)
+        if publication_hold:
+            try:
+                preserve_publication_hold(pr, completed_decision, review_body)
+            except OSError as diagnostic_error:
+                print('Publication hold diagnostics unavailable:', type(diagnostic_error).__name__, flush=True)
     if decision is not None and verdict == "approve" and not rejections_unchanged(pr, manifest):
         return
     current = github(path)

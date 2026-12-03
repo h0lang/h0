@@ -224,12 +224,16 @@ def matching_evidence(pr, evidence):
     return None
 
 
-def save_publication_hold(runtime, pr, decision, body):
-    """Keep the complete unpublished result locally, outside GitHub review text."""
+def publication_hold_bytes(pr, decision, body):
     payload = {'pr_number': pr.get('number'), 'head_sha': pr['head']['sha'],
                'base_sha': pr['base']['sha'], 'title': pr['title'], 'body': pr['body'],
                'decision': decision, 'complete_review_body': body}
-    encoded = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    return json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+
+def save_publication_hold(runtime, pr, decision, body):
+    """Keep the complete unpublished result locally, outside GitHub review text."""
+    encoded = publication_hold_bytes(pr, decision, body)
     directory = runtime / 'publication-holds'
     ensure_private_directory(runtime, directory)
     path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
@@ -348,12 +352,13 @@ def load_pending_coverage_hold(runtime, controller, pr):
 
 
 def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_body, reason):
-    diagnostic = save_publication_hold(runtime, pr, decision, complete_body)
     if load_pending_coverage_hold(runtime, controller, pr) is not None:
+        save_publication_hold(runtime, pr, decision, complete_body)
         return
+    diagnostic_sha256 = hashlib.sha256(publication_hold_bytes(pr, decision, complete_body)).hexdigest()
     value = {'schema': 1, 'repository': controller.REPO, 'reviewer_id': controller.REVIEWER_ID,
              'pr_number': pr['number'], 'head': pr['head']['sha'], 'base': pr['base']['sha'],
-             'profile': controller.REVIEW_PROFILE, 'reason': reason, 'diagnostic_sha256': diagnostic.stem}
+             'profile': controller.REVIEW_PROFILE, 'reason': reason, 'diagnostic_sha256': diagnostic_sha256}
     encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
     if len(encoded) > MAX_PENDING_HOLD_BYTES:
         raise ValueError('Compact pending coverage hold exceeds its byte limit')
@@ -371,6 +376,8 @@ def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_b
             stream.flush()
             os.fsync(stream.fileno())
     sync_directory(directory)
+    # The blocker must survive even if diagnostic persistence is interrupted.
+    save_publication_hold(runtime, pr, decision, complete_body)
 
 
 def save_pending_rejection(runtime, controller, pr, decision, complete_body, publication_body):
