@@ -58,7 +58,7 @@ try {
 } finally {
     $search.Dispose()
 }
-$errorLine = $searchOutput.TrimEnd([char]10) | & $jq -R .
+$errorLine = $searchOutput.Replace("`r`n", "`n").TrimEnd([char]10) | & $jq -R .
 if ($LASTEXITCODE -ne 0) { throw 'Log match encoding failed' }
 $report = @('# CI report', '', '## Failed jobs', '')
 $report += @($failedJob | ForEach-Object { '    ' + $_ })
@@ -129,9 +129,9 @@ cat "$html"
 
 ## Verify the actual result
 
-These recipes expect UTF-8 text inputs: a JSON object with a jobs array containing string name and numeric exit_code fields, and a log with at least one literal ERROR line. Log records are delimited by LF; embedded carriage returns are data, and NUL-containing binary logs are outside this text recipe. They never create or replace the supplied inputs. Adapt the report to the requested schema and format; do not substitute example names for observed values. A zero-failure report needs different wording, and a search with no matches must be distinguished from an execution error using the release's documented exit statuses.
+These recipes expect UTF-8 text inputs: a JSON object with a jobs array containing string name and numeric exit_code fields, and a log with at least one literal ERROR line. Log records use LF or CRLF delimiters, which the report normalizes to line boundaries. Bare carriage returns inside a record remain data. NUL-containing binary logs are outside this text recipe. They never create or replace the supplied inputs. Adapt the report to the requested schema and format; do not substitute example names for observed values. A zero-failure report needs different wording, and a search with no matches must be distinguished from an execution error using the release's documented exit statuses.
 
-The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job name and complete numbered log match is a JSON string literal on one line, preserving value boundaries and escaping carriage returns, tabs, quotes and backslashes. Keep the default JSON output for job names rather than selecting raw strings. The Windows search reads native stdout as a complete UTF-8 string, avoiding PowerShell's carriage-return line splitting, before h0-jq -R encodes the LF-delimited matches. Multiple matches remain distinct JSON string lines in the rendered code block.
+The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job name and complete numbered log match is a JSON string literal on one line, preserving value boundaries and escaping embedded carriage returns, tabs, quotes and backslashes. Keep the default JSON output for job names rather than selecting raw strings. The Windows search reads native stdout as a complete UTF-8 string, avoiding PowerShell's carriage-return line splitting, and normalizes CRLF delimiters before h0-jq -R encodes the matches. Multiple matches remain distinct JSON string lines in the rendered code block.
 
 Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. The shell derives short temporary names from the parent directory, preserving the filesystem's filename-length allowance for the requested HTML. It prefixes relative tool, input and output paths with ./ so leading dashes remain filenames. A failed run can leave temporary files for inspection.
 
