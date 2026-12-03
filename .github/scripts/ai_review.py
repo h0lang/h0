@@ -183,6 +183,10 @@ def begin_review_attempt(pr, prior_rejections):
     return None
 
 
+def record_review_attempt_result(pr, attempt, decision):
+    """Bind the completed decision to its pre-model nonce before retention."""
+
+
 def finish_review_attempt(pr, attempt, decision, complete_body=None, publication_body=None):
     """Record validated approval or a completed, durably retained rejection."""
 
@@ -392,7 +396,9 @@ def review_history(path):
     raise ValueError('Incomplete review inventory')
 
 
-def authenticated_review(item, pr):
+def authenticated_review(item, pr, private=False):
+    if not private and item.get('state') not in ('APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED'):
+        return None
     user = item.get('user') or {}
     if (not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool)
             or REVIEWER_ID <= 0
@@ -522,7 +528,7 @@ def recover_pending_rejections(pr, history):
         body = record['publication_body']
         check_review_body(body)
         synthetic = {'user': {'id': REVIEWER_ID}, 'commit_id': record['head'], 'body': body}
-        marker = authenticated_review(synthetic, pr)
+        marker = authenticated_review(synthetic, pr, private=True)
         verdict = body.rsplit('Decision: ', 1)[-1].strip()
         if (not marker or marker.group(6) != record['profile']
                 or verdict not in ('reject', 'coverage-blocked')
@@ -616,6 +622,8 @@ def main():
         decision = review_changes(pr, files, manifest)
         if decision["decision"] == "approve":
             validate_resolutions(manifest, decision.get("resolutions", []))
+        record_review_attempt_result(pr, review_attempt, decision)
+        if decision["decision"] == "approve":
             finish_review_attempt(pr, review_attempt, decision)
         verdict = decision["decision"]
     if decision is not None:

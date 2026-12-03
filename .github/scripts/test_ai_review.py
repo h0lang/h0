@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from test_review_private_io import PrivateIOTests
 
 os.environ.setdefault("GITHUB_REPOSITORY", "h0lang/h0")
 os.environ.setdefault("PR_NUMBER", "9")
@@ -210,6 +211,29 @@ class ProfileTests(unittest.TestCase):
                     self.assertEqual(result is not None, not missing and not wrong_checkout)
 
 
+@contextmanager
+def restrictive_umask(mask):
+    if os.name == 'nt':
+        yield
+        return
+    previous = os.umask(mask)
+    try:
+        yield
+    finally:
+        os.umask(previous)
+
+
+def controller_patch(name, *args, **kwargs):
+    """Patch only the imported controller in offline fixtures."""
+    return patch.object(review, name, *args, **kwargs)
+
+
+def submitted_review(body, review_id=9, head='head', user=None):
+    """A submitted GitHub API fixture; draft cases explicitly replace state."""
+    return {'id': review_id, 'state': 'COMMENTED', 'commit_id': head, 'body': body,
+            'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN} if user is None else user}
+
+
 class PublicationPersistenceTests(unittest.TestCase):
     def setUp(self):
         self.scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
@@ -258,7 +282,7 @@ class PublicationPersistenceTests(unittest.TestCase):
 
     def test_pending_rejection_survives_restart_and_preserves_reviewed_identity(self):
         adapter, controller, pr, decision = self.pending_fixture()
-        with self.private_runtime() as runtime:
+        with self.private_runtime() as runtime, restrictive_umask(0o777):
             path = adapter.save_pending_rejection(runtime, controller, pr, decision, 'Complete\nDecision: reject', 'Complete\nDecision: reject')
             reopened, _, _, _ = self.pending_fixture()
             values = reopened.load_pending_rejections(runtime, controller, pr)
@@ -311,7 +335,7 @@ class PublicationPersistenceTests(unittest.TestCase):
     def test_pending_and_claim_sync_new_parent_entries_and_file_entries(self):
         adapter, controller, pr, decision = self.pending_fixture()
         events = []
-        real_sync_directory = adapter.sync_directory
+        real_sync_directory = adapter.private_io.sync_directory
         real_fsync = adapter.os.fsync
         def sync_directory(path):
             events.append(('directory', Path(path)))
@@ -322,7 +346,7 @@ class PublicationPersistenceTests(unittest.TestCase):
             return real_fsync(descriptor)
         with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
-            with patch.object(adapter, 'sync_directory', side_effect=sync_directory), patch.object(adapter.os, 'fsync', side_effect=fsync):
+            with patch.object(adapter.private_io, 'sync_directory', side_effect=sync_directory), patch.object(adapter.os, 'fsync', side_effect=fsync):
                 path = adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
                 file_index = next(i for i, item in enumerate(events) if item[0] == 'file')
                 self.assertEqual(events[-1], ('directory', path.parent))
@@ -341,7 +365,7 @@ class PublicationPersistenceTests(unittest.TestCase):
         with self.private_runtime() as runtime:
             public = 'Complete\nDecision: reject'
             adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
-            real_sync = adapter.sync_directory
+            real_sync = adapter.private_io.sync_directory
             leaves = 0
             def fail_after_file(path):
                 nonlocal leaves
@@ -351,7 +375,7 @@ class PublicationPersistenceTests(unittest.TestCase):
                     if leaves == 2:
                         raise OSError('Directory sync failed after attempt file write')
                 return real_sync(path)
-            with patch.object(adapter, 'sync_directory', side_effect=fail_after_file):
+            with patch.object(adapter.private_io, 'sync_directory', side_effect=fail_after_file):
                 with self.assertRaisesRegex(OSError, 'Directory sync failed'):
                     adapter.claim_pending_delivery(runtime, controller, pr, public)
             self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
@@ -363,7 +387,7 @@ class PublicationPersistenceTests(unittest.TestCase):
         with self.private_runtime() as runtime:
             self.assertEqual(adapter.load_pending_rejections(runtime, controller, pr), [])
             self.assertFalse(adapter.pending_directory(runtime, controller, pr).exists())
-            with patch.object(adapter, 'sync_directory', side_effect=OSError('Initial directory sync failed')):
+            with patch.object(adapter.private_io, 'sync_directory', side_effect=OSError('Initial directory sync failed')):
                 with self.assertRaisesRegex(OSError, 'Initial directory sync failed'):
                     adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
             pending_dir = adapter.pending_directory(runtime, controller, pr)
@@ -377,10 +401,10 @@ class PublicationPersistenceTests(unittest.TestCase):
                     writes.append(body)
                     return {}
                 return {'object': {'sha': pr['base']['sha']}} if path.startswith('/git/ref/') else active
-            with patch.object(review, 'github', side_effect=github), patch.object(review, 'review_history', return_value=[]), \
-                    patch.object(review, 'pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
-                    patch.object(review, 'claim_rejection_delivery', side_effect=lambda value, body: adapter.claim_pending_delivery(runtime, controller, value, body)), \
-                    patch.object(review, 'review_changes') as model:
+            with controller_patch('github', side_effect=github), controller_patch('review_history', return_value=[]), \
+                    controller_patch('pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
+                    controller_patch('claim_rejection_delivery', side_effect=lambda value, body: adapter.claim_pending_delivery(runtime, controller, value, body)), \
+                    controller_patch('review_changes') as model:
                 with self.assertRaisesRegex(ValueError, 'Interrupted pending rejection retention'):
                     review.main()
                 self.assertEqual(model.call_count, 0)
@@ -435,9 +459,9 @@ class PublicationPersistenceTests(unittest.TestCase):
             if method != 'GET':
                 raise AssertionError('No review or integration write during private coverage hold')
             return {'object': {'sha': pr['base']['sha']}} if path.startswith('/git/ref/') else active
-        with patch.object(review, 'github', side_effect=github), patch.object(review, 'review_history', return_value=[]), \
-                patch.object(review, 'pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
-                patch.object(review, 'review_changes') as model:
+        with controller_patch('github', side_effect=github), controller_patch('review_history', return_value=[]), \
+                controller_patch('pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
+                controller_patch('review_changes') as model:
             with self.assertRaisesRegex(ValueError, 'coverage hold'):
                 review.main()
             self.assertEqual(model.call_count, 0)
@@ -531,6 +555,9 @@ class PublicationPersistenceTests(unittest.TestCase):
             self.assertEqual(len(list((runtime / 'publication-holds').glob('*.json'))), 1)
             if os.name != 'nt':
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            path.write_bytes(b'corrupted')
+            with self.assertRaises(OSError):
+                adapter.save_publication_hold(runtime, pr, decision, body)
 
 
 class ReviewAttemptTests(unittest.TestCase):
@@ -564,6 +591,8 @@ class ReviewAttemptTests(unittest.TestCase):
                   'review_history': lambda path: self.history, 'reviewable_files': lambda *args: [],
                   'check_review_attempts': lambda pr: self.adapter.check_private_review_attempts(self.runtime, review, pr),
                   'begin_review_attempt': begin,
+                  'record_review_attempt_result': lambda pr, token, decision:
+                      self.adapter.record_private_review_result(self.runtime, review, pr, token, decision),
                   'finish_review_attempt': lambda pr, token, decision, complete=None, public=None:
                       self.adapter.finish_private_review_attempt(self.runtime, review, pr, token, decision, complete, public),
                   'pending_rejections': lambda pr: self.adapter.load_pending_rejections(self.runtime, review, pr),
@@ -573,13 +602,13 @@ class ReviewAttemptTests(unittest.TestCase):
                   'preserve_publication_hold': lambda pr, decision, body:
                       self.adapter.save_publication_hold(self.runtime, pr, decision, body)}
         for name, value in values.items():
-            self.stack.enter_context(patch.object(review, name, value))
+            self.stack.enter_context(controller_patch(name, value))
 
     def public_record(self, body, review_id=11):
-        return {'id': review_id, 'user': {'id': 123}, 'commit_id': self.pr['head']['sha'], 'body': body}
+        return submitted_review(body, review_id=review_id, head=self.pr['head']['sha'], user={'id': 123})
 
     def test_approval_receipt_and_cache_reuse_do_not_create_another_intent(self):
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             review.main()
             self.assertEqual(model.call_count, 1)
             self.assertEqual(len(self.tokens), 1)
@@ -592,7 +621,7 @@ class ReviewAttemptTests(unittest.TestCase):
         self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
 
     def test_model_error_is_unknown_hold_across_context_profile_and_restart(self):
-        with patch.object(review, 'review_changes', side_effect=RuntimeError('Model failed')) as model:
+        with controller_patch('review_changes', side_effect=RuntimeError('Model failed')) as model:
             with self.assertRaisesRegex(RuntimeError, 'Model failed'):
                 review.main()
             self.assertEqual(model.call_count, 1)
@@ -601,11 +630,11 @@ class ReviewAttemptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
             reopened.check_private_review_attempts(self.runtime, review, self.pr)
         self.context = '2' * 64
-        with patch.object(review, 'REVIEW_PROFILE', 'h0-mcp'), \
-                patch.object(review, 'REQUIRED_CHECKS', set(self.adapter.CHECK_PROFILES['h0-mcp'])):
+        with controller_patch('REVIEW_PROFILE', 'h0-mcp'), \
+                controller_patch('REQUIRED_CHECKS', set(self.adapter.CHECK_PROFILES['h0-mcp'])):
             stale = review.render_review_body(self.pr, [], self.approval)
             self.history = [self.public_record(stale)]
-            with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with controller_patch('review_changes', return_value=self.approval) as model:
                 with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
                     review.main()
                 self.assertEqual(model.call_count, 0)
@@ -613,7 +642,7 @@ class ReviewAttemptTests(unittest.TestCase):
             old_scope = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
             self.pr = {**self.pr, 'head': {'sha': 'c' * 40}}
             self.history = []
-            with patch.object(review, 'review_changes', return_value=self.approval) as model:
+            with controller_patch('review_changes', return_value=self.approval) as model:
                 review.main()
                 self.assertEqual(model.call_count, 1)
             self.assertTrue(old_scope.exists())
@@ -621,12 +650,12 @@ class ReviewAttemptTests(unittest.TestCase):
 
     def test_pre_model_storage_failure_never_invokes_model(self):
         with patch.object(self.adapter, 'write_attempt_metadata', side_effect=OSError('Start intent unavailable')), \
-                patch.object(review, 'review_changes', return_value=self.approval) as model:
+                controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(OSError, 'Start intent unavailable'):
                 review.main()
             self.assertEqual(model.call_count, 0)
         self.assertEqual(self.posts, [])
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(ValueError, 'Incomplete|Unfinished'):
                 review.main()
             self.assertEqual(model.call_count, 0)
@@ -641,7 +670,7 @@ class ReviewAttemptTests(unittest.TestCase):
         self.history = [self.public_record(older_body)]
         self.context = '1' * 64
         phase = {'model_completed': False, 'failed': False}
-        real_sync = self.adapter.sync_directory
+        real_sync = self.adapter.private_io.sync_directory
         def sync(path):
             if phase['model_completed'] and not phase['failed'] and 'pending-rejections' in Path(path).parts:
                 phase['failed'] = True
@@ -650,14 +679,14 @@ class ReviewAttemptTests(unittest.TestCase):
         def model_result(*args):
             phase['model_completed'] = True
             return newer
-        with patch.object(self.adapter, 'sync_directory', side_effect=sync), \
-                patch.object(review, 'review_changes', side_effect=model_result) as model:
+        with patch.object(self.adapter.private_io, 'sync_directory', side_effect=sync), \
+                controller_patch('review_changes', side_effect=model_result) as model:
             with self.assertRaisesRegex(OSError, 'Completed new-reject retention failed'):
                 review.main()
             self.assertEqual(model.call_count, 1)
         self.assertEqual(len(self.adapter.load_pending_rejections(self.runtime, review, self.pr)), 1)
         self.context = '2' * 64
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
                 review.main()
             self.assertEqual(model.call_count, 0)
@@ -671,7 +700,7 @@ class ReviewAttemptTests(unittest.TestCase):
         self.adapter.save_pending_rejection(self.runtime, review, self.pr, newer, complete, complete)
         self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, newer, complete, complete)
         self.adapter.check_private_review_attempts(self.runtime, review, self.pr)
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             review.main()
             self.assertEqual(model.call_count, 0)
         self.assertEqual(len(self.posts), 1)
@@ -684,18 +713,19 @@ class ReviewAttemptTests(unittest.TestCase):
                 raise OSError('Completion receipt unavailable')
             return real_write(runtime, directory, value)
         with patch.object(self.adapter, 'write_attempt_metadata', side_effect=write), \
-                patch.object(review, 'review_changes', return_value=self.approval) as model:
+                controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(OSError, 'Completion receipt unavailable'):
                 review.main()
             self.assertEqual(model.call_count, 1)
         self.assertEqual(self.posts, [])
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(ValueError, 'Unfinished private review attempt'):
                 review.main()
             self.assertEqual(model.call_count, 0)
 
     def test_receipt_cannot_replay_to_a_different_attempt(self):
         first = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        self.adapter.record_private_review_result(self.runtime, review, self.pr, first, self.approval)
         self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, first, self.approval)
         second = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
         self.assertNotEqual(first['start_sha256'], second['start_sha256'])
@@ -726,13 +756,32 @@ class ReviewAttemptTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'identity or policy mismatch'):
                     self.adapter.check_private_review_attempts(runtime, review, self.pr)
 
+    def test_missing_or_substituted_original_result_cannot_complete_attempt(self):
+        original = {'decision': 'reject', 'summary': 'Original', 'findings': ['Original defect'], 'resolutions': []}
+        substitute = {**original, 'findings': ['Different defect']}
+        token = self.adapter.begin_private_review_attempt(self.runtime, review, self.pr, [])
+        body = review.render_review_body(self.pr, [], substitute)
+        self.adapter.save_pending_rejection(self.runtime, review, self.pr, substitute, body, body)
+        with self.assertRaisesRegex(ValueError, 'original review-attempt result'):
+            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, substitute, body, body)
+        self.adapter.record_private_review_result(self.runtime, review, self.pr, token, original)
+        with self.assertRaisesRegex(ValueError, 'original review-attempt result'):
+            self.adapter.finish_private_review_attempt(self.runtime, review, self.pr, token, substitute, body, body)
+        with self.assertRaisesRegex(ValueError, 'Conflicting'):
+            self.adapter.record_private_review_result(self.runtime, review, self.pr, token, substitute)
+        with controller_patch('review_changes', return_value=self.approval) as model:
+            with self.assertRaisesRegex(ValueError, 'Unfinished'):
+                review.main()
+            self.assertEqual(model.call_count, 0)
+        self.assertEqual(self.posts, [])
+
     def test_attempt_inventory_is_bounded_to_the_same_snapshot(self):
         self.assertEqual(self.adapter.MAX_REVIEW_ATTEMPTS, 128)
         directory = self.adapter.review_attempt_directory(self.runtime, review, self.pr)
         self.adapter.ensure_private_directory(self.runtime, directory)
         for index in range(129):
             (directory / format(index, '032x')).mkdir(mode=0o700)
-        with patch.object(review, 'review_changes', return_value=self.approval) as model:
+        with controller_patch('review_changes', return_value=self.approval) as model:
             with self.assertRaisesRegex(ValueError, 'exceeds 128 attempts'):
                 review.main()
             self.assertEqual(model.call_count, 0)
@@ -802,7 +851,7 @@ class ReviewTests(unittest.TestCase):
                 items = review_sequence[min(review_reads - 1, len(review_sequence) - 1)] if review_sequence is not None else previous or []
                 page = int(path.rsplit('page=', 1)[1])
                 start = (page - 1) * 100
-                return [dict(item, id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items[start:start + 100], start)]
+                return [dict(item, state=item.get("state", "COMMENTED"), id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items[start:start + 100], start)]
             if "/actions/workflows/ci.yml/runs?" in path:
                 return {"workflow_runs": [{"id": suite, "head_sha": "head", "event": "pull_request", "check_suite_id": suite,
                     "created_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
@@ -1670,7 +1719,7 @@ class ReviewTests(unittest.TestCase):
 class RejectionContextTests(unittest.TestCase):
     def setUp(self):
         self.pr = {'number': 9, 'head': {'sha': 'head'}, 'base': {'sha': 'base'}, 'title': 'Change', 'body': ''}
-        self.context = patch.object(review, 'review_context_id', return_value='none')
+        self.context = controller_patch('review_context_id', return_value='none')
         self.context.start()
         self.addCleanup(self.context.stop)
 
@@ -1679,8 +1728,7 @@ class RejectionContextTests(unittest.TestCase):
         resolutions = [] if resolutions is None else resolutions
         body = (review.review_marker(self.pr, manifest, resolutions) + '\nSpecific startup finding\n'
                 + review.resolution_record(resolutions) + '\nDecision: ' + decision)
-        return {'id': review_id, 'user': {'login': review.REVIEWER_LOGIN, 'id': review.REVIEWER_ID},
-                'commit_id': 'head', 'body': body}
+        return submitted_review(body, review_id=review_id)
 
     def resolution(self, manifest):
         return [{'review_id': item['review_id'], 'body_sha256': item['body_sha256'],
@@ -1698,10 +1746,24 @@ class RejectionContextTests(unittest.TestCase):
         return {'repository': review.REPO, 'reviewer_id': review.REVIEWER_ID, 'profile': 'h0',
                 'pr_number': 9, 'head': 'head', 'base': 'base', 'publication_body': body}
 
+    def test_pending_draft_is_not_delivery_manifest_or_cached_verdict(self):
+        rejected = dict(self.record(), state='PENDING')
+        self.assertEqual(review.rejection_manifest(self.pr, [rejected]), [])
+        approved = dict(self.record('approve'), state='PENDING')
+        self.assertIsNone(review.cached_verdict(self.pr, [approved], []))
+        with controller_patch('pending_rejections', return_value=[self.pending_record(rejected['body'])]), \
+                controller_patch('claim_rejection_delivery', return_value=False) as claim, \
+                controller_patch('github', return_value={**self.pr, 'state': 'open', 'draft': False}) as api:
+            self.pr['base']['ref'] = 'main'
+            api.side_effect = lambda path: {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else {**self.pr, 'state': 'open', 'draft': False}
+            self.assertFalse(review.recover_pending_rejections(self.pr, [rejected]))
+            self.assertEqual(claim.call_count, 1)
+            self.assertTrue(all(call.args[0] != '/pulls/9/reviews' for call in api.call_args_list))
+
     def test_completed_reject_is_retained_before_optional_publication_diagnostic(self):
         events = []
-        with patch.object(review, 'retain_pending_rejection', side_effect=lambda *args: events.append('retain')), \
-                patch.object(review, 'preserve_publication_hold', side_effect=lambda *args: events.append('diagnostic')):
+        with controller_patch('retain_pending_rejection', side_effect=lambda *args: events.append('retain')), \
+                controller_patch('preserve_publication_hold', side_effect=lambda *args: events.append('diagnostic')):
             scenario = ReviewTests()
             scenario.execute(decision='reject', model_summary='X' * 70000)
         self.assertEqual(events, ['retain', 'diagnostic'])
@@ -1710,7 +1772,7 @@ class RejectionContextTests(unittest.TestCase):
 
     def test_completed_reject_is_retained_and_published_after_description_edit(self):
         for summary in ('Completed finding', 'Completed finding. ' * 5000):
-            with self.subTest(oversized=len(summary) > 65536), patch.object(review, 'retain_pending_rejection') as retain:
+            with self.subTest(oversized=len(summary) > 65536), controller_patch('retain_pending_rejection') as retain:
                 first = ReviewTests()
                 first.execute(decision='reject', model_summary=summary, edited_description=True)
                 self.assertEqual(retain.call_count, 1)
@@ -1735,10 +1797,10 @@ class RejectionContextTests(unittest.TestCase):
                     return {'object': {'sha': 'base'}}
                 reads += 1
                 return initial if reads == 1 else {**initial, **change}
-            with self.subTest(change=change), patch.object(review, 'github', side_effect=github), \
-                    patch.object(review, 'review_history', return_value=[]), patch.object(review, 'reviewable_files', return_value=[]), \
-                    patch.object(review, 'review_changes', return_value=decision) as model, \
-                    patch.object(review, 'retain_pending_rejection') as retain, patch.object(review, 'claim_rejection_delivery') as claim:
+            with self.subTest(change=change), controller_patch('github', side_effect=github), \
+                    controller_patch('review_history', return_value=[]), controller_patch('reviewable_files', return_value=[]), \
+                    controller_patch('review_changes', return_value=decision) as model, \
+                    controller_patch('retain_pending_rejection') as retain, controller_patch('claim_rejection_delivery') as claim:
                 review.main()
                 self.assertEqual(model.call_count, 1)
                 self.assertEqual(retain.call_count, 1)
@@ -1750,8 +1812,8 @@ class RejectionContextTests(unittest.TestCase):
         large['body'] = large['body'].rsplit('Decision: ', 1)[0] + 'X' * 150001 + '\nDecision: reject'
         pending = self.pending_record()
         scenario = ReviewTests()
-        with patch.object(review, 'pending_rejections', return_value=[pending]) as load, \
-                patch.object(review, 'claim_rejection_delivery', return_value=True) as claim:
+        with controller_patch('pending_rejections', return_value=[pending]) as load, \
+                controller_patch('claim_rejection_delivery', return_value=True) as claim:
             with self.assertRaisesRegex(ValueError, 'review limit'):
                 scenario.execute(previous=[large])
         self.assertEqual(load.call_count, 0)
@@ -1777,19 +1839,19 @@ class RejectionContextTests(unittest.TestCase):
                     raise OSError('Unknown outcome after POST')
                 return {}
             return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else current
-        with patch.object(review, 'github', side_effect=github), patch.object(review, 'pending_rejections', return_value=[record]), \
-                patch.object(review, 'review_history', return_value=[]), patch.object(review, 'review_changes') as model, \
-                patch.object(review, 'claim_rejection_delivery', side_effect=claim):
+        with controller_patch('github', side_effect=github), controller_patch('pending_rejections', return_value=[record]), \
+                controller_patch('review_history', return_value=[]), controller_patch('review_changes') as model, \
+                controller_patch('claim_rejection_delivery', side_effect=claim):
             with self.assertRaises(OSError):
                 review.main()
             self.assertEqual(model.call_count, 0)
             self.assertEqual(len(writes), 1)
         # A timeout may have committed remotely. An authenticated exact readback
         # is sufficient proof; neither a duplicate POST nor a new model call is needed.
-        published = {'id': 11, 'user': {'id': review.REVIEWER_ID}, 'commit_id': 'head', 'body': record['publication_body']}
+        published = submitted_review(record['publication_body'], review_id=11, user={'id': review.REVIEWER_ID})
         fail_post = False
-        with patch.object(review, 'github', side_effect=github), patch.object(review, 'pending_rejections', return_value=[record]), \
-                patch.object(review, 'claim_rejection_delivery', side_effect=claim):
+        with controller_patch('github', side_effect=github), controller_patch('pending_rejections', return_value=[record]), \
+                controller_patch('claim_rejection_delivery', side_effect=claim):
             self.assertTrue(review.recover_pending_rejections(current, [published]))
             self.assertEqual(len(writes), 1)
             self.assertFalse(review.recover_pending_rejections(current, []))
@@ -1800,9 +1862,9 @@ class RejectionContextTests(unittest.TestCase):
 
     def test_publicly_recovered_reject_can_be_resolved_with_real_evidence(self):
         record = self.pending_record()
-        published = {'id': 11, 'user': {'id': review.REVIEWER_ID}, 'commit_id': 'head', 'body': record['publication_body']}
+        published = submitted_review(record['publication_body'], review_id=11, user={'id': review.REVIEWER_ID})
         scenario = ReviewTests()
-        with patch.object(review, 'pending_rejections', return_value=[record]), patch.object(review, 'claim_rejection_delivery') as claim:
+        with controller_patch('pending_rejections', return_value=[record]), controller_patch('claim_rejection_delivery') as claim:
             scenario.execute(previous=[published], resolve_prior=True, context='new-independent-evidence')
         self.assertEqual(scenario.model_calls, 1)
         self.assertTrue(scenario.merged())
@@ -1818,8 +1880,8 @@ class RejectionContextTests(unittest.TestCase):
                 if method != 'GET':
                     raise AssertionError('No publication on unavailable target')
                 return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else current
-            with self.subTest(change=change), patch.object(review, 'github', side_effect=github), \
-                    patch.object(review, 'pending_rejections', return_value=[record]), patch.object(review, 'review_changes') as model:
+            with self.subTest(change=change), controller_patch('github', side_effect=github), \
+                    controller_patch('pending_rejections', return_value=[record]), controller_patch('review_changes') as model:
                 self.assertFalse(review.recover_pending_rejections(original, []))
                 self.assertEqual(model.call_count, 0)
 
@@ -1827,7 +1889,7 @@ class RejectionContextTests(unittest.TestCase):
         for change in ({'reviewer_id': 999}, {'repository': 'other/repo'}, {'head': 'changed'}, {'pr_number': 10},
                        {'publication_body': self.record('approve', [], [])['body']}):
             record = {**self.pending_record(), **change}
-            with self.subTest(change=change), patch.object(review, 'pending_rejections', return_value=[record]):
+            with self.subTest(change=change), controller_patch('pending_rejections', return_value=[record]):
                 with self.assertRaises(ValueError):
                     review.recover_pending_rejections(self.pr, [])
 
@@ -1837,10 +1899,10 @@ class RejectionContextTests(unittest.TestCase):
             if method != 'GET':
                 raise AssertionError('No write after failed pending sync')
             return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else pr
-        with patch.object(review, 'github', side_effect=github), \
-                patch.object(review, 'review_history', return_value=[self.record('approve', [], [])]), \
-                patch.object(review, 'pending_rejections', side_effect=OSError('Pending file sync unavailable')), \
-                patch.object(review, 'review_changes') as model:
+        with controller_patch('github', side_effect=github), \
+                controller_patch('review_history', return_value=[self.record('approve', [], [])]), \
+                controller_patch('pending_rejections', side_effect=OSError('Pending file sync unavailable')), \
+                controller_patch('review_changes') as model:
             with self.assertRaisesRegex(OSError, 'Pending file sync unavailable'):
                 review.main()
             self.assertEqual(model.call_count, 0)
@@ -1857,7 +1919,7 @@ class RejectionContextTests(unittest.TestCase):
 
     def test_one_byte_over_budget_is_terminal_without_model_retry(self):
         scenario = ReviewTests()
-        with patch.object(review, 'preserve_publication_hold') as preserve:
+        with controller_patch('preserve_publication_hold', side_effect=OSError('Diagnostic unavailable')) as preserve:
             scenario.execute(model_summary=self.publication_summary(1))
         self.assertEqual(scenario.model_calls, 1)
         self.assertFalse(scenario.merged())
@@ -1867,8 +1929,7 @@ class RejectionContextTests(unittest.TestCase):
         body = scenario.writes[0][2]['body']
         self.assertLessEqual(len(body.encode('utf-8')), review.REVIEW_BODY_LIMIT)
         self.assertTrue(body.endswith('Decision: coverage-blocked'))
-        hold = {'id': 9, 'user': {'login': review.REVIEWER_LOGIN, 'id': review.REVIEWER_ID},
-                'commit_id': 'head', 'body': body}
+        hold = submitted_review(body)
         retry = ReviewTests()
         retry.execute(previous=[self.record('approve', [], [], review_id=8), hold])
         self.assertEqual(retry.model_calls, 0)
@@ -1883,8 +1944,7 @@ class RejectionContextTests(unittest.TestCase):
         self.assertEqual(first.model_calls, 1)
         self.assertFalse(first.merged())
         self.assertEqual(len(first.writes), 1)
-        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
-                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        hold = submitted_review(first.writes[0][2]['body'])
         self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
         edited = {**prior, 'body': prior['body'].replace('Earlier finding', 'Edited finding')}
         added = {**prior, 'id': 2}
@@ -1902,8 +1962,7 @@ class RejectionContextTests(unittest.TestCase):
         self.assertEqual(first.model_calls, 1)
         self.assertFalse(first.merged())
         self.assertEqual(len(first.writes), 1)
-        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
-                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        hold = submitted_review(first.writes[0][2]['body'])
         self.assertIn('<!-- h0-unpublished-rejection -->', hold['body'].splitlines())
         self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
         for description, context, profile in [('', 'none', 'h0'), ('Updated description', 'new-evidence', 'h0'),
@@ -1914,10 +1973,10 @@ class RejectionContextTests(unittest.TestCase):
                 if method != 'GET':
                     raise AssertionError('No review or integration write is permitted')
                 return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else pr
-            with self.subTest(context=context, profile=profile), patch.object(review, 'github', side_effect=github) as api, \
-                    patch.object(review, 'review_history', return_value=[hold, self.record('approve', [], [], review_id=10)]), \
-                    patch.object(review, 'review_context_id', return_value=context), \
-                    patch.object(review, 'REVIEW_PROFILE', profile), patch.object(review, 'review_changes') as model:
+            with self.subTest(context=context, profile=profile), controller_patch('github', side_effect=github) as api, \
+                    controller_patch('review_history', return_value=[hold, self.record('approve', [], [], review_id=10)]), \
+                    controller_patch('review_context_id', return_value=context), \
+                    controller_patch('REVIEW_PROFILE', profile), controller_patch('review_changes') as model:
                 with self.assertRaisesRegex(review.ReviewCoverageError, 'findings are unavailable'):
                     review.main()
                 self.assertEqual(model.call_count, 0)
@@ -1937,8 +1996,7 @@ class RejectionContextTests(unittest.TestCase):
     def test_oversized_approval_hold_does_not_invent_unavailable_rejections(self):
         first = ReviewTests()
         first.execute(model_summary='X' * 70000)
-        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
-                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        hold = submitted_review(first.writes[0][2]['body'])
         self.assertNotIn('<!-- h0-unpublished-rejection -->', hold['body'])
         retry = ReviewTests()
         retry.execute(previous=[hold], context='new-evidence')
@@ -1957,7 +2015,7 @@ class RejectionContextTests(unittest.TestCase):
         self.assertLess(len(json.dumps(manifest).encode()), 150000)
         reason = 'Independent reference evidence validates this behavior. ' * 5
         scenario = ReviewTests()
-        with patch.object(review, 'preserve_publication_hold') as preserve:
+        with controller_patch('preserve_publication_hold') as preserve:
             scenario.execute(previous=history, resolve_prior=True, resolution_reason=reason)
         self.assertEqual(scenario.model_calls, 1)
         self.assertFalse(scenario.merged())
@@ -1967,8 +2025,7 @@ class RejectionContextTests(unittest.TestCase):
         self.assertEqual(len(complete), 200)
         self.assertTrue(all(item['reason'] == reason for item in complete))
         self.assertGreater(len(preserve.call_args.args[2].encode('utf-8')), review.REVIEW_BODY_LIMIT)
-        hold = {'id': 201, 'user': {'login': review.REVIEWER_LOGIN, 'id': review.REVIEWER_ID},
-                'commit_id': 'head', 'body': scenario.writes[0][2]['body']}
+        hold = submitted_review(scenario.writes[0][2]['body'], review_id=201)
         retry = ReviewTests()
         retry.execute(previous=history + [hold])
         self.assertEqual(retry.model_calls, 0)
@@ -2004,7 +2061,7 @@ class RejectionContextTests(unittest.TestCase):
                 review_pages.append(page)
                 return history(page) if callable(history) else history
             raise AssertionError('Unexpected API beyond coverage hold: ' + path)
-        with patch.object(review, 'github', github), patch.object(
+        with controller_patch('github', github), patch.object(
                 review, 'review_context_id', return_value=context), patch.object(
                 review, 'cached_verdict', return_value='approve') as stale_cache, patch.object(
                 review, 'review_changes') as model, patch.object(
@@ -2057,7 +2114,7 @@ class RejectionContextTests(unittest.TestCase):
         manifest = review.rejection_manifest(self.pr, [renamed])
         self.assertEqual([item['review_id'] for item in manifest], [legitimate['id']])
         self.assertEqual(review.cached_verdict(self.pr, [renamed], manifest), 'reject')
-        with patch.object(review, 'REVIEWER_LOGIN', 'another-current-name'):
+        with controller_patch('REVIEWER_LOGIN', 'another-current-name'):
             self.assertEqual(review.rejection_manifest(self.pr, [renamed]), manifest)
             self.assertEqual(review.cached_verdict(self.pr, [renamed], manifest), 'reject')
         for user in ({'login': review.REVIEWER_LOGIN, 'id': 999},
@@ -2080,11 +2137,11 @@ class RejectionContextTests(unittest.TestCase):
         review.validate_resolutions(manifest, self.resolution(manifest))
 
     def test_profile_cannot_be_inferred_or_selected_by_pr_data(self):
-        with patch.object(review, 'REVIEW_PROFILE', None):
+        with controller_patch('REVIEW_PROFILE', None):
             with self.assertRaises(ValueError):
                 review.review_marker(self.pr, [], [])
         for identity in (None, True, 0):
-            with patch.object(review, 'REVIEWER_ID', identity):
+            with controller_patch('REVIEWER_ID', identity):
                 with self.assertRaises(ValueError):
                     review.review_marker(self.pr, [], [])
         other = self.record()
@@ -2231,7 +2288,7 @@ class RejectionContextTests(unittest.TestCase):
                 self.assertEqual(scenario.writes, [])
 
     def test_incomplete_review_history_and_duplicate_rejections_fail_closed(self):
-        with patch.object(review, 'github', return_value=[self.record()] * 100):
+        with controller_patch('github', return_value=[self.record()] * 100):
             with self.assertRaisesRegex(ValueError, 'Incomplete review inventory'):
                 review.review_history('/pulls/9')
         with self.assertRaises(ValueError):

@@ -16,6 +16,11 @@ import tempfile
 import time
 import uuid
 
+_private_io_spec = importlib.util.spec_from_file_location("review_private_io", Path(__file__).with_name("review_private_io.py"))
+private_io = importlib.util.module_from_spec(_private_io_spec)
+_private_io_spec.loader.exec_module(private_io)
+ensure_private_directory = private_io.ensure_private_directory
+
 MAX_PENDING_RECORD_BYTES = 2 * 1024 * 1024
 MAX_PENDING_RECORDS = 128
 MAX_PENDING_HOLD_BYTES = 4096
@@ -234,30 +239,14 @@ def publication_hold_bytes(pr, decision, body):
 
 
 def save_publication_hold(runtime, pr, decision, body):
-    """Keep the complete unpublished result locally, outside GitHub review text."""
+    """Preserve the complete diagnostic; its size is not an operational cap."""
     encoded = publication_hold_bytes(pr, decision, body)
     directory = runtime / 'publication-holds'
     ensure_private_directory(runtime, directory)
-    path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
     try:
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
-    except FileExistsError:
-        if path.is_symlink() or path.read_bytes() != encoded:
-            raise OSError('Conflicting publication-hold diagnostic')
-        descriptor = os.open(path, os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
-        try:
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                raise ValueError('Diagnostic is not a regular file')
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
-    else:
-        with os.fdopen(descriptor, 'wb') as stream:
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-    sync_directory(directory)
-    return path
+        return private_io.write_private_record(runtime, directory, encoded, len(encoded))
+    except ValueError as error:
+        raise OSError('Conflicting publication-hold diagnostic') from error
 
 
 def pending_directory(runtime, controller, pr):
@@ -272,53 +261,10 @@ def pending_directory(runtime, controller, pr):
     return runtime / 'pending-rejections' / repository / str(identity) / str(number) / (head + '-' + base)
 
 
-def sync_directory(directory):
-    if os.name == 'nt':
-        # Python does not expose a portable directory-fsync operation on Windows.
-        # File fsync remains required; POSIX power-loss durability is stronger.
-        return
-    descriptor = os.open(directory, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0) | getattr(os, 'O_NOFOLLOW', 0))
-    try:
-        if not stat.S_ISDIR(os.fstat(descriptor).st_mode):
-            raise ValueError('Not a private state directory')
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
-
-
-def ensure_private_directory(runtime, directory):
-    current = runtime
-    chain = [runtime]
-    for component in directory.relative_to(runtime).parts:
-        current = current / component
-        current.mkdir(mode=0o700, exist_ok=True)
-        if current.is_symlink() or not current.is_dir() or not current.resolve().is_relative_to(runtime.resolve()):
-            raise ValueError('Private state directory escaped its runtime')
-        chain.append(current)
-    # Sync children before their parents so every newly created entry up to the
-    # already-established runtime root is durable before relying on the leaf.
-    for current in reversed(chain):
-        sync_directory(current)
 
 
 def read_synced_pending_record(path, max_bytes=MAX_PENDING_RECORD_BYTES):
-    if path.is_symlink():
-        raise ValueError('Pending rejection cannot be a symlink')
-    descriptor = os.open(path, os.O_RDWR | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
-    with os.fdopen(descriptor, 'r+b') as stream:
-        metadata = os.fstat(stream.fileno())
-        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > max_bytes:
-            raise ValueError('Invalid private pending rejection file')
-        if os.name != 'nt' and (metadata.st_uid != os.getuid() or metadata.st_mode & 0o077):
-            raise ValueError('Pending rejection is not owner-private')
-        raw = stream.read(max_bytes + 1)
-        if len(raw) > max_bytes or hashlib.sha256(raw).hexdigest() != path.stem:
-            raise ValueError('Pending rejection content digest mismatch')
-        # A previous writer may have stopped at a failed file or directory sync.
-        # Visibility and a matching digest alone do not prove durable persistence.
-        os.fsync(stream.fileno())
-    sync_directory(path.parent)
-    return raw
+    return private_io.read_synced_record(path, max_bytes)
 
 
 def pending_coverage_directory(runtime, controller, pr):
@@ -365,19 +311,7 @@ def preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_b
     if len(encoded) > MAX_PENDING_HOLD_BYTES:
         raise ValueError('Compact pending coverage hold exceeds its byte limit')
     directory = pending_coverage_directory(runtime, controller, pr)
-    ensure_private_directory(runtime, directory)
-    path = directory / (hashlib.sha256(encoded).hexdigest() + '.json')
-    try:
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
-    except FileExistsError:
-        if read_synced_pending_record(path, MAX_PENDING_HOLD_BYTES) != encoded:
-            raise ValueError('Conflicting compact pending coverage hold')
-    else:
-        with os.fdopen(descriptor, 'wb') as stream:
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-    sync_directory(directory)
+    private_io.write_private_record(runtime, directory, encoded, MAX_PENDING_HOLD_BYTES)
     # The blocker must survive even if diagnostic persistence is interrupted.
     save_publication_hold(runtime, pr, decision, complete_body)
 
@@ -405,18 +339,7 @@ def save_pending_rejection(runtime, controller, pr, decision, complete_body, pub
         reason = held['reason'] if held else ('record-bytes' if over_bytes else 'record-count')
         preserve_pending_coverage_hold(runtime, controller, pr, decision, complete_body, reason)
         raise ValueError('Completed rejection retained as diagnostic evidence; private pending coverage is held')
-    try:
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
-    except FileExistsError:
-        if read_synced_pending_record(path) != encoded:
-            raise ValueError('Pending rejection content conflict')
-    else:
-        with os.fdopen(descriptor, 'wb') as stream:
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-    sync_directory(directory)
-    return path
+    return private_io.write_private_record(runtime, directory, encoded, MAX_PENDING_RECORD_BYTES)
 
 
 def load_pending_rejections(runtime, controller, pr):
@@ -483,10 +406,12 @@ def claim_pending_delivery(runtime, controller, pr, body):
             raise ValueError('Invalid pending delivery marker')
         return False
     with os.fdopen(descriptor, 'wb') as stream:
+        if os.name != 'nt':
+            os.fchmod(stream.fileno(), 0o600)
         stream.write(encoded)
         stream.flush()
         os.fsync(stream.fileno())
-    sync_directory(directory)
+    private_io.sync_directory(directory)
     return True
 
 
@@ -526,13 +451,7 @@ def write_attempt_metadata(runtime, directory, value):
         if existing != [path] or read_synced_pending_record(path, MAX_REVIEW_ATTEMPT_BYTES) != encoded:
             raise ValueError('Conflicting private review-attempt metadata')
         return path
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
-    with os.fdopen(descriptor, 'wb') as stream:
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
-    sync_directory(directory)
-    return path
+    return private_io.write_private_record(runtime, directory, encoded, MAX_REVIEW_ATTEMPT_BYTES)
 
 
 def read_attempt_start(runtime, controller, pr, attempt_id):
@@ -542,7 +461,7 @@ def read_attempt_start(runtime, controller, pr, attempt_id):
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError('Missing private review-attempt intent')
     children = {path.name for path in itertools.islice(directory.iterdir(), 3)}
-    if children != {'start', 'done'}:
+    if children != {'start', 'result', 'done'}:
         raise ValueError('Unfinished private review-attempt directory preparation')
     path, value = read_attempt_metadata(runtime, directory / 'start')
     if (set(value) != {'schema', 'attempt_id', 'repository', 'reviewer_id', 'pr_number', 'head', 'base',
@@ -569,7 +488,7 @@ def retained_attempt_record(runtime, controller, pr, start, pending_sha256, resu
             continue
         decision = record['decision']
         marker = controller.authenticated_review({'user': {'id': controller.REVIEWER_ID},
-            'commit_id': pr['head']['sha'], 'body': record['complete_review_body']}, pr)
+            'commit_id': pr['head']['sha'], 'body': record['complete_review_body']}, pr, private=True)
         if (decision.get('decision') != 'reject' or not isinstance(decision.get('findings'), list)
                 or private_json_digest(decision) != result_sha256 or len(decision['findings']) != findings_count
                 or record['profile'] != start['profile']
@@ -603,6 +522,9 @@ def check_private_review_attempts(runtime, controller, pr):
                 or not isinstance(done['findings_count'], int) or isinstance(done['findings_count'], bool)
                 or done['findings_count'] < 0):
             raise ValueError('Invalid private review-attempt completion receipt')
+        result = read_private_review_result(runtime, start_path)
+        if any(done[key] != result[key] for key in ('result_sha256', 'findings_count')):
+            raise ValueError('Completion receipt does not match its original result')
         if done['outcome'] == 'approved-no-findings':
             if done['findings_count'] != 0 or done['pending_record_sha256'] is not None:
                 raise ValueError('Approval receipt cannot discard private findings')
@@ -628,6 +550,7 @@ def begin_private_review_attempt(runtime, controller, pr, prior_rejections):
     attempt_id = uuid.uuid4().hex
     attempt = directory / attempt_id
     ensure_private_directory(runtime, attempt / 'start')
+    ensure_private_directory(runtime, attempt / 'result')
     ensure_private_directory(runtime, attempt / 'done')
     value = {'schema': 1, 'attempt_id': attempt_id, 'repository': controller.REPO,
              'reviewer_id': controller.REVIEWER_ID, 'pr_number': pr['number'],
@@ -639,6 +562,25 @@ def begin_private_review_attempt(runtime, controller, pr, prior_rejections):
     path = write_attempt_metadata(runtime, attempt / 'start', value)
     read_attempt_start(runtime, controller, pr, attempt_id)
     return {'attempt_id': attempt_id, 'start_sha256': path.stem}
+
+
+def record_private_review_result(runtime, controller, pr, token, decision):
+    start, _ = read_attempt_start(runtime, controller, pr, token['attempt_id'])
+    if start.stem != token['start_sha256']:
+        raise ValueError('Review result has a different attempt identity')
+    write_attempt_metadata(runtime, start.parent.parent / 'result', {
+        'schema': 1, 'start_sha256': start.stem, 'result_sha256': private_json_digest(decision),
+        'findings_count': len(decision['findings'])})
+
+
+def read_private_review_result(runtime, start):
+    _, result = read_attempt_metadata(runtime, start.parent.parent / 'result', allow_empty=True)
+    if (result is None or set(result) != {'schema', 'start_sha256', 'result_sha256', 'findings_count'}
+            or result['schema'] != 1 or result['start_sha256'] != start.stem
+            or not isinstance(result['result_sha256'], str) or not re.fullmatch('[0-9a-f]{64}', result['result_sha256'])
+            or type(result['findings_count']) is not int or result['findings_count'] < 0):
+        raise ValueError('Missing or invalid original review-attempt result binding')
+    return result
 
 
 def finish_private_review_attempt(runtime, controller, pr, token, decision, complete_body=None, publication_body=None):
@@ -656,6 +598,9 @@ def finish_private_review_attempt(runtime, controller, pr, token, decision, comp
             or not isinstance(decision.get('findings'), list)
             or not all(isinstance(value, str) for value in decision['findings'])):
         raise ValueError('Invalid review-attempt completion decision')
+    result = read_private_review_result(runtime, start_path)
+    if result['result_sha256'] != private_json_digest(decision) or result['findings_count'] != len(decision['findings']):
+        raise ValueError('Completion is not bound to the original review-attempt result')
     pending_sha256 = None
     if decision['decision'] == 'approve':
         if decision['findings']:
@@ -856,6 +801,7 @@ def main():
     controller.claim_rejection_delivery = lambda pr, body: claim_pending_delivery(runtime, controller, pr, body)
     controller.check_review_attempts = lambda pr: check_private_review_attempts(runtime, controller, pr)
     controller.begin_review_attempt = lambda pr, prior: begin_private_review_attempt(runtime, controller, pr, prior)
+    controller.record_review_attempt_result = lambda pr, token, decision: record_private_review_result(runtime, controller, pr, token, decision)
     controller.finish_review_attempt = lambda pr, token, decision, complete=None, public=None: finish_private_review_attempt(
         runtime, controller, pr, token, decision, complete, public)
     controller.refresh_branch = lambda pr, merge_sha, base_sha: refresh_branch(

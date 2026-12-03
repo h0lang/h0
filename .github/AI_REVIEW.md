@@ -4,42 +4,35 @@ The local controller uses an existing Codex ChatGPT login and saved GitHub crede
 
 ## Prior findings and review attempts
 
-Policy 14 trusts review-API records only with the authenticated `/user` numeric ID, commit/head/base and controller marker. Login is display data; renaming preserves identity and a matching login with another ID proves nothing. The CLI fixes the profile. Legacy unknown profiles remain data, never inferred authority; old approvals without current bindings are not reused.
+Policy 14 authenticates review-API records by `/user` numeric ID, commit/head/base, submitted state and marker. Login is display data. Pending drafts never prove public delivery or enter manifests/caches. The trusted CLI fixes profiles; legacy unknown profiles are not inferred authority.
 
-For the same head/base, the model receives every trusted rejection as data and must explicitly resolve each review ID/body hash to approve. Genuine evidence may establish a false positive. Approval markers bind policy/profile/context and complete rejection/resolution digests. Invalid or changed caches hold without older-approval fallback. Rejected/coverage-blocked contexts are terminal; polling alone does not rerun inference.
+Same-snapshot inference receives every trusted rejection as data. Approval needs explicit per-ID/body-hash resolutions, including evidence-based false-positive resolutions. Policy/profile/context and complete rejection/resolution digests bind caches. Changed/malformed caches hold without older-approval fallback. Rejected/coverage-blocked contexts are terminal.
 
-Complete history is validated before pending recovery, cache use or inference: at most 32 pages of 100 reviews and 150,000 serialized JSON bytes including all rejection bodies. Incomplete/oversized input means no model, new verdict or integration. Nothing is omitted; changed descriptions/evidence cannot bypass this bound. Arbitrarily large histories are not guaranteed reevaluation.
+Complete history precedes recovery/cache/inference: 32 pages of 100 reviews, at most 150,000 serialized JSON bytes including rejection bodies. Incomplete/over-bound history means model0/new-verdict0/merge0; no truncation or guaranteed arbitrarily large reevaluation.
 
-### Model attempts and retained results
+### Private state
 
-A real model call first persists a unique private intent binding account/repository/PR/head/base, policy/profile/checks, description/context and rejection digest. Cache reuse creates none. A nonce-bound completion receipt proves either validated approval with no findings or an exact durable rejected-result record. An older delivered rejection or another attempt's receipt cannot complete a new attempt.
+Scope is account/repository/PR/head/base. Contexts/profiles share its caps; other scopes do not. Cache reuse creates no attempt. Immediately before inference, persist a unique nonce intent binding policy/profile/checks, description/context and rejection digest. Then durably bind the completed decision digest/count before retention. Completion requires that original result binding and either validated approval without findings or the exact durable rejected record. Another record/nonce cannot substitute; missing bindings remain held.
 
-Unfinished attempts block cached approvals, new inference and publication across contexts/profiles. Pre-call storage failure invokes no model; partial intent state holds. Model errors/uncertain interruption stay unknown, never fabricated verdicts or automatic model retries. Post-rejection retention/receipt failure stays held even with older records present. These are exceptions to general watch retries below. Do not delete holds to retry; a genuine new head/base has separate scope, with old evidence retained rather than called resolved.
+Partial pre-call storage invokes no model. Model errors/uncertain interruption or failed result/retention/receipt storage block cache, inference and publication across contexts/profiles, even with older delivered records. They are unknown holds, not fabricated verdicts or watch retries. Never delete holds to retry. Original validated results may recover; genuine new head/base is separate, with old evidence retained rather than resolved.
 
-Otherwise valid approve-plus-findings output becomes rejection before approval-only resolution checks. True approval still needs all prior resolutions. Completed rejections retain original identity, description, decision and bodies before preflight/optional diagnostics. Description edits cannot discard them; approval checks remain strict. Draft/closed/API failures retain evidence. Recovery posts only to the original PR snapshot before further inference.
+Normalize approve-plus-findings to reject before approval-only resolution checks. Retain original rejected identity/description/decision/bodies before preflight/optional diagnostics. Description edits may still publish rejection; approval guards stay strict. Draft/closed/API failures retain evidence; recovery targets only the original PR snapshot.
 
-### Bounds and delivery
-
-Private scope is account/repository/PR/head/base; its contexts/profiles share budgets. Other PRs/snapshots/accounts do not.
-
-| Data | Limit |
+| Bound | Limit |
 | --- | --- |
-| Complete public body, including marker/resolutions | 65,536 UTF-8 bytes |
-| Operational pending records per scope | 128; 2,097,152 serialized UTF-8 bytes each |
-| Private coverage-hold metadata | 4,096 serialized UTF-8 bytes |
-| Model attempts per scope | 128; start/receipt metadata 4,096 bytes each |
+| Complete public body, with markers/resolutions | 65,536 UTF-8 bytes |
+| Pending records per scope | 128; 2,097,152 serialized UTF-8 bytes each |
+| Coverage-hold metadata | 4,096 serialized UTF-8 bytes |
+| Attempts per scope | 128; start/result/receipt metadata 4,096 bytes each |
 
-Oversized/unencodable public output gets a compact terminal hold, never a truncated approval. `h0-unpublished-rejection` blocks that head/base across contexts/profiles while rejected findings are unavailable publicly; an oversized approval invents no findings and its hold is context-specific.
+Over-bound public output gets a compact terminal hold, never truncated approval. `h0-unpublished-rejection` blocks same-snapshot approval across contexts/profiles while findings are unavailable; an oversized approval invents no findings. Before private overflow, persist the scope blocker, then the complete canonical-hash-bound diagnostic. Missing diagnostics keep model0/write0. No oversized/129th operational record or splitting around caps; diagnostics are evidence, not guaranteed automatic recovery.
 
-Before operational overflow, persist the private scope blocker first, then the complete diagnostic. Its expected SHA comes from the diagnostic's canonical encoder. Interrupted/missing diagnostics never clear it. Writer/loader/claims hold with model0/write0; no oversized or 129th operational record, split findings or forced recovery. Full diagnostics are evidence, not guaranteed automatic recovery beyond a cap.
+One durable claim permits one rejection POST. Only authenticated exact submitted-body readback proves delivery. Unknown outcomes stay held without duplicate POST or inference; claim-before-POST crashes may hold conservatively. Publicly recovered findings still need ordinary resolution.
 
-One persisted claim permits one rejection POST. Only trusted exact-body public readback proves delivery. Unknown outcome without proof stays model0/write0; timeout does not prove no POST. A crash between claiming/posting may conservatively hold. Publicly recovered complete findings may receive ordinary evidence-based resolution.
+Shared [IO](scripts/review_private_io.py) validates/resyncs regular owner-private SHA files; callers check schema/identity. Hashes confer no remote authority. POSIX syncs files and directory chains; Windows evidence stops at file sync/restart, without equivalent power-loss or physical power-cut claims. Empty pending namespaces hold interrupted retention. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds` and `publication-holds` on upgrades. Export/hash-verify `ai_review.py`, `review_local.py` and `review_private_io.py` together from one verified source; a missing helper fails startup. Unsupported state fails closed; no new remote storage/permissions.
 
-Files are content-addressed, regular-file and identity checked in the owner-private runtime boundary; hashes alone are not remote authentication. POSIX syncs new directory chains to the established runtime root, then files and containing entries. Recovered/identical records are resynced; errors prohibit publication. Windows has file fsync/process-restart recovery, without established equivalent power-loss directory durability. No physical power-cut test is claimed. Existing empty pending directories mean interrupted retention; only absent namespaces are initial. Restore original validated records, not delete state.
+Approval publication/integration refresh manifests/private attempts before final metadata/main checks, including cached approvals. GitHub observation/ref updates remain non-atomic. All native/protection/trusted-snapshot gates below remain mandatory. This source change deploys no workers. The existing required native/snapshot controller-test runner also loads the independent `PrivateIOTests`; no check names or trusted workflow are changed.
 
-Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds` and `publication-holds` on upgrades/restarts. Unsupported schema/profile/identity fails closed. No new remote storage/permissions are required.
-
-New approval publication and final integration refresh complete manifests/private attempts before final PR metadata/main checks. Changed findings cancel approval. Cached approvals post no extra review and use the same gate. Observations remain sequential, not an atomic GitHub history/reference transaction. All native/protection/trusted-snapshot gates in Snapshot integration remain mandatory; no worker deployment is part of this source change.
 
 ## Controller operation
 
