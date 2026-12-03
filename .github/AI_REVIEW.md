@@ -31,7 +31,7 @@ One durable claim permits one rejection POST. Only authenticated exact submitted
 
 Shared [IO](scripts/review_private_io.py) validates/resyncs regular owner-private SHA files; callers check schema/identity. Hashes confer no remote authority. POSIX syncs files and directory chains; Windows evidence stops at file sync/restart, without equivalent power-loss or physical power-cut claims. Empty pending namespaces hold interrupted retention. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds` and `publication-holds` on upgrades. Export/hash-verify `ai_review.py`, `review_local.py` and `review_private_io.py` together from one verified source; a missing helper fails startup. Unsupported state fails closed; no new remote storage/permissions.
 
-Approval publication/integration refresh manifests/private attempts before final metadata/main checks, including cached approvals. GitHub observation/ref updates remain non-atomic. All native/protection/trusted-snapshot gates below remain mandatory. This source change deploys no workers. The existing required native/snapshot controller-test runner also loads the independent `PrivateIOTests`; no check names or trusted workflow are changed.
+Approval publication/integration refresh manifests/private attempts before final metadata/main checks, including cached approvals. GitHub observation/ref updates remain non-atomic. All native/protection/trusted-snapshot gates below remain mandatory. This source change deploys no workers. The existing required native controller-test runner also loads the independent `PrivateIOTests`; no check names or trusted workflow are changed.
 
 
 ## Controller operation
