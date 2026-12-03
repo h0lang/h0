@@ -28,6 +28,8 @@ For compiler changes, run the full self-hosting verification with `powershell -F
 
 If installation or your first command fails, use the [installation and first-run issue form](https://github.com/h0lang/h0/issues/new?template=first-run.yml).
 
+For a first-use result or a task you would like to try, use the [first-use feedback form](https://github.com/h0lang/h0/issues/new?template=first-use-feedback.yml). Successful, blocked and not-yet-run tasks are all welcome.
+
 ## Choose a project
 
 | Repository | Starting point |
