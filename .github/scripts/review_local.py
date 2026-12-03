@@ -423,10 +423,12 @@ def load_pending_rejections(runtime, controller, pr):
         return []
     if directory.is_symlink() or not directory.resolve().is_relative_to(runtime.resolve()):
         raise ValueError('Pending directory escaped the private runtime')
-    ensure_private_directory(runtime, directory)
     paths = sorted(itertools.islice(directory.iterdir(), MAX_PENDING_RECORDS + 1))
+    if not paths:
+        raise ValueError('Interrupted pending rejection retention has no completed record or coverage hold')
     if len(paths) > MAX_PENDING_RECORDS:
         raise ValueError('Pending rejection inventory exceeds 128 records')
+    ensure_private_directory(runtime, directory)
     result = []
     for path in paths:
         if not re.fullmatch(r'[0-9a-f]{64}\.json', path.name):

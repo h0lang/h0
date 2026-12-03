@@ -376,6 +376,48 @@ class PublicationPersistenceTests(unittest.TestCase):
                     adapter.claim_pending_delivery(runtime, controller, pr, public)
             self.assertFalse(adapter.claim_pending_delivery(runtime, controller, pr, public))
 
+    def test_initial_directory_sync_failure_remains_held_until_original_record_recovery(self):
+        import tempfile
+        adapter, controller, pr, decision = self.pending_fixture()
+        scratch = Path(__file__).resolve().parents[2] / 'build' / 'review-tests'
+        scratch.mkdir(parents=True, exist_ok=True)
+        public = review.render_review_body(pr, [], decision)
+        active = {**pr, 'state': 'open', 'draft': False}
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+            runtime = Path(directory)
+            self.assertEqual(adapter.load_pending_rejections(runtime, controller, pr), [])
+            self.assertFalse(adapter.pending_directory(runtime, controller, pr).exists())
+            with patch.object(adapter, 'sync_directory', side_effect=OSError('Initial directory sync failed')):
+                with self.assertRaisesRegex(OSError, 'Initial directory sync failed'):
+                    adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+            pending_dir = adapter.pending_directory(runtime, controller, pr)
+            self.assertTrue(pending_dir.is_dir())
+            self.assertEqual(list(pending_dir.iterdir()), [])
+            with self.assertRaisesRegex(ValueError, 'Interrupted pending rejection retention'):
+                adapter.load_pending_rejections(runtime, controller, pr)
+            writes = []
+            def github(path, method='GET', body=None):
+                if method != 'GET':
+                    writes.append(body)
+                    return {}
+                return {'object': {'sha': pr['base']['sha']}} if path.startswith('/git/ref/') else active
+            with patch.object(review, 'github', side_effect=github), patch.object(review, 'review_history', return_value=[]), \
+                    patch.object(review, 'pending_rejections', side_effect=lambda value: adapter.load_pending_rejections(runtime, controller, value)), \
+                    patch.object(review, 'claim_rejection_delivery', side_effect=lambda value, body: adapter.claim_pending_delivery(runtime, controller, value, body)), \
+                    patch.object(review, 'review_changes') as model:
+                with self.assertRaisesRegex(ValueError, 'Interrupted pending rejection retention'):
+                    review.main()
+                self.assertEqual(model.call_count, 0)
+                self.assertEqual(writes, [])
+                # Restoring the exact original completed result, rather than
+                # removing the namespace, makes authenticated rejection recovery possible.
+                adapter.save_pending_rejection(runtime, controller, pr, decision, public, public)
+                self.assertEqual(adapter.load_pending_rejections(runtime, controller, pr)[0]['decision'], decision)
+                self.assertFalse(review.recover_pending_rejections(active, []))
+                self.assertEqual(len(writes), 1)
+                self.assertEqual(writes[0]['body'], public)
+                self.assertEqual(model.call_count, 0)
+
     def test_recovered_or_duplicate_record_resyncs_after_original_file_sync_failure(self):
         import stat
         import tempfile
