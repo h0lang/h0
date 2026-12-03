@@ -264,7 +264,7 @@ class ReviewTests(unittest.TestCase):
             if "/reviews?" in path:
                 review_reads += 1
                 items = review_sequence[min(review_reads - 1, len(review_sequence) - 1)] if review_sequence is not None else previous or []
-                return [dict(item, id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123))) for i, item in enumerate(items)]
+                return [dict(item, id=item.get("id", i + 1), user=dict(item.get("user", {}), id=item.get("user", {}).get("id", 123 if item.get("user", {}).get("login") == review.REVIEWER_LOGIN else 999))) for i, item in enumerate(items)]
             if "/actions/workflows/ci.yml/runs?" in path:
                 return {"workflow_runs": [{"id": suite, "head_sha": "head", "event": "pull_request", "check_suite_id": suite,
                     "created_at": "2026-12-02T00:00:02Z" if suite == 901 else "2026-12-02T00:00:01Z",
@@ -1147,10 +1147,17 @@ class RejectionContextTests(unittest.TestCase):
             scenario.execute(previous=[rejected], context='new-description')
         self.assertFalse(scenario.merged())
 
-    def test_reviewer_login_and_numeric_identity_are_both_required(self):
+    def test_stable_numeric_identity_retains_renamed_reviewer_and_rejects_impostor(self):
         legitimate = self.record()
-        for user in ({'login': 'contributor', 'id': review.REVIEWER_ID},
-                     {'login': review.REVIEWER_LOGIN, 'id': 999},
+        renamed = dict(legitimate, user={'login': 'former-name', 'id': review.REVIEWER_ID})
+        manifest = review.rejection_manifest(self.pr, [renamed])
+        self.assertEqual([item['review_id'] for item in manifest], [legitimate['id']])
+        self.assertEqual(review.cached_verdict(self.pr, [renamed], manifest), 'reject')
+        with patch.object(review, 'REVIEWER_LOGIN', 'another-current-name'):
+            self.assertEqual(review.rejection_manifest(self.pr, [renamed]), manifest)
+            self.assertEqual(review.cached_verdict(self.pr, [renamed], manifest), 'reject')
+        for user in ({'login': review.REVIEWER_LOGIN, 'id': 999},
+                     {'login': 'former-name', 'id': 999},
                      {'login': review.REVIEWER_LOGIN}):
             self.assertEqual(review.rejection_manifest(self.pr, [dict(legitimate, user=user)]), [])
         self.assertEqual(review.rejection_manifest(self.pr, [dict(legitimate, commit_id='old')]), [])

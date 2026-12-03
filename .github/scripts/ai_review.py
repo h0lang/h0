@@ -363,8 +363,9 @@ def review_history(path):
 def authenticated_review(item, pr):
     user = item.get('user') or {}
     if (not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool)
+            or REVIEWER_ID <= 0
             or type(user.get('id')) is not int
-            or user.get('id') != REVIEWER_ID or user.get('login') != REVIEWER_LOGIN
+            or user.get('id') != REVIEWER_ID
             or item.get('commit_id') != pr['head']['sha']):
         return None
     body = item.get('body') or ''
@@ -420,8 +421,7 @@ def validate_resolutions(manifest, resolutions):
 
 
 def review_marker(pr, manifest, resolutions):
-    if (not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool) or REVIEWER_ID <= 0
-            or not isinstance(REVIEWER_LOGIN, str) or not REVIEWER_LOGIN.strip()):
+    if not isinstance(REVIEWER_ID, int) or isinstance(REVIEWER_ID, bool) or REVIEWER_ID <= 0:
         raise ValueError("Trusted reviewer account must be provisioned")
     if not isinstance(REVIEW_PROFILE, str) or not re.fullmatch(r'[a-z0-9-]+', REVIEW_PROFILE):
         raise ValueError('Trusted review profile must be provisioned')

@@ -68,7 +68,7 @@ The computer must stay connected and signed in to Codex. Review consumes the exi
 
 ## Prior rejection findings
 
-Policy 14 binds each approval to a complete manifest of prior rejected reviews for the same immutable head and base. The local adapter provisions the review profile and the authenticated GitHub account's numeric ID and login. Only reviews returned by the repository review API with that account identity, commit ID and matching controller marker enter the manifest. PR text cannot select this identity or the profile. Review history is paginated; incomplete inventories stop the attempt.
+Policy 14 binds each approval to a complete manifest of prior rejected reviews for the same immutable head and base. The local adapter provisions the review profile and the positive numeric account ID from the authenticated GitHub `/user` response. Only reviews returned by the repository review API with that numeric identity, commit ID and matching controller marker enter the manifest. Login is display metadata: an account rename must not remove a prior finding, and a matching login cannot authenticate a different numeric ID. PR text cannot select this identity or the profile. Review history is paginated; incomplete inventories stop the attempt.
 
 The model receives prior findings as data alongside the diff, current description, integration policy and matching evidence. Approvals must explicitly resolve every prior review ID and exact body hash with a concrete reason. New evidence can establish a genuine false positive; an unresolved real defect still requires rejection. The controller validates the resolution inventory and records its digest together with the profile and rejection-manifest digest in the approval marker.
 
