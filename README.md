@@ -13,6 +13,8 @@ Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.
 
+Looking for a local tool for an existing agent workflow? [Choose an H0 tool by task](AGENT-TOOLS.md): MCP, JSON processing, log search, Markdown reports, RESP2 fixtures, HTTP and SQL.
+
 ### Install the H0 Tape skill
 
 The [H0 Tape skill](skills/h0-tape/SKILL.md) gives coding agents the native editing and verification workflow for `.h0` files. Choose the install commands for your client.
