@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import stat
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -43,6 +44,14 @@ class PrivateIOTests(unittest.TestCase):
     def test_empty_record_and_zero_byte_limit(self):
         path = self.write(b'', 0)
         self.assertEqual(private_io.read_synced_record(path, 0), b'')
+
+    def test_large_valid_integer_limit_does_not_become_a_single_read_size(self):
+        self.raw = bytes(range(256)) * 513
+        for limit in (len(self.raw), sys.maxsize, sys.maxsize + 100):
+            with self.subTest(limit=limit):
+                path = self.write(limit=limit)
+                self.assertEqual(private_io.read_synced_record(path, limit), self.raw)
+                self.assertEqual(self.write(limit=limit), path)
 
     def test_explicit_bounds_fail_before_creating_state(self):
         for limit in (-1, True, None, '10'):

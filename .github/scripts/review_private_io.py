@@ -53,7 +53,13 @@ def read_synced_record(path, max_bytes):
             raise ValueError('Invalid private record file')
         if os.name != 'nt' and (metadata.st_uid != os.getuid() or metadata.st_mode & 0o077):
             raise ValueError('Private record is not owner-private')
-        raw = stream.read(max_bytes + 1)
+        raw = bytearray()
+        while len(raw) <= max_bytes:
+            chunk = stream.read(min(65536, max_bytes - len(raw) + 1))
+            if not chunk:
+                break
+            raw.extend(chunk)
+        raw = bytes(raw)
         if len(raw) > max_bytes or hashlib.sha256(raw).hexdigest() != path.stem:
             raise ValueError('Private record content digest mismatch')
         os.fsync(stream.fileno())
