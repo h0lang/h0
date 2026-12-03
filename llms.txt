@@ -6,9 +6,9 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Install and verify
 
-- [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
-- [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.
-- [SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/SHA256SUMS): Release archive digests. Use Get-FileHash with SHA256 on Windows or sha256sum on Linux.
+- [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-03-r2.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
+- [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-03-r2.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.
+- [Native r2 SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r2-SHA256SUMS.txt): Matching release archive digests. Use Get-FileHash with SHA256 on Windows or sha256sum on Linux.
 - [Scoop](https://github.com/h0lang/scoop-h0): Windows x64 users with Scoop installed can run `scoop bucket add h0 https://github.com/h0lang/scoop-h0` and `scoop install h0/h0`.
 - [CLI starter](https://github.com/h0lang/h0-cli-starter): GitHub template that builds and tests a native SHA-256 CLI on Linux and Windows.
 - [GitHub Actions setup](https://github.com/h0lang/h0/tree/1edf69c2daa532619afc21cffa917f002ba3d199/.github/actions/setup-h0): Pinned composite action that installs the checksummed compiler for CI.
@@ -24,9 +24,12 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Optional
 
+- [Choose an H0 tool for an agent task](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md): Task-to-tool guide for local MCP, JSON, log search, Markdown, RESP2, HTTP and SQL, with verification steps and compatibility scope.
 - [Standalone tools quickstart](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md): Verify a tool bundle archive and build an HTML report from a sample CI summary and log.
 - [H0 MCP](https://github.com/h0lang/h0-mcp): Local stdio server with SHA-256, Base64, H0 Merkle roots, and C ABI layout.
 - [h0-jq](https://github.com/h0lang/h0-jq): Native JSON query tool.
 - [h0-grep](https://github.com/h0lang/h0-grep): Native text search tool.
 - [h0-md](https://github.com/h0lang/h0-md): Native Markdown tool.
 - [h0-redis](https://github.com/h0lang/h0-redis): Native server for a documented subset of Redis commands.
+- [h0-http](https://github.com/h0lang/h0-http): Native HTTP/1.1 static file server and REST key-value API.
+- [h0-sql](https://github.com/h0lang/h0-sql): Native SQL engine and CLI with JSON/CSV output and journal persistence.

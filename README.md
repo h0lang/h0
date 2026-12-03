@@ -13,6 +13,8 @@ Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.
 
+Looking for a local tool for an existing agent workflow? [Choose an H0 tool by task](AGENT-TOOLS.md): MCP, JSON processing, log search, Markdown reports, RESP2 fixtures, HTTP and SQL.
+
 ### Install the H0 Tape skill
 
 The [H0 Tape skill](skills/h0-tape/SKILL.md) gives coding agents the native editing and verification workflow for `.h0` files. Choose the install commands for your client.
@@ -72,6 +74,16 @@ Copilot and Gemini list the skill as `h0-tape`. Install the native toolchain bel
 ```sh
 npx skills add h0lang/h0 --skill h0-tape
 ```
+
+### Use standalone tools with an agent
+
+For agent tasks using released utilities, install the [H0 Native Tools skill](skills/h0-native-tools/SKILL.md):
+
+```sh
+npx skills add h0lang/h0 --skill h0-native-tools
+```
+
+The skill routes local tool tasks to the task guide and verification recipes. It preserves the user's chosen tools and uses each utility's documented behavior.
 
 ### Native toolchain
 

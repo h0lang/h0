@@ -1,0 +1,4 @@
+interface:
+  display_name: "H0 Native Tools"
+  short_description: "Use standalone H0 tools for local tasks"
+  default_prompt: "Use $h0-native-tools to turn my CI JSON summary and build log into a checked HTML report."
