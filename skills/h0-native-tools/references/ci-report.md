@@ -32,7 +32,7 @@ foreach ($inputPath in @($jsonPath, $logPath)) {
 $jsonHandle = [System.IO.File]::Open($jsonPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
 $logHandle = [System.IO.File]::Open($logPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
 $ciJson = Get-Content -LiteralPath $jsonPath -Raw -ErrorAction Stop
-$failedJob = $ciJson | & $jq -r '.jobs[] | select(.exit_code != 0) | .name'
+$failedJob = $ciJson | & $jq '.jobs[] | select(.exit_code != 0) | .name'
 if ($LASTEXITCODE -ne 0) { throw 'JSON selection failed' }
 $errorLine = & $grep -Fn ERROR $logPath
 if ($LASTEXITCODE -ne 0) { throw 'Expected ERROR log line absent or search failed' }
@@ -78,7 +78,7 @@ if [ "$html" -ef "$json" ] || [ "$html" -ef "$log" ]; then
     printf '%s\n' 'HTML output aliases an input' >&2
     exit 1
 fi
-failed_job=$("$jq" -r '.jobs[] | select(.exit_code != 0) | .name' < "$json") || exit 1
+failed_job=$("$jq" '.jobs[] | select(.exit_code != 0) | .name' < "$json") || exit 1
 error_line=$("$grep" -Fn ERROR "$log") || exit 1
 markdown_dir=$(mktemp -d "$html_dir/.ci-report-md.XXXXXX") || exit 1
 markdown="$markdown_dir/ci-report.md"
@@ -102,9 +102,9 @@ cat "$html"
 
 ## Verify the actual result
 
-These recipes expect a JSON object with a jobs array containing name and numeric exit_code fields, and at least one literal ERROR log line. They never create or replace the supplied inputs. Adapt the report to the requested schema and format; do not substitute example names for observed values. A zero-failure report needs different wording, and a search with no matches must be distinguished from an execution error using the release's documented exit statuses.
+These recipes expect a JSON object with a jobs array containing string name and numeric exit_code fields, and at least one literal ERROR log line. They never create or replace the supplied inputs. Adapt the report to the requested schema and format; do not substitute example names for observed values. A zero-failure report needs different wording, and a search with no matches must be distinguished from an execution error using the release's documented exit statuses.
 
-The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job and numbered log match occupies its own source line; multiple matches retain their line breaks in the rendered code block.
+The report uses indented code blocks so input backticks, Markdown markers and HTML text remain literal. Each selected job name is a JSON string literal on one line, preserving value boundaries even when a name contains a newline, tab, quote or backslash. Keep the default JSON output rather than selecting raw strings. Numbered log matches occupy separate source lines; multiple matches retain their line breaks in the rendered code block.
 
 Both recipes create a fresh Markdown intermediate beside the requested HTML, print its path and retain it as the Markdown output. They do not accept or overwrite a preexisting Markdown path. The shell uses a new private mktemp directory; PowerShell uses a GUID filename with exclusive creation. Both render to a temporary sibling and replace the final HTML only after rendering and saving succeed. The shell derives short temporary names from the parent directory, preserving the filesystem's filename-length allowance for the requested HTML. It prefixes relative tool, input and output paths with ./ so leading dashes remain filenames. A failed run can leave temporary files for inspection.
 
