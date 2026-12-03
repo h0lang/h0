@@ -379,7 +379,6 @@ REVIEWER_ID = None
 REVIEW_BODY_LIMIT = 65536
 REVIEW_PREFIX = '\\A<!-- h0-ai-review head=(\\S+) base=(\\S+) policy=(\\d+) description=(\\S+) context=(\\S+)'
 REVIEW_MARKER = re.compile(REVIEW_PREFIX + r'(?: profile=([a-z0-9-]+) rejections=([a-f0-9]{64}) resolutions=([a-f0-9]{64}))? -->\n')
-REVIEW_CONTEXT = re.compile(REVIEW_PREFIX)
 REVIEW_SNAPSHOT = re.compile(r'\A<!-- h0-ai-review head=(\S+) base=(\S+)')
 
 
@@ -560,12 +559,15 @@ def recover_pending_rejections(pr, history):
 
 def cached_verdict(pr, history, manifest, receipt=False):
     for item in reversed(history):
-        match = authenticated_review(item, pr, marker=REVIEW_CONTEXT)
-        if (not match or int(match.group(3)) != REVIEW_POLICY
-                or match.group(4) != description_id(pr) or match.group(5) != review_context_id(pr)):
+        if not authenticated_review(item, pr, marker=REVIEW_SNAPSHOT):
             continue
         match = REVIEW_MARKER.match(item['body'])
-        if not match or match.group(6) is None:
+        if not match:
+            return 'rejection-context-changed'
+        if (int(match.group(3)) != REVIEW_POLICY
+                or match.group(4) != description_id(pr) or match.group(5) != review_context_id(pr)):
+            continue
+        if match.group(6) is None:
             return 'rejection-context-changed'
         if match.group(6) != REVIEW_PROFILE:
             continue

@@ -790,18 +790,14 @@ class ReviewTests(unittest.TestCase):
         review.HISTORY_RUNS = []
         review.POLL_CYCLE = 0
 
-    def execute_review(self, **options):
-        self.review_options = {key: options.pop(key) for key in (
-            'resolve_prior', 'review_sequence', 'edited_during_review_refresh',
-            'retargeted_during_review_refresh', 'closed_during_review_refresh',
-            'second_history_change', 'model_summary', 'resolution_reason') if key in options}
-        try:
-            return self.execute(**options)
-        finally:
-            self.review_options = {}
-
     def execute(self, decision="approve", head="head", base="base",
                 ci="success", job="success", patch_text="+value", previous=None, changed_workflow=False, strict=True, target="main", context="none", review_only=False, initial_target="main", final_target="main", final_open=True, allow_force=False, ci_status="completed", checkout_sha=MERGE_SHA, behind=False, metadata_only=False, unrelated_run=False, unavailable_logs=False, untrusted_run=False, workflow_symlink=False, edited_description=False, log_error_type=OSError, newer_failed_rerun=False, native_checks=True, partial_attempt=False, unverified_failed=False, stale_merge=False, tied_failure=False, ci_revision_changed=False, edited_during_ci_refresh=False, native_results_changed=False, edited_during_native_refresh=False, wrong_native_workflow=False, file_transition=None, empty_content=True, symlink_transition=False, large_symlink=False, newer_native_failure=False, newer_native_queued=False, native_attempt_skipped=False, invalid_symlink=False):
+        self.writes = []
+        self.api_reads = []
+        reads = 0
+        history_reads = 0
+        native_reads = 0
+        review_reads = 0
         options = getattr(self, "review_options", {})
         resolve_prior = options.get('resolve_prior', False)
         review_sequence = options.get('review_sequence', None)
@@ -811,12 +807,6 @@ class ReviewTests(unittest.TestCase):
         second_history_change = options.get('second_history_change', None)
         model_summary = options.get('model_summary', 'Review')
         resolution_reason = options.get('resolution_reason', None)
-        self.writes = []
-        self.api_reads = []
-        reads = 0
-        history_reads = 0
-        native_reads = 0
-        review_reads = 0
         posted_reviews = []
         pr = {
             "number": 9, "state": "open", "draft": False, "title": "Change",
@@ -945,6 +935,17 @@ class ReviewTests(unittest.TestCase):
             self.model_calls = model.call_count
             self.refresh_calls = refresh.call_args_list
             self.reviewed_files = model.call_args.args[1] if model.call_args else []
+
+    def execute_review(self, **options):
+        self.review_options = {key: options.pop(key) for key in (
+            'resolve_prior', 'review_sequence', 'edited_during_review_refresh',
+            'retargeted_during_review_refresh', 'closed_during_review_refresh',
+            'second_history_change', 'model_summary', 'resolution_reason') if key in options}
+        try:
+            return self.execute(**options)
+        finally:
+            self.review_options = {}
+
 
     def merged(self):
         return any(path == "/git/refs/heads/main" and method == "PATCH" for path, method, _ in self.writes)
@@ -1754,6 +1755,12 @@ class RejectionContextTests(unittest.TestCase):
         self.assertEqual(scenario.model_calls, 0)
         self.assertFalse(scenario.merged())
 
+    def assert_cache_hold(self, history, manifest):
+        self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
+        scenario = self.run_scenario(previous=history)
+        self.assert_no_work(scenario)
+        self.assertFalse(scenario.merged())
+
     def assert_no_work(self, scenario):
         self.assertEqual(scenario.model_calls, 0)
         self.assertEqual(scenario.writes, [])
@@ -2200,13 +2207,30 @@ class RejectionContextTests(unittest.TestCase):
         self.assertTrue(scenario.merged())
         for profile in ('h0_extra', 'h0!', 'h0x!'):
             wrong = dict(approval, id=3, body=approval['body'].replace('profile=h0 ', 'profile=' + profile + ' '))
-            self.assertEqual(review.cached_verdict(self.pr, [approval, wrong], []), 'rejection-context-changed')
-            self.assert_no_work(self.run_scenario(previous=[approval, wrong]))
+            self.assert_cache_hold([approval, wrong], [])
 
             wrong['body'] = wrong['body'].replace('Decision: approve', 'Decision: reject')
             with self.assertRaises(ValueError):
                 review.rejection_manifest(self.pr, [wrong])
 
+
+    def test_snapshot_syntax_is_validated_before_scope_filters(self):
+        approval = self.record('approve', [], [], review_id=2)
+        tokens = dict(token.split('=', 1) for token in approval['body'].splitlines()[0].split()[2:-1])
+        cases = {False: {'policy': '14x', 'description': '', 'context': '', 'profile': 'h0x!',
+                         'rejections': '0' * 63, 'resolutions': '0' * 63},
+                 True: {'policy': str(review.REVIEW_POLICY + 1), 'description': '0' * 64, 'context': 'c' * 64,
+                        'profile': 'h0-mcp', 'head': 'other', 'base': 'other'}}
+        for allowed, changes in cases.items():
+            for field, value in changes.items():
+                body = approval['body'].replace(field + '=' + tokens[field], field + '=' + value)
+                scenario = self.run_scenario(previous=[approval, dict(approval, id=3, body=body)])
+                self.assertEqual(scenario.merged(), allowed)
+                self.assertEqual(scenario.model_calls, 0)
+                if not allowed:
+                    self.assertEqual(scenario.writes, [])
+        spaced = approval['body'].replace(' context=', '  context=')
+        self.assert_no_work(self.run_scenario(previous=[approval, dict(approval, id=3, body=spaced)]))
 
     def test_newer_digest_mismatch_holds_instead_of_reusing_older_approval(self):
         rejection, manifest = self.rejected_context()
@@ -2221,10 +2245,7 @@ class RejectionContextTests(unittest.TestCase):
                 manifest if field == 'rejections' else resolutions), field + '=' + '0' * 63))
         for record in [newer] + [dict(older, id=4, body=body) for body in malformed]:
             history = [rejection, older, record]
-            self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
-            scenario = self.run_scenario(previous=history)
-            self.assert_no_work(scenario)
-            self.assertFalse(scenario.merged())
+            self.assert_cache_hold(history, manifest)
 
     def test_unknown_resolution_id_and_null_hash_fail_closed_in_cache(self):
         rejection, manifest = self.rejected_context()
@@ -2235,10 +2256,7 @@ class RejectionContextTests(unittest.TestCase):
         older = self.record('approve', manifest, self.resolution(manifest), review_id=2)
         newer = self.record('approve', manifest, malformed, review_id=3)
         history = [rejection, older, newer]
-        self.assertEqual(review.cached_verdict(self.pr, history, manifest), 'rejection-context-changed')
-        scenario = self.run_scenario(previous=history)
-        self.assert_no_work(scenario)
-        self.assertFalse(scenario.merged())
+        self.assert_cache_hold(history, manifest)
 
     def test_edit_or_deletion_invalidates_cached_approval_without_auto_retry(self):
         rejected, manifest = self.rejected_context()
@@ -2246,9 +2264,7 @@ class RejectionContextTests(unittest.TestCase):
         edited = dict(rejected, body=rejected['body'].replace('Specific startup', 'Edited startup'))
         for history in ([approval], [edited, approval]):
             current = review.rejection_manifest(self.pr, history)
-            self.assertEqual(review.cached_verdict(self.pr, history, current), 'rejection-context-changed')
-            scenario = self.run_scenario(previous=history)
-            self.assert_no_integration(scenario)
+            self.assert_cache_hold(history, current)
 
     def test_new_rejection_during_model_review_prevents_approval_publication(self):
         scenario = self.run_scenario(review_sequence=[[], [self.record()]])

@@ -29,9 +29,9 @@ Oversized public output gets terminal hold, never truncated approval. `h0-unpubl
 
 One durable claim allows one rejection POST. Exact authenticated submitted-body readback proves delivery. Unknown POST/crash outcomes hold without repost/inference; recovered findings still need resolution.
 
-Shared [IO](scripts/review_private_io.py) resyncs/validates regular owner-private SHA files; callers check schema/identity. Hashes grant no remote authority. POSIX syncs files/directories; Windows proves file sync/restart, not equivalent power-loss durability. Empty pending namespaces hold. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds`, `publication-holds` on upgrade. Export/hash-verify `ai_review.py`, `review_local.py`, `review_private_io.py` together; missing helper fails startup. No remote storage/permission changes.
+Shared [IO](scripts/review_private_io.py) defines file/ownership/hash/sync semantics and Windows durability limits; callers check schema/identity. Hashes grant no remote authority. Empty pending namespaces hold. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds`, `publication-holds` on upgrade. Export/hash-verify `ai_review.py`, `review_local.py`, `review_private_io.py` together; missing helper fails startup. No remote storage/permission changes.
 
-Refresh manifests/attempts then metadata/main before approval publication/integration. Integration revalidates the same approval ID/body hash/resolutions; deletion/edit/replacement holds cached/new approvals. GitHub observation/ref update is non-atomic. Native/protection/snapshot gates stay mandatory. Native tests include `PrivateIOTests`; no deployment/workflow/check-name changes.
+Refresh manifests/attempts then metadata/main before approval publication/integration. Revalidate the same approval ID/body hash/resolutions, holding deletion/edit/replacement. The integration gates below remain mandatory; required native tests include `PrivateIOTests`.
 
 
 ## Controller operation
