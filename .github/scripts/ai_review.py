@@ -385,7 +385,14 @@ def rejection_manifest(pr, history):
     ids = set()
     for item in history:
         match = authenticated_review(item, pr)
-        if not match or item.get('body', '').rsplit('Decision: ', 1)[-1].strip() != 'reject':
+        if not match:
+            continue
+        verdict = item.get('body', '').rsplit('Decision: ', 1)[-1].strip()
+        if (verdict == 'coverage-blocked'
+                and '<!-- h0-unpublished-rejection -->' in item['body'].splitlines()):
+            raise ReviewCoverageError('Trusted rejected findings are unavailable in public review history; '
+                                      'this head and base remain held across review contexts.')
+        if verdict != 'reject':
             continue
         profile = match.group(6)
         # Historical markers cannot prove their profile. Retain their finding as
@@ -519,6 +526,7 @@ def main():
     decision = None
     notice = None
     publication_hold = False
+    unpublished_rejection = False
     review_body = None
     try:
         files = reviewable_files(pr, base_sha, sha)
@@ -536,6 +544,7 @@ def main():
             check_review_body(review_body)
         except ReviewCoverageError as error:
             publication_hold = True
+            unpublished_rejection = verdict == 'reject'
             notice = str(error)
             verdict = "coverage-blocked"
             try:
@@ -552,7 +561,8 @@ def main():
         return
     if notice is not None:
         if publication_hold:
-            message = (marker + "\nAutomated review publication held for " + sha + "\n\n"
+            unavailable_marker = '\n<!-- h0-unpublished-rejection -->' if unpublished_rejection else ''
+            message = (marker + unavailable_marker + "\nAutomated review publication held for " + sha + "\n\n"
                        + notice + " No approval or integration was performed. The complete result "
                        "was not truncated into an approval. Local diagnostic records retain the "
                        "candidate when available. This context stays coverage-blocked."

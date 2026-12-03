@@ -1239,6 +1239,55 @@ class RejectionContextTests(unittest.TestCase):
                 self.assertEqual(retry.writes, [])
                 self.assertFalse(retry.merged())
 
+    def test_oversized_rejection_marks_unavailable_findings_across_contexts(self):
+        first = ReviewTests()
+        first.execute(decision='reject', model_summary='Rejected finding. ' * 5000)
+        self.assertEqual(first.model_calls, 1)
+        self.assertFalse(first.merged())
+        self.assertEqual(len(first.writes), 1)
+        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
+                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        self.assertIn('<!-- h0-unpublished-rejection -->', hold['body'].splitlines())
+        self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
+        for description, context, profile in [('', 'none', 'h0'), ('Updated description', 'new-evidence', 'h0'),
+                                               ('New context', 'new-evidence', 'h0-mcp')]:
+            pr = {**self.pr, 'state': 'open', 'draft': False, 'changed_files': 1,
+                  'body': description, 'base': {'sha': 'base', 'ref': 'main'}}
+            def github(path, method='GET', body=None):
+                if method != 'GET':
+                    raise AssertionError('No review or integration write is permitted')
+                return {'object': {'sha': 'base'}} if path.startswith('/git/ref/') else pr
+            with self.subTest(context=context, profile=profile), patch.object(review, 'github', side_effect=github) as api, \
+                    patch.object(review, 'review_history', return_value=[hold, self.record('approve', [], [], review_id=10)]), \
+                    patch.object(review, 'review_context_id', return_value=context), \
+                    patch.object(review, 'REVIEW_PROFILE', profile), patch.object(review, 'review_changes') as model:
+                with self.assertRaisesRegex(review.ReviewCoverageError, 'findings are unavailable'):
+                    review.main()
+                self.assertEqual(model.call_count, 0)
+                self.assertTrue(all(call.args[1:2] in ((), ('GET',)) for call in api.call_args_list))
+
+    def test_unavailable_rejection_marker_requires_trusted_same_snapshot(self):
+        hold = self.record(review_id=9)
+        hold['body'] = hold['body'].rsplit('Decision: ', 1)[0] + '<!-- h0-unpublished-rejection -->\nDecision: coverage-blocked'
+        with self.assertRaises(review.ReviewCoverageError):
+            review.rejection_manifest(self.pr, [hold])
+        forged = {**hold, 'user': {'id': 999, 'login': review.REVIEWER_LOGIN}}
+        self.assertEqual(review.rejection_manifest(self.pr, [forged]), [])
+        for field in ('head', 'base'):
+            changed = {**self.pr, field: {**self.pr[field], 'sha': 'new-snapshot'}}
+            self.assertEqual(review.rejection_manifest(changed, [hold]), [])
+
+    def test_oversized_approval_hold_does_not_invent_unavailable_rejections(self):
+        first = ReviewTests()
+        first.execute(model_summary='X' * 70000)
+        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
+                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        self.assertNotIn('<!-- h0-unpublished-rejection -->', hold['body'])
+        retry = ReviewTests()
+        retry.execute(previous=[hold], context='new-evidence')
+        self.assertEqual(retry.model_calls, 1)
+        self.assertTrue(retry.merged())
+
     def test_in_bounds_manifest_with_large_resolutions_holds_without_dropping_them(self):
         history = []
         for number in range(1, 201):
