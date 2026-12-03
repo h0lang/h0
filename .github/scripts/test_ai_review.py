@@ -1217,6 +1217,28 @@ class RejectionContextTests(unittest.TestCase):
         self.assertEqual(retry.model_calls, 0)
         self.assertEqual(retry.writes, [])
 
+    def test_coverage_hold_is_terminal_after_rejection_added_edited_or_removed(self):
+        prior = self.record(review_id=1)
+        prior['body'] = ('<!-- h0-ai-review head=head base=base policy=13 description='
+                         + DESCRIPTION_ID + ' context=none -->\nEarlier finding\nDecision: reject')
+        first = ReviewTests()
+        first.execute(previous=[prior], resolve_prior=True, model_summary='X' * 70000)
+        self.assertEqual(first.model_calls, 1)
+        self.assertFalse(first.merged())
+        self.assertEqual(len(first.writes), 1)
+        hold = {'id': 9, 'user': {'id': review.REVIEWER_ID, 'login': review.REVIEWER_LOGIN},
+                'commit_id': 'head', 'body': first.writes[0][2]['body']}
+        self.assertTrue(hold['body'].endswith('Decision: coverage-blocked'))
+        edited = {**prior, 'body': prior['body'].replace('Earlier finding', 'Edited finding')}
+        added = {**prior, 'id': 2}
+        for label, history in [('added', [prior, added]), ('edited', [edited]), ('removed', [])]:
+            with self.subTest(change=label):
+                retry = ReviewTests()
+                retry.execute(previous=history + [hold], resolve_prior=True)
+                self.assertEqual(retry.model_calls, 0)
+                self.assertEqual(retry.writes, [])
+                self.assertFalse(retry.merged())
+
     def test_in_bounds_manifest_with_large_resolutions_holds_without_dropping_them(self):
         history = []
         for number in range(1, 201):

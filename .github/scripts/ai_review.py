@@ -475,14 +475,12 @@ def cached_verdict(pr, history, manifest):
                 or match.group(6) != REVIEW_PROFILE):
             continue
         verdict = item['body'].rsplit('Decision: ', 1)[-1].strip()
-        # Posting a rejection changes the manifest, but must not trigger a new
-        # model invocation on every poll. A rejection stays terminal in context.
-        if verdict == 'reject':
+        # A rejected or coverage-blocked context stays terminal even if its
+        # rejection inventory changes. Only approvals require the current digest.
+        if verdict in ('reject', 'coverage-blocked'):
             return verdict
         if match.group(7) != canonical_digest(manifest):
             return 'rejection-context-changed' if verdict == 'approve' else None
-        if verdict == 'coverage-blocked':
-            return verdict
         if verdict != 'approve':
             continue
         records = re.findall(r'^<!-- h0-rejection-resolutions ([A-Za-z0-9+/=]+) -->$', item['body'], re.M)
