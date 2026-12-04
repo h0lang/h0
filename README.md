@@ -287,10 +287,10 @@ Five standalone tools written in H0 ship prebuilt executables. The table shows e
 
 | Project | Release | Linux x64 bytes | Windows x64 bytes | What it does |
 | --- | --- | ---: | ---: | --- |
-| [h0-jq](https://github.com/h0lang/h0-jq) | [v0.2.0](https://github.com/h0lang/h0-jq/releases/tag/v0.2.0) | 348,122 | 345,088 | JSON filters, recursive functions and regular expressions |
-| [h0-redis](https://github.com/h0lang/h0-redis) | [v0.1.1](https://github.com/h0lang/h0-redis/releases/tag/v0.1.1) | 44,811 | 59,392 | RESP2 key-value server |
+| [h0-jq](https://github.com/h0lang/h0-jq) | [v0.2.4](https://github.com/h0lang/h0-jq/releases/tag/v0.2.4) | 347,812 | 344,064 | JSON filters, recursive functions and regular expressions |
+| [h0-redis](https://github.com/h0lang/h0-redis) | [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0) | 186,386 | 200,704 | RESP2 key-value server |
 | [h0-mcp](https://github.com/h0lang/h0-mcp) | [v0.1.1](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.1) | 47,647 | 49,152 | Four local tools over MCP stdio |
-| [h0-grep](https://github.com/h0lang/h0-grep) | [v0.1.1](https://github.com/h0lang/h0-grep/releases/tag/v0.1.1) | 19,290 | 30,720 | Fixed-string search CLI |
+| [h0-grep](https://github.com/h0lang/h0-grep) | [v0.2.1](https://github.com/h0lang/h0-grep/releases/tag/v0.2.1) | 119,473 | 132,096 | Fixed-string, BRE/ERE regex and context search |
 | [h0-md](https://github.com/h0lang/h0-md) | [v0.1.2](https://github.com/h0lang/h0-md/releases/tag/v0.1.2) | 148,316 | 160,256 | Markdown-to-HTML conversion |
 
 Find direct downloads, checksums and the optional MCP packages in the [release inventory](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-current-release-facts-2026-12-02.md), verified on 2026-12-02.
