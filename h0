@@ -71,6 +71,31 @@ cleanup_prep() {
     if [ -n "$PREP_TMP" ]; then rm -f "$PREP_TMP"; PREP_TMP=""; fi
 }
 
+# A failed compile may return only a status. Check the identical prepared bytes
+# for agent-readable feedback without changing the original compile status.
+report_compile_failure() (
+    diag_input=$1; diag_mode=$2; diag_status=$3; diag_source=$4
+    case "$diag_mode" in
+        0) diag_check=5 ;; 1) diag_check=6 ;; 2) diag_check=7 ;;
+        8) diag_check=9 ;; 25) diag_check=26 ;; *) exit 0 ;;
+    esac
+    printf 'h0: compilation failed (exit %s): %s\n' "$diag_status" "$diag_source" >&2
+    if diag_output=$(mktemp); then :; else
+        printf 'h0: diagnostic check unavailable (temporary file creation failed).\n' >&2
+        exit 0
+    fi
+    trap 'rm -f "$diag_output"' EXIT
+    if (cd "$ROOT" && "$COMPILER" "$diag_check") < "$diag_input" > "$diag_output"; then
+        printf 'h0: diagnostic check passed; compilation still failed with exit %s.\n' "$diag_status" >&2
+    else
+        if [ -s "$diag_output" ]; then
+            cat "$diag_output" >&2
+        else
+            printf 'h0: diagnostic check failed without diagnostic text.\n' >&2
+        fi
+    fi
+)
+
 prepare_source() {
     src=$1; extra=$2
     auto=$(declared_mods "$src" || true)
@@ -248,7 +273,11 @@ case "$cmd" in
         out_tmp=$(mktemp "$(dirname -- "$out")/.h0-out.XXXXXX")
         trap 'rm -f "$out_tmp"; cleanup_prep' EXIT
         if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi
-        (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH" > "$out_tmp"
+        if (cd "$ROOT" && "$COMPILER" "$mode") < "$PREP_PATH" > "$out_tmp"; then :; else
+            compile_status=$?
+            report_compile_failure "$PREP_PATH" "$mode" "$compile_status" "$src" || :
+            exit "$compile_status"
+        fi
         mv -f "$out_tmp" "$out"
         if [ "$target" = "linux" ]; then chmod +x "$out"; fi
         ;;
@@ -267,7 +296,11 @@ case "$cmd" in
         tmp=$(mktemp)
         trap 'rm -f "$tmp"; cleanup_prep' EXIT
         if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi
-        (cd "$ROOT" && "$COMPILER" 1) < "$PREP_PATH" > "$tmp"
+        if (cd "$ROOT" && "$COMPILER" 1) < "$PREP_PATH" > "$tmp"; then :; else
+            compile_status=$?
+            report_compile_failure "$PREP_PATH" 1 "$compile_status" "$src" || :
+            exit "$compile_status"
+        fi
         chmod +x "$tmp"
         "$tmp" "$@"
         ;;
