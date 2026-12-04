@@ -101,8 +101,8 @@ def image_payloads_smoke(image):
             assert len(raw) == tool["size_bytes"]
             assert hashlib.sha256(raw).hexdigest() == tool["sha256"]
             if tool["name"] == "h0-grep":
-                assert tool["version"] == "v0.2.1"
-                assert tool["sha256"] == "77da8a18c3c4986461d779c7944bd051d5f69d21f30aad97fce6a173ffe4f7ff"
+                assert tool["version"] == "v0.2.2"
+                assert tool["sha256"] == "e17e0f6a1b4d4796c53d6d8f2c01c63cfaee4f4c09b65c1af13656f0dd10340e"
             if tool["name"] == "h0-mcp":
                 assert tool["version"] == "v0.1.5"
                 assert tool["sha256"] == "d4be64262405ee9d68ecabb6b7036fee6c3a66e73a399475253311d4bbe61738"
@@ -111,7 +111,7 @@ def image_payloads_smoke(image):
                 assert tool["sha256"] == "342e2004ef066107be6757081a9f4342d12798888e3ab072b7bcfdb4b9726e90"
     finally:
         docker("rm", container)
-    print("Passed all five image payload hashes and pinned grep 0.2.1, MCP 0.1.5 and Redis 0.2.0 identities.", flush=True)
+    print("Passed all five image payload hashes and pinned grep 0.2.2, MCP 0.1.5 and Redis 0.2.0 identities.", flush=True)
 
 
 def main(image):
@@ -119,7 +119,7 @@ def main(image):
         return docker("run", "--rm", "-i", "--network", "none", image, *args, data=data)
 
     image_payloads_smoke(image)
-    assert run(["h0-grep", "--version"]) == b"h0-grep 0.2.1\n"
+    assert run(["h0-grep", "--version"]) == b"h0-grep 0.2.2\n"
     assert run(["h0-grep", "-Fn", "ERROR"], b"ok\nERROR failed\n") == b"2:ERROR failed\n"
     assert run(["h0-grep", "-Eon", "[0-9]+"], b"id=12 next=7\n") == b"1:12\n1:7\n"
     assert run(["h0-grep", "-Ew", "[^a]{0,2}"], b" a\n") == b" a\n"
