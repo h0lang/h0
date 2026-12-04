@@ -1,0 +1,89 @@
+name: Disposable H0 Dagger fixture
+on:
+  workflow_dispatch:
+    inputs:
+      h0_tools_image:
+        description: Verified public ghcr.io/h0lang image@sha256 digest (Linux amd64)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  native-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DO_NOT_TRACK: '1'
+      OTEL_SDK_DISABLED: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      H0_TOOLS_IMAGE: ${{ inputs.h0_tools_image }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare isolated public-dependency environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/h0-dagger"
+          mkdir -p "$work"/{home,tmp,cache,state,config,data,pip,docker,bin}
+          printf '{}\n' > "$work/docker/config.json"
+          export HOME="$work/home" TMPDIR="$work/tmp" TEMP="$work/tmp" TMP="$work/tmp"
+          export XDG_CACHE_HOME="$work/cache" XDG_CONFIG_HOME="$work/config"
+          export XDG_STATE_HOME="$work/state" XDG_DATA_HOME="$work/data"
+          export DOCKER_CONFIG="$work/docker" PIP_CACHE_DIR="$work/pip"
+          export _EXPERIMENTAL_DAGGER_CLI_BIN="$work/bin/dagger"
+          {
+            echo "H0_DAGGER_WORK=$work"
+            echo "HOME=$work/home"
+            echo "TMPDIR=$work/tmp"
+            echo "TEMP=$work/tmp"
+            echo "TMP=$work/tmp"
+            echo "XDG_CACHE_HOME=$work/cache"
+            echo "XDG_CONFIG_HOME=$work/config"
+            echo "XDG_STATE_HOME=$work/state"
+            echo "XDG_DATA_HOME=$work/data"
+            echo "DOCKER_CONFIG=$work/docker"
+            echo "PIP_CACHE_DIR=$work/pip"
+            echo "_EXPERIMENTAL_DAGGER_CLI_BIN=$work/bin/dagger"
+          } >> "$GITHUB_ENV"
+          python3 --version
+          python3 -m venv "$work/venv"
+          "$work/venv/bin/python" -B -m pip install --no-compile --disable-pip-version-check -r examples/dagger-native-tools/requirements.txt
+          "$work/venv/bin/python" -B -m pip freeze > "$work/resolved-packages.txt"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 180 https://github.com/dagger/dagger/releases/download/v0.21.12/dagger_v0.21.12_linux_amd64.tar.gz -o "$work/dagger.tar.gz"
+          echo '1c8a2949b461c488506e5e668d6e3a0ff3b90ad588fb151f9a8fe77845bc9d7f  dagger.tar.gz' > "$work/cli.sha256"
+          (cd "$work" && sha256sum -c cli.sha256)
+          tar -xzf "$work/dagger.tar.gz" -C "$work/bin" dagger
+          "$work/bin/dagger" version > "$work/cli-version.txt"
+          cat "$work/cli-version.txt"
+          grep -F 'v0.21.12' "$work/cli-version.txt"
+      - name: Real SDK commands and expected nonzero filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No provider, Cloud token, existing Dagger session or host workspace mount.
+          env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" TEMP="$TEMP" TMP="$TMP" \
+            XDG_CACHE_HOME="$XDG_CACHE_HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" \
+            XDG_STATE_HOME="$XDG_STATE_HOME" XDG_DATA_HOME="$XDG_DATA_HOME" \
+            DOCKER_CONFIG="$DOCKER_CONFIG" PIP_CACHE_DIR="$PIP_CACHE_DIR" \
+            DO_NOT_TRACK=1 OTEL_SDK_DISABLED=true PYTHONDONTWRITEBYTECODE=1 \
+            _EXPERIMENTAL_DAGGER_CLI_BIN="$_EXPERIMENTAL_DAGGER_CLI_BIN" \
+            H0_TOOLS_IMAGE="$H0_TOOLS_IMAGE" \
+            "$H0_DAGGER_WORK/venv/bin/python" -B examples/dagger-native-tools/trial.py \
+            --output "$H0_DAGGER_WORK/results" \
+            > "$H0_DAGGER_WORK/trial.stdout" 2> "$H0_DAGGER_WORK/trial.stderr"
+      - name: Preserve bounded diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: h0-dagger-fixture
+          path: |
+            ${{ runner.temp }}/h0-dagger/results
+            ${{ runner.temp }}/h0-dagger/trial.stdout
+            ${{ runner.temp }}/h0-dagger/trial.stderr
+            ${{ runner.temp }}/h0-dagger/resolved-packages.txt
+            ${{ runner.temp }}/h0-dagger/cli-version.txt
+          if-no-files-found: warn
+          retention-days: 7
