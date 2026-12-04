@@ -1,8 +1,10 @@
 import hashlib
+import io
 import json
 import socket
 import subprocess
 import sys
+import tarfile
 import time
 import tempfile
 from pathlib import Path
@@ -81,11 +83,43 @@ def json_bindings_smoke(image):
     print("Passed 26 JSON option binding regressions in the image.", flush=True)
 
 
+def image_payloads_smoke(image):
+    container = docker("create", "--network", "none", image).decode().strip()
+    try:
+        def read(path):
+            raw = docker("cp", container + ":" + path, "-")
+            with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+                members = archive.getmembers()
+                assert len(members) == 1 and members[0].isfile()
+                return archive.extractfile(members[0]).read()
+
+        manifest = json.loads(read("/usr/share/doc/h0-tools/manifest.json"))
+        assert {tool["name"] for tool in manifest["tools"]} == {
+            "h0-grep", "h0-jq", "h0-md", "h0-mcp", "h0-redis"}
+        for tool in manifest["tools"]:
+            raw = read("/usr/bin/" + tool["name"])
+            assert len(raw) == tool["size_bytes"]
+            assert hashlib.sha256(raw).hexdigest() == tool["sha256"]
+            if tool["name"] == "h0-grep":
+                assert tool["version"] == "v0.2.1"
+                assert tool["sha256"] == "77da8a18c3c4986461d779c7944bd051d5f69d21f30aad97fce6a173ffe4f7ff"
+    finally:
+        docker("rm", container)
+    print("Passed all five image payload hashes and the pinned grep 0.2.1 identity.", flush=True)
+
+
 def main(image):
     def run(args, data=None):
         return docker("run", "--rm", "-i", "--network", "none", image, *args, data=data)
 
+    image_payloads_smoke(image)
+    assert run(["h0-grep", "--version"]) == b"h0-grep 0.2.1\n"
     assert run(["h0-grep", "-Fn", "ERROR"], b"ok\nERROR failed\n") == b"2:ERROR failed\n"
+    assert run(["h0-grep", "-Eon", "[0-9]+"], b"id=12 next=7\n") == b"1:12\n1:7\n"
+    assert run(["h0-grep", "-Ew", "[^a]{0,2}"], b" a\n") == b" a\n"
+    assert run(["h0-grep", "-Eow", "[^a]{0,2}"], b" a\n") == b""
+    assert run(["h0-grep", "-Ewc", "[^a]{0,2}"], b" a\n") == b"1\n"
+    print("Passed six grep version and search regressions in the image.", flush=True)
     assert run(["h0-jq", "-c", "[.items[].ms] | add"], b'{"items":[{"ms":8},{"ms":17}]}\n') == b"25\n"
     assert run(["h0-jq", "--version"]) == b"h0-jq 0.2.4\n"
     for expression, expected in [
