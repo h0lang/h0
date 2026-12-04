@@ -28,3 +28,5 @@ aqua install --all
 The example prints `tests`. If an existing project already configures aqua, review and integrate the registry, package pins, policy, and lock entries into its configuration. Run `aqua update-checksum` when changing a version and review the checksum diff before deploying the updated configuration.
 
 [Try the remaining tools and build a CI report](../../TOOLS-QUICKSTART.md).
+
+The configuration pins h0-grep 0.2.1, h0-jq 0.2.4, h0-mcp 0.1.1, h0-md 0.1.2 and h0-redis 0.2.0. Run `aqua exec -- h0-grep --version` to confirm the search executable reports `h0-grep 0.2.1`.
