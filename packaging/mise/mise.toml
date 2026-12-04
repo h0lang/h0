@@ -13,11 +13,11 @@ linux-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.4/h0
 windows-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.4/h0-jq-windows-x64.exe", checksum = "sha256:e2f4b9a62556331db2a6261c5d88905523b32274ebaf533d1c496a38b78d5772", bin = "h0-jq.exe" }
 
 [tools."http:h0-mcp"]
-version = "0.1.1"
+version = "0.1.4"
 
 [tools."http:h0-mcp".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.1/h0-mcp-linux-x64", checksum = "sha256:69d1e325ceaa4b49588b798302ba50594794fee0301a4a6ab43ca2e341fb9421", bin = "h0-mcp" }
-windows-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.1/h0-mcp-windows-x64.exe", checksum = "sha256:444a2aaec0d013dc9a0292710c1d04762b06ca7e2ba5aff5b9414874170a2fe1", bin = "h0-mcp.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.4/h0-mcp-linux-x64", checksum = "sha256:cf426955040cdae522fb7d9625c13f1a2fbe612c320041e4d610cc28a7b2b8ba", bin = "h0-mcp" }
+windows-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.4/h0-mcp-windows-x64.exe", checksum = "sha256:3719a0555229cd4fc8bd82253b4cff4f4d2820a40e574468e8cbc983cc10ea49", bin = "h0-mcp.exe" }
 
 [tools."http:h0-md"]
 version = "0.1.2"
