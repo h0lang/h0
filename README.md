@@ -75,6 +75,8 @@ Copilot and Gemini list the skill as `h0-tape`. Install the native toolchain bel
 npx skills add h0lang/h0 --skill h0-tape
 ```
 
+Browse the [H0 Tape listing on skills.sh](https://skills.sh/h0lang/h0/h0-tape).
+
 ### Use standalone tools with an agent
 
 For agent tasks using released utilities, install the [H0 Native Tools skill](skills/h0-native-tools/SKILL.md):
