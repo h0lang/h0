@@ -78,6 +78,28 @@ This prints `h0-jq 0.2.4`. The image runs as UID/GID 65532. [Image payload and p
 
 For Debian and Ubuntu amd64, download the [r10 Debian package](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-amd64-2026-12-04-r10.deb) and compare its SHA-256 with the [published checksum](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-deb-r10-SHA256SUMS.txt) before installing the local file with `sudo apt install ./h0-tools-linux-amd64-2026-12-04-r10.deb`. The package version is `0.1.1+20261204.10`; this is the bundle version, and the individual tool versions above remain distinct. [Installed-package verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r10-verification.json) covers Debian and Ubuntu as well as both portable bundles.
 
+## Optional package managers
+
+If you already use Homebrew on Linux x86_64 or Scoop on Windows x64, the project-owned [Homebrew tap](https://github.com/h0lang/homebrew-h0) and [Scoop bucket](https://github.com/h0lang/scoop-h0) install the same five released tools. Each package pins its official release executable by SHA-256. Homebrew and Scoop are separate prerequisites; these are third-party package repositories maintained by Project H0.
+
+### Homebrew on Linux x86_64
+
+```sh
+brew install h0lang/h0/h0-jq h0lang/h0/h0-grep h0lang/h0/h0-md \
+  h0lang/h0/h0-mcp h0lang/h0/h0-redis
+```
+
+### Scoop on Windows x64
+
+For a first installation from this bucket:
+
+```powershell
+scoop bucket add h0 https://github.com/h0lang/scoop-h0
+scoop install h0/h0-jq h0/h0-grep h0/h0-md h0/h0-mcp h0/h0-redis
+```
+
+These routes place `h0-jq`, `h0-grep`, `h0-md`, `h0-mcp` and `h0-redis` on PATH. In the example above, use these command names instead of the archive paths under `h0-tools/bin`. The Homebrew formulas support Linux x86_64; the Scoop manifests provide Windows x64 executables. See each package repository for versions, checks and update instructions.
+
 ## Try the bundled local servers
 
 - **h0-mcp** runs over local stdio. Use the absolute path to the executable in `h0-tools/bin` when you [connect an MCP client](https://github.com/h0lang/h0-mcp#connect-an-mcp-client). The server exposes SHA-256, Base64, H0 source Merkle roots, and C ABI layout.
