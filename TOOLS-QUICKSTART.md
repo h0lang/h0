@@ -4,18 +4,18 @@ In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` find
 
 The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
 
-The r5 bundle includes prebuilt executables for all five tools, including h0-jq v0.2.3 and h0-md v0.1.2. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-03-r5.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-03-r5.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r5-SHA256SUMS.txt) before extraction.
+The r7 bundle includes prebuilt executables for all five tools, including h0-grep v0.2.1, h0-jq v0.2.4 and h0-md v0.1.2. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-04-r7.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-04-r7.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r7-SHA256SUMS.txt) before extraction.
 
-The h0-jq 0.2.3 package still prints `h0-jq 0.2.2` in its legacy version banner. Use the release URL and SHA-256 to identify the executable.
+The bundled h0-jq executable reports `h0-jq 0.2.4`. Use the manifest and published SHA-256 digests to identify each executable.
 
 ## Linux x64
 
 ```sh
 base=https://github.com/h0lang/h0/releases/download/v0.1.1
-archive=h0-tools-linux-x64-2026-12-03-r5.tar.gz
+archive=h0-tools-linux-x64-2026-12-04-r7.tar.gz
 curl -fL "$base/$archive" -o "$archive" &&
-  curl -fL "$base/h0-tools-bundle-r5-SHA256SUMS.txt" -o h0-tools-bundle-r5-SHA256SUMS.txt &&
-  sha256sum --check --ignore-missing h0-tools-bundle-r5-SHA256SUMS.txt &&
+  curl -fL "$base/h0-tools-bundle-r7-SHA256SUMS.txt" -o h0-tools-bundle-r7-SHA256SUMS.txt &&
+  sha256sum --check --ignore-missing h0-tools-bundle-r7-SHA256SUMS.txt &&
   tar -xzf "$archive"
 ```
 
@@ -31,16 +31,21 @@ printf '# CI report\n\nFailed job: `%s`\n\nLog: `%s`\n' "$failed_job" "$error_li
 ## Windows x64 PowerShell
 
 ```powershell
-$base = 'https://github.com/h0lang/h0/releases/download/v0.1.1'
-$archive = 'h0-tools-windows-x64-2026-12-03-r5.zip'
-curl.exe -fL "$base/$archive" -o $archive
-if ($LASTEXITCODE -ne 0) { throw 'Archive download failed' }
-curl.exe -fL "$base/h0-tools-bundle-r5-SHA256SUMS.txt" -o h0-tools-bundle-r5-SHA256SUMS.txt
-if ($LASTEXITCODE -ne 0) { throw 'Checksum download failed' }
-$record = Get-Content .\h0-tools-bundle-r5-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive }
-$expected = ($record -split '\s+')[0]
-if ($expected -ne (Get-FileHash $archive -Algorithm SHA256).Hash) { throw 'Archive checksum mismatch' }
-Expand-Archive -LiteralPath $archive -DestinationPath .
+& {
+    $ErrorActionPreference = 'Stop'
+    $base = 'https://github.com/h0lang/h0/releases/download/v0.1.1'
+    $archive = 'h0-tools-windows-x64-2026-12-04-r7.zip'
+    curl.exe -fL "$base/$archive" -o $archive
+    if ($LASTEXITCODE -ne 0) { throw 'Archive download failed' }
+    curl.exe -fL "$base/h0-tools-bundle-r7-SHA256SUMS.txt" -o h0-tools-bundle-r7-SHA256SUMS.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Checksum download failed' }
+    $records = @(Get-Content -LiteralPath .\h0-tools-bundle-r7-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive })
+    if ($records.Count -ne 1) { throw 'Expected exactly one archive checksum record' }
+    $record = $records[0]
+    $expected = ($record -split '\s+')[0]
+    if ($expected -ne (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash) { throw 'Archive checksum mismatch' }
+    Expand-Archive -LiteralPath $archive -DestinationPath .
+}
 ```
 
 ```powershell
