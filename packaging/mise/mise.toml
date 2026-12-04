@@ -1,9 +1,9 @@
 [tools."http:h0-grep"]
-version = "0.2.0"
+version = "0.2.1"
 
 [tools."http:h0-grep".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/h0-grep-linux-x64", checksum = "sha256:ceb7db58dcb6a415e930fdc940f8df41af62461b5f0eb61231a4e80f5b65d4a8", bin = "h0-grep" }
-windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.0/h0-grep-windows-x64.exe", checksum = "sha256:c05887832c253090b6e653bb78420cd20acafdc4a13c4749694ac852f9b9ccaa", bin = "h0-grep.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.1/h0-grep-linux-x64", checksum = "sha256:77da8a18c3c4986461d779c7944bd051d5f69d21f30aad97fce6a173ffe4f7ff", bin = "h0-grep" }
+windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.1/h0-grep-windows-x64.exe", checksum = "sha256:32f73a4a628bd31da82865a122c4175a49a090be0a6f5aaf467f853d98a0ad57", bin = "h0-grep.exe" }
 
 [tools."http:h0-jq"]
 version = "0.2.4"

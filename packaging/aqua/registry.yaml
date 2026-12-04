@@ -2,7 +2,7 @@ packages:
   - type: github_release
     repo_owner: h0lang
     repo_name: h0-grep
-    description: Fixed-string search CLI
+    description: Native text search with BRE/ERE, fixed strings and context
     asset: h0-grep-linux-x64
     format: raw
     overrides:

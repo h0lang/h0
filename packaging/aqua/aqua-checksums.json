@@ -1,13 +1,13 @@
 {
   "checksums": [
     {
-      "id": "github_release/github.com/h0lang/h0-grep/v0.1.1/h0-grep-linux-x64",
-      "checksum": "66162998F1DFB9954AB8243B8C5F02040DB68F2EAAD859C13BB595333A04E485",
+      "id": "github_release/github.com/h0lang/h0-grep/v0.2.1/h0-grep-linux-x64",
+      "checksum": "77DA8A18C3C4986461D779C7944BD051D5F69D21F30AAD97FCE6A173FFE4F7FF",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-grep/v0.1.1/h0-grep-windows-x64.exe",
-      "checksum": "3CEFEBF88271C5A45304ECAB78823FC7698822A088180D1828689F7184E80229",
+      "id": "github_release/github.com/h0lang/h0-grep/v0.2.1/h0-grep-windows-x64.exe",
+      "checksum": "32F73A4A628BD31DA82865A122C4175A49A090BE0A6F5AAF467F853D98A0AD57",
       "algorithm": "sha256"
     },
     {
@@ -41,13 +41,13 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-redis/v0.1.1/h0-redis-linux-x64",
-      "checksum": "D2D0DE10E19FD0A2F1E0135349B949EC71F97E06376583DDAFFAA404DAC459F9",
+      "id": "github_release/github.com/h0lang/h0-redis/v0.2.0/h0-redis-linux-x64",
+      "checksum": "342E2004EF066107BE6757081A9F4342D12798888E3AB072B7BCFDB4B9726E90",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-redis/v0.1.1/h0-redis-windows-x64.exe",
-      "checksum": "2E814DA1EB163CBEBAC9EE6B9F962AE87F0EA6C8D1339D69BB5F9FFB0E89D276",
+      "id": "github_release/github.com/h0lang/h0-redis/v0.2.0/h0-redis-windows-x64.exe",
+      "checksum": "A3881F054A922A0779B205AB25874248C9112F9682104A69FA58989AB143216E",
       "algorithm": "sha256"
     }
   ]
