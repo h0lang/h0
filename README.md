@@ -279,7 +279,7 @@ The [Codex review-and-merge controller](.github/AI_REVIEW.md) reviews immutable 
 
 The controller's own source completed this path in [PR #9](https://github.com/h0lang/h0/pull/9). [PR #15](https://github.com/h0lang/h0/pull/15) also demonstrates an AI-authored branch refresh followed by CI and automatic integration.
 
-For local MCP tools, the standalone [h0-mcp release](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.4) includes Windows and Linux x64 binaries and an experimental MCPB bundle. It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.h0lang%2Fh0-mcp/versions/0.1.4). The bundle's schema and extracted Windows and Linux commands have been tested; desktop extension installation remains unverified.
+For local MCP tools, the standalone [h0-mcp release](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.5) includes Windows and Linux x64 binaries and an experimental MCPB bundle. It is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.h0lang%2Fh0-mcp/versions/0.1.5). The bundle's schema and extracted Windows and Linux commands have been tested; desktop extension installation remains unverified.
 
 ## Toolchain and Documentation
 
@@ -291,11 +291,11 @@ Five standalone tools written in H0 ship prebuilt executables. The table shows e
 | --- | --- | ---: | ---: | --- |
 | [h0-jq](https://github.com/h0lang/h0-jq) | [v0.2.4](https://github.com/h0lang/h0-jq/releases/tag/v0.2.4) | 347,812 | 344,064 | JSON filters, recursive functions and regular expressions |
 | [h0-redis](https://github.com/h0lang/h0-redis) | [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0) | 186,386 | 200,704 | RESP2 key-value server |
-| [h0-mcp](https://github.com/h0lang/h0-mcp) | [v0.1.4](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.4) | 50,673 | 52,224 | Four local tools over MCP stdio |
+| [h0-mcp](https://github.com/h0lang/h0-mcp) | [v0.1.5](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.5) | 51,551 | 53,248 | Four local tools over MCP stdio |
 | [h0-grep](https://github.com/h0lang/h0-grep) | [v0.2.1](https://github.com/h0lang/h0-grep/releases/tag/v0.2.1) | 119,473 | 132,096 | Fixed-string, BRE/ERE regex and context search |
 | [h0-md](https://github.com/h0lang/h0-md) | [v0.1.2](https://github.com/h0lang/h0-md/releases/tag/v0.1.2) | 148,316 | 160,256 | Markdown-to-HTML conversion |
 
-The [r8 download guide](TOOLS-QUICKSTART.md) links the current portable, Debian and container bundles with checksums. Their [verification record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r8-verification.json) was checked on 2026-12-04. The individual MCP release also includes the optional MCPB package.
+The [download guide](TOOLS-QUICKSTART.md) links the r9 portable and Debian packages, plus the separately pinned r8 container image. The [r9 verification record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r9-verification.json) covers native archives and installed Debian/Ubuntu packages. The individual MCP release also includes the optional MCPB package.
 
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt), [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1), [bootstrap/rebuild.sh](bootstrap/rebuild.sh), [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md), [CORE.md](CORE.md), [AGENTS.md](AGENTS.md), [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)

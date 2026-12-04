@@ -4,7 +4,7 @@ In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` find
 
 The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
 
-The r8 bundle includes prebuilt executables for all five tools, h0-grep v0.2.1, h0-jq v0.2.4, h0-md v0.1.2, h0-mcp v0.1.4 and h0-redis v0.2.0. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-04-r8.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-04-r8.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r8-SHA256SUMS.txt) before extraction.
+The r9 bundle includes prebuilt executables for all five tools, h0-grep v0.2.1, h0-jq v0.2.4, h0-md v0.1.2, h0-mcp v0.1.5 and h0-redis v0.2.0. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-04-r9.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-04-r9.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r9-SHA256SUMS.txt) before extraction.
 
 The bundled h0-jq executable reports `h0-jq 0.2.4`. Use the manifest and published SHA-256 digests to identify each executable.
 
@@ -12,10 +12,10 @@ The bundled h0-jq executable reports `h0-jq 0.2.4`. Use the manifest and publish
 
 ```sh
 base=https://github.com/h0lang/h0/releases/download/v0.1.1
-archive=h0-tools-linux-x64-2026-12-04-r8.tar.gz
+archive=h0-tools-linux-x64-2026-12-04-r9.tar.gz
 curl -fL "$base/$archive" -o "$archive" &&
-  curl -fL "$base/h0-tools-bundle-r8-SHA256SUMS.txt" -o h0-tools-bundle-r8-SHA256SUMS.txt &&
-  sha256sum --check --ignore-missing h0-tools-bundle-r8-SHA256SUMS.txt &&
+  curl -fL "$base/h0-tools-bundle-r9-SHA256SUMS.txt" -o h0-tools-bundle-r9-SHA256SUMS.txt &&
+  sha256sum --check --ignore-missing h0-tools-bundle-r9-SHA256SUMS.txt &&
   tar -xzf "$archive"
 ```
 
@@ -34,12 +34,12 @@ printf '# CI report\n\nFailed job: `%s`\n\nLog: `%s`\n' "$failed_job" "$error_li
 & {
     $ErrorActionPreference = 'Stop'
     $base = 'https://github.com/h0lang/h0/releases/download/v0.1.1'
-    $archive = 'h0-tools-windows-x64-2026-12-04-r8.zip'
+    $archive = 'h0-tools-windows-x64-2026-12-04-r9.zip'
     curl.exe -fL "$base/$archive" -o $archive
     if ($LASTEXITCODE -ne 0) { throw 'Archive download failed' }
-    curl.exe -fL "$base/h0-tools-bundle-r8-SHA256SUMS.txt" -o h0-tools-bundle-r8-SHA256SUMS.txt
+    curl.exe -fL "$base/h0-tools-bundle-r9-SHA256SUMS.txt" -o h0-tools-bundle-r9-SHA256SUMS.txt
     if ($LASTEXITCODE -ne 0) { throw 'Checksum download failed' }
-    $records = @(Get-Content -LiteralPath .\h0-tools-bundle-r8-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive })
+    $records = @(Get-Content -LiteralPath .\h0-tools-bundle-r9-SHA256SUMS.txt | Where-Object { ($_ -split '\s+')[-1] -ceq $archive })
     if ($records.Count -ne 1) { throw 'Expected exactly one archive checksum record' }
     $record = $records[0]
     $expected = ($record -split '\s+')[0]
@@ -68,7 +68,7 @@ The example prints the same HTML on both systems. To save it, append `> ci-repor
 
 ## Container and Debian packages
 
-The same five Linux x64 executables are available in the r8 image. Docker itself is a separate prerequisite. Pin the published digest to use the verified image:
+The separately pinned r8 image contains h0-grep 0.2.1, h0-jq 0.2.4, h0-md 0.1.2, h0-mcp 0.1.4 and h0-redis 0.2.0. Docker itself is a separate prerequisite. Pin the published digest to use the verified image:
 
 ```sh
 docker run --rm --network none ghcr.io/h0lang/h0-tools@sha256:8489f803167399c9bf0476449bdeafce0fac3fb5e99c786b0fba4c806f1f6cdb h0-jq --version
@@ -76,7 +76,7 @@ docker run --rm --network none ghcr.io/h0lang/h0-tools@sha256:8489f803167399c9bf
 
 This prints `h0-jq 0.2.4`. The image runs as UID/GID 65532. [Image payload and publication verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-oci-r8-verification.json) records the five versions and hashes. An [offline Docker image archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-linux-amd64-2026-12-04-r8.tar.gz) is available with [SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-r8-SHA256SUMS.txt).
 
-For Debian and Ubuntu amd64, download the [r8 Debian package](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-amd64-2026-12-04-r8.deb) and compare its SHA-256 with the [published checksum](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-deb-r8-SHA256SUMS.txt) before installing the local file with `sudo apt install ./h0-tools-linux-amd64-2026-12-04-r8.deb`. The package version is `0.1.1+20261204.8`; this is the bundle version, and the individual tool versions above remain distinct. [Installed-package verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r8-verification.json) covers Debian and Ubuntu as well as both portable bundles.
+For Debian and Ubuntu amd64, download the [r9 Debian package](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-amd64-2026-12-04-r9.deb) and compare its SHA-256 with the [published checksum](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-deb-r9-SHA256SUMS.txt) before installing the local file with `sudo apt install ./h0-tools-linux-amd64-2026-12-04-r9.deb`. The package version is `0.1.1+20261204.9`; this is the bundle version, and the individual tool versions above remain distinct. [Installed-package verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r9-verification.json) covers Debian and Ubuntu as well as both portable bundles.
 
 ## Try the bundled local servers
 
