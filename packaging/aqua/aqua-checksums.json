@@ -21,13 +21,13 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.1/h0-mcp-linux-x64",
-      "checksum": "69D1E325CEAA4B49588B798302BA50594794FEE0301A4A6AB43CA2E341FB9421",
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.4/h0-mcp-linux-x64",
+      "checksum": "CF426955040CDAE522FB7D9625C13F1A2FBE612C320041E4D610CC28A7B2B8BA",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.1/h0-mcp-windows-x64.exe",
-      "checksum": "444A2AAEC0D013DC9A0292710C1D04762B06CA7E2BA5AFF5B9414874170A2FE1",
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.4/h0-mcp-windows-x64.exe",
+      "checksum": "3719A0555229CD4FC8BD82253B4CFF4F4D2820A40E574468E8CBC983CC10EA49",
       "algorithm": "sha256"
     },
     {
