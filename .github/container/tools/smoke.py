@@ -103,9 +103,15 @@ def image_payloads_smoke(image):
             if tool["name"] == "h0-grep":
                 assert tool["version"] == "v0.2.1"
                 assert tool["sha256"] == "77da8a18c3c4986461d779c7944bd051d5f69d21f30aad97fce6a173ffe4f7ff"
+            if tool["name"] == "h0-mcp":
+                assert tool["version"] == "v0.1.4"
+                assert tool["sha256"] == "cf426955040cdae522fb7d9625c13f1a2fbe612c320041e4d610cc28a7b2b8ba"
+            if tool["name"] == "h0-redis":
+                assert tool["version"] == "v0.2.0"
+                assert tool["sha256"] == "342e2004ef066107be6757081a9f4342d12798888e3ab072b7bcfdb4b9726e90"
     finally:
         docker("rm", container)
-    print("Passed all five image payload hashes and the pinned grep 0.2.1 identity.", flush=True)
+    print("Passed all five image payload hashes and pinned grep 0.2.1, MCP 0.1.4 and Redis 0.2.0 identities.", flush=True)
 
 
 def main(image):
@@ -145,6 +151,32 @@ def main(image):
     responses = [json.loads(line) for line in run(["h0-mcp"], init + initialized + call).splitlines()]
     assert [item["id"] for item in responses] == [1, 2]
     assert responses[1]["result"]["content"][0]["text"] == hashlib.sha256(b"H0").hexdigest()
+    assert responses[0]["result"]["serverInfo"]["version"] == "0.1.4"
+    definitions = json.loads(run(["h0-mcp"], request(3, "tools/list")))["result"]["tools"]
+    base64_tool = next(t for t in definitions if t["name"] == "h0_base64")
+    assert "16384" in base64_tool["inputSchema"]["properties"]["input"]["description"]
+    bad = [
+        {"id":10,"method":"ping"},
+        {"jsonrpc":"1.0","id":11,"method":"ping"},
+        {"jsonrpc":"2.0","id":12},
+        {"jsonrpc":"2.0","id":13,"method":None},
+        {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"h0_base64","arguments":{"input":"A"*16385}}},
+        {"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"h0_cabi_layout","arguments":{"fields":"1"*257}}},
+    ]
+    frames = []
+    expected = []
+    for i, message in enumerate(bad):
+        frames += [json.dumps(message).encode()+b"\n", request(100+i,"ping")]
+        expected += [(message["id"], -32600 if i < 4 else -32602), (100+i,None)]
+    replies = [json.loads(line) for line in run(["h0-mcp"], b"".join(frames)).splitlines()]
+    assert len(replies) == len(expected)
+    for response, (identifier, code) in zip(replies,expected):
+        assert response["id"] == identifier and response["jsonrpc"] == "2.0"
+        if code is None:
+            assert response.get("result") == {} and "error" not in response
+        else:
+            assert response["error"]["code"] == code and "result" not in response
+    print("Passed MCP 0.1.4 identity, definitions, six errors and six same-session recovery pings.", flush=True)
     json_bindings_smoke(image)
     redis_smoke(image)
     print("Passed functional checks for h0-grep, h0-jq, h0-md, h0-mcp and h0-redis.")
