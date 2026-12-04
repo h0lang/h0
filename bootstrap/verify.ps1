@@ -308,6 +308,41 @@ if ($p.ExitCode -ne 2 -or $hintTxt -notmatch "error E103:" -or $hintTxt -notmatc
 }
 Write-Host "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
+# Use a child of the current PowerShell host, without changing execution policy.
+# This exercises the real CLI script while retaining separate stdout/stderr.
+$cliNegativeDir = Join-Path $Output ("cli-negative-" + [Guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($cliNegativeDir) | Out-Null
+$cliTempDir = Join-Path $cliNegativeDir 'tmp'
+[IO.Directory]::CreateDirectory($cliTempDir) | Out-Null
+$cliScript = Join-Path $PSScriptRoot 'h0-cli.ps1'
+$cliHost = (Get-Process -Id $PID).Path
+$failedArtifact = Join-Path $cliNegativeDir 'failed-app.exe'
+foreach ($cliCommand in @('build', 'run')) {
+    $cliStdout = Join-Path $cliNegativeDir "$cliCommand.out"
+    $cliStderr = Join-Path $cliNegativeDir "$cliCommand.err"
+    $cliArguments = @('-NoProfile', '-NonInteractive', '-File', ('"' + $cliScript + '"'), $cliCommand, ('"' + $badIn + '"'))
+    if ($cliCommand -eq 'build') { $cliArguments += @('-o', ('"' + $failedArtifact + '"')) }
+    $savedCliTemp = $env:TEMP
+    $savedCliTmp = $env:TMP
+    try {
+        $env:TEMP = $cliTempDir
+        $env:TMP = $cliTempDir
+        $cliProcess = Start-Process -FilePath $cliHost -ArgumentList $cliArguments -WorkingDirectory $root -WindowStyle Hidden `
+            -RedirectStandardOutput $cliStdout -RedirectStandardError $cliStderr -Wait -PassThru
+    } finally {
+        $env:TEMP = $savedCliTemp
+        $env:TMP = $savedCliTmp
+    }
+    $cliErrorText = [IO.File]::ReadAllText($cliStderr, [Text.Encoding]::UTF8)
+    if ($cliProcess.ExitCode -ne 2 -or (Get-Item -LiteralPath $cliStdout).Length -ne 0 -or
+        $cliErrorText -notmatch 'error E103:' -or $cliErrorText -notmatch '\[hint:' -or
+        -not $cliErrorText.Contains($badIn)) {
+        throw "h0 $cliCommand failure feedback mismatch (exit $($cliProcess.ExitCode)): $cliErrorText"
+    }
+}
+if (Test-Path -LiteralPath $failedArtifact) { throw 'Failed h0 build published an artifact' }
+Write-Host "  [PASS] h0 build/run failures preserve exit2, report E103 hints on stderr and publish no artifact"
+
 # 4b. Binary hardening, CLI sandbox/audit, CWE-22, Trojan Bidi, and DoS regression checks
 $peBytes = [IO.File]::ReadAllBytes($helloExe)
 $peOff = [BitConverter]::ToInt32($peBytes, 0x3C)

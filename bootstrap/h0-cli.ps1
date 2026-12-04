@@ -189,6 +189,30 @@ function Invoke-Audit($Compiler, $SrcPath, [bool]$Strict = $false, [bool]$Quiet 
     return 0
 }
 
+function Write-CompileFailureDiagnostic($Compiler, $Mode, $InFile, $SourcePath, $CompileExitCode) {
+    $diagnosticFile = $null
+    try {
+        [Console]::Error.WriteLine("h0: compilation failed (exit ${CompileExitCode}): $SourcePath")
+        $checkModes = @{ 0 = 5; 1 = 6; 2 = 7; 8 = 9; 25 = 26 }
+        if (-not $checkModes.ContainsKey([int]$Mode)) { return }
+        $diagnosticFile = [IO.Path]::GetTempFileName()
+        $checkExit = Invoke-Mode $Compiler $checkModes[[int]$Mode] $InFile $diagnosticFile
+        if ($checkExit -ne 0) {
+            if ((Get-Item -LiteralPath $diagnosticFile).Length -gt 0) {
+                [Console]::Error.Write([IO.File]::ReadAllText($diagnosticFile, [Text.Encoding]::UTF8))
+            } else {
+                [Console]::Error.WriteLine('h0: diagnostic check failed without diagnostic text.')
+            }
+        } else {
+            [Console]::Error.WriteLine("h0: diagnostic check passed; compilation still failed with exit ${CompileExitCode}.")
+        }
+    } catch {
+        try { [Console]::Error.WriteLine("h0: diagnostic check unavailable: $($_.Exception.Message)") } catch { }
+    } finally {
+        if ($diagnosticFile) { Remove-Item -LiteralPath $diagnosticFile -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null) {
     $tmpOut = if ($OutFile) { $OutFile } else { [IO.Path]::GetTempFileName() }
     $tmpErr = [IO.Path]::GetTempFileName()
@@ -246,7 +270,10 @@ switch ($Command) {
                 if ($arc -ne 0) { exit $arc }
             }
             $code = Invoke-Mode $compiler $modeMap[$target] $prep.Path $out
-            if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
+            if ($code -ne 0) {
+                try { Write-CompileFailureDiagnostic $compiler $modeMap[$target] $prep.Path $src $code | Out-Null } catch { }
+                Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+            }
             exit $code
         } finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
@@ -270,7 +297,10 @@ switch ($Command) {
                 if ($arc -ne 0) { exit $arc }
             }
             $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
-            if ($code -ne 0) { exit $code }
+            if ($code -ne 0) {
+                try { Write-CompileFailureDiagnostic $compiler 0 $prep.Path $src $code | Out-Null } catch { }
+                exit $code
+            }
             & $tmpExe @runArgs
             exit $LASTEXITCODE
         } finally {

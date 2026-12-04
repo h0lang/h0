@@ -237,6 +237,31 @@ set -e
 [ "$hrc" -eq 2 ] && printf '%s\n' "$hint_out" | grep -q '\[hint:' || { echo "diagnostic hint failed: $hint_out" >&2; exit 1; }
 echo "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
 
+# Exercise launcher feedback, not only the native check-mode protocol.
+cli_negative_dir=$(mktemp -d "$OUT/cli-negative.XXXXXX")
+for cli_command in build run; do
+    if [ "$cli_command" = build ]; then
+        if "$ROOT/h0" build "$OUT/bad-hint.h0" -o "$cli_negative_dir/failed-app" > "$cli_negative_dir/build.out" 2> "$cli_negative_dir/build.err"; then
+            cli_status=0
+        else
+            cli_status=$?
+        fi
+    else
+        if "$ROOT/h0" run "$OUT/bad-hint.h0" > "$cli_negative_dir/run.out" 2> "$cli_negative_dir/run.err"; then
+            cli_status=0
+        else
+            cli_status=$?
+        fi
+    fi
+    [ "$cli_status" -eq 2 ] || { echo "h0 $cli_command lost compile exit2: $cli_status" >&2; exit 1; }
+    [ ! -s "$cli_negative_dir/$cli_command.out" ] || { echo "h0 $cli_command leaked diagnostic stdout" >&2; exit 1; }
+    grep -q 'error E103:' "$cli_negative_dir/$cli_command.err" || { echo "h0 $cli_command missing E103 stderr" >&2; exit 1; }
+    grep -q '\[hint:' "$cli_negative_dir/$cli_command.err" || { echo "h0 $cli_command missing stderr hint" >&2; exit 1; }
+    grep -Fq "$OUT/bad-hint.h0" "$cli_negative_dir/$cli_command.err" || { echo "h0 $cli_command missing source context" >&2; exit 1; }
+done
+[ ! -e "$cli_negative_dir/failed-app" ] || { echo "failed h0 build published an artifact" >&2; exit 1; }
+echo "  [PASS] h0 build/run failures preserve exit2, report E103 hints on stderr and publish no artifact"
+
 # 4b. Binary hardening (Static PIE + Dynamic PIE/Full RELRO), CLI audit/sandbox, Trojan Bidi, CWE-22, and Markdown depth cap
 if command -v readelf >/dev/null 2>&1; then
     readelf -h "$hello" | grep -q 'Type:[[:space:]]*DYN' || { echo "static ELF is not PIE (ET_DYN)" >&2; exit 1; }
