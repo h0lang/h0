@@ -119,6 +119,17 @@ h0 --help
 
 The [H0 Scoop bucket](https://github.com/h0lang/scoop-h0) also contains the five standalone H0 tools. If you encounter a problem with installation or your first run, [report it here](https://github.com/h0lang/h0/issues/new?template=first-run.yml).
 
+**Linux x86_64 with Homebrew**
+
+With Homebrew installed, use the [project-owned tap](https://github.com/h0lang/homebrew-h0):
+
+```sh
+brew install h0lang/h0/h0
+brew test h0lang/h0/h0
+```
+
+The compiler package version `0.1.1.2` identifies the released native **v0.1.1 bundle, revision r2**. It is a packaging revision, not a new compiler language version. The formula pins the archive SHA256 and preserves the CLI, native seed, standard modules and examples together. Its test checks the bundled calendar's complete 2026 output and a UTF-8 Markdown example. Homebrew and its POSIX shell utilities remain separate dependencies. This package targets Linux x86_64.
+
 H0 uses positional registers, flat 1-line-per-section Tape, and **Unicode's 11,172-syllable Hangul block** (`U+AC00–U+D7A3`, `19 × 21 × 28`) as an instruction and macro encoding space. Each Hangul syllable occupies 3 UTF-8 bytes. Token counts depend on the tokenizer and surrounding text; a glyph is not guaranteed to be one token. Its self-hosted native compiler requires **zero external toolchains** (no LLVM, GCC, Rust, Node.js, or Python) and emits standalone Windows x64 PE, Linux x64 ELF, and bare-metal RV64 machine code directly.
 
 ---
