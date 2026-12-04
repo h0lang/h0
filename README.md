@@ -295,7 +295,7 @@ Five standalone tools written in H0 ship prebuilt executables. The table shows e
 | [h0-grep](https://github.com/h0lang/h0-grep) | [v0.2.1](https://github.com/h0lang/h0-grep/releases/tag/v0.2.1) | 119,473 | 132,096 | Fixed-string, BRE/ERE regex and context search |
 | [h0-md](https://github.com/h0lang/h0-md) | [v0.1.2](https://github.com/h0lang/h0-md/releases/tag/v0.1.2) | 148,316 | 160,256 | Markdown-to-HTML conversion |
 
-The [download guide](TOOLS-QUICKSTART.md) links the r9 portable and Debian packages, plus the separately pinned r8 container image. The [r9 verification record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r9-verification.json) covers native archives and installed Debian/Ubuntu packages. The individual MCP release also includes the optional MCPB package.
+The [download guide](TOOLS-QUICKSTART.md) links the r9 portable and Debian packages, plus the digest-pinned r9 container image. The [r9 verification record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r9-verification.json) covers native archives and installed Debian/Ubuntu packages. The individual MCP release also includes the optional MCPB package.
 
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt), [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1), [bootstrap/rebuild.sh](bootstrap/rebuild.sh), [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md), [CORE.md](CORE.md), [AGENTS.md](AGENTS.md), [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)

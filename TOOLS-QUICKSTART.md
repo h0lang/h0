@@ -68,13 +68,13 @@ The example prints the same HTML on both systems. To save it, append `> ci-repor
 
 ## Container and Debian packages
 
-The separately pinned r8 image contains h0-grep 0.2.1, h0-jq 0.2.4, h0-md 0.1.2, h0-mcp 0.1.4 and h0-redis 0.2.0. Docker itself is a separate prerequisite. Pin the published digest to use the verified image:
+The r9 image contains h0-grep 0.2.1, h0-jq 0.2.4, h0-md 0.1.2, h0-mcp 0.1.5 and h0-redis 0.2.0. Docker itself is a separate prerequisite. Pin the published digest to use the verified image:
 
 ```sh
-docker run --rm --network none ghcr.io/h0lang/h0-tools@sha256:8489f803167399c9bf0476449bdeafce0fac3fb5e99c786b0fba4c806f1f6cdb h0-jq --version
+docker run --rm --network none ghcr.io/h0lang/h0-tools@sha256:3628cd12b163e3182a54df280564d8905bc594c72542f790169a29b6ac5f3603 h0-jq --version
 ```
 
-This prints `h0-jq 0.2.4`. The image runs as UID/GID 65532. [Image payload and publication verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-oci-r8-verification.json) records the five versions and hashes. An [offline Docker image archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-linux-amd64-2026-12-04-r8.tar.gz) is available with [SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-r8-SHA256SUMS.txt).
+This prints `h0-jq 0.2.4`. The image runs as UID/GID 65532. [Image payload and publication verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-oci-r9-verification.json) records the five versions and hashes. An [offline Docker image archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-linux-amd64-2026-12-04-r9.tar.gz) is available with [SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-docker-r9-SHA256SUMS.txt).
 
 For Debian and Ubuntu amd64, download the [r9 Debian package](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-amd64-2026-12-04-r9.deb) and compare its SHA-256 with the [published checksum](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-deb-r9-SHA256SUMS.txt) before installing the local file with `sudo apt install ./h0-tools-linux-amd64-2026-12-04-r9.deb`. The package version is `0.1.1+20261204.9`; this is the bundle version, and the individual tool versions above remain distinct. [Installed-package verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r9-verification.json) covers Debian and Ubuntu as well as both portable bundles.
 
