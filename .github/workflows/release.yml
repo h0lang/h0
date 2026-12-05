@@ -172,9 +172,10 @@ jobs:
               content = {}
               metadata = {}
               directory_modes = {}
+              directory_conventions = {}
               seen = set()
           
-              def member(name, data, mode, directory):
+              def member(name, data, mode, directory, dos_zip_directory=False):
                   path = safe_name(name[:-1] if name.endswith('/') else name)
                   folded = str(path).casefold()
                   require(folded not in seen, 'Duplicate or case-colliding member')
@@ -182,8 +183,11 @@ jobs:
                   if directory:
                       require(data is None and str(path) in directories, 'Unexpected archive directory')
                       require(stat.S_IFMT(mode) in (0, stat.S_IFDIR) and not mode & 0o7002, 'Unsafe directory mode')
-                      require(mode & 0o111 == 0o111, 'Directory execute bits must be complete')
+                      require(mode & 0o111 == 0o111 or (windows and mode == 0 and dos_zip_directory),
+                              'Directory execute bits must be complete or exact Windows DOS ZIP convention')
                       directory_modes[str(path)] = mode & 0o777
+                      directory_conventions[str(path)] = {
+                          'archive_mode': oct(mode), 'Windows_DOS_zero_permission_ZIP': dos_zip_directory}
                       return
                   require(len(path.parts) > 1, 'Unexpected root file')
                   relative = '/'.join(path.parts[1:])
@@ -200,8 +204,11 @@ jobs:
               if windows:
                   with zipfile.ZipFile(archive) as package:
                       for info in package.infolist():
+                          mode = (info.external_attr >> 16) & 0xffff
+                          dos_directory = (windows and info.is_dir() and mode == 0
+                                           and info.create_system == 0 and info.external_attr == 16)
                           member(info.filename, None if info.is_dir() else package.read(info),
-                                 (info.external_attr >> 16) & 0xffff, info.is_dir())
+                                 mode, info.is_dir(), dos_zip_directory=dos_directory)
               else:
                   with tarfile.open(archive, 'r:gz') as package:
                       for info in package.getmembers():
@@ -335,7 +342,11 @@ jobs:
               write_json(dist / 'archive-source-verification.json', {'source': SOURCE, 'tree': TREE,
                          'source_files': 501, 'archive': name, 'sha256': archive_sha,
                          'bytes': archive.stat().st_size, 'members': metadata,
-                         'directory_modes': directory_modes, 'seeds': SEEDS})
+                         'directory_modes': directory_modes, 'directory_conventions': directory_conventions,
+                         'DOS_ZIP_directory_convention': {'scope': 'Windows ZIP directories only',
+                              'create_system': 0, 'external_attr': 16, 'Unix_mode': 0},
+                         'DOS_ZIP_directory_count': sum(v['Windows_DOS_zero_permission_ZIP']
+                                                         for v in directory_conventions.values()), 'seeds': SEEDS})
               # Completion is written only after every actual archive test and integrity check.
               write_json(dist / ('validation-' + platform + '.json'), {
                   'passed': True, 'workflow_source_sha': workflow_head,
