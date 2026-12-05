@@ -1,98 +1,368 @@
-name: Native Release Packages
-on:
-  push:
-    branches: [codex/native-release-packages]
-    tags: ['v*']
-  pull_request:
-    paths:
-      - '.github/workflows/release.yml'
+name: Native R3 Distribution Validation
+run-name: R3 archive validation ${{ github.sha }}
+'on':
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   package:
+    name: Validate extracted R3 (${{ matrix.platform }})
+    timeout-minutes: 25
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            platform: linux-x64
+          - os: windows-latest
+            platform: windows-x64
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONNOUSERSITE: '1'
+      PYTHONOPTIMIZE: ''
+      TEMP: ${{ github.workspace }}/.distribution-state/tmp
+      TMP: ${{ github.workspace }}/.distribution-state/tmp
+      TMPDIR: ${{ github.workspace }}/.distribution-state/tmp
+      USERPROFILE: ${{ github.workspace }}/.distribution-state/home
+      APPDATA: ${{ github.workspace }}/.distribution-state/appdata
+      LOCALAPPDATA: ${{ github.workspace }}/.distribution-state/localappdata
+      XDG_CACHE_HOME: ${{ github.workspace }}/.distribution-state/cache
+      PIP_CACHE_DIR: ${{ github.workspace }}/.distribution-state/pip-cache
     steps:
-      - uses: actions/checkout@v4
-      - name: Package and run the extracted distribution
+      - name: Prepare isolated validation state
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -eq 'Windows' -and [IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE) -cne 'D:\') {
+            throw 'Windows validation workspace must be on D'
+          }
+          foreach ($name in @('TEMP', 'TMP', 'TMPDIR', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'XDG_CACHE_HOME', 'PIP_CACHE_DIR')) {
+            [IO.Directory]::CreateDirectory([Environment]::GetEnvironmentVariable($name)) | Out-Null
+          }
+      - name: Checkout immutable archive source
+        uses: actions/checkout@v4
+        with:
+          ref: 8c4fb109c6f5d7bfb31dc9a185e05dbc62fff832
+          path: source
+          persist-credentials: false
+      - name: Verify whole archive then execute extracted distribution
         shell: bash
         run: |
           python -B - <<'PY'
+          import calendar
+          import collections
           import hashlib
+          import json
           import os
-          from pathlib import Path
+          from pathlib import Path, PurePosixPath
+          import re
+          import stat
           import subprocess
+          import sys
           import tarfile
+          import time
           import zipfile
-
-          windows = os.name == "nt"
-          root = Path.cwd()
-          scratch = root / "build" / "release-check"
-          scratch.mkdir(parents=True, exist_ok=True)
-          os.environ["TEMP"] = str(scratch)
-          os.environ["TMP"] = str(scratch)
-          os.environ["TMPDIR"] = str(scratch)
-          output = root / "dist"
-          output.mkdir(exist_ok=True)
-          name = "h0-native-windows-x64.zip" if windows else "h0-native-linux-x64.tar.gz"
-          archive = output / name
-          kind = "zip" if windows else "tar.gz"
-          subprocess.run(["git", "archive", "--format=" + kind, "--prefix=h0/",
-                          "-o", str(archive), "HEAD"], check=True)
-          # Exercise a directory containing spaces, as users commonly extract there.
-          extracted = scratch / "extracted H0 package"
-          extracted.mkdir(exist_ok=True)
-          if windows:
-              with zipfile.ZipFile(archive) as source:
-                  source.extractall(extracted)
-          else:
-              with tarfile.open(archive) as source:
-                  source.extractall(extracted, filter="data")
-          os.chdir(extracted / "h0")
-          cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
-          subprocess.run(cli + ["check", "examples/calendar.h0"], check=True)
-          result = subprocess.run(cli + ["run", "examples/calendar.h0", "--", "2026"],
-                                  check=True, capture_output=True)
-          assert b"2026-01" in result.stdout, result.stdout
-          subprocess.run(cli + ["test"], check=True)
-          subprocess.run(cli + ["mcp", "--build", "-o", "smoke-mcp.exe" if windows else "smoke-mcp"],
-                         check=True)
-          executable = str(Path("smoke-mcp.exe" if windows else "smoke-mcp").resolve())
-          ping = b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n'
-          result = subprocess.run([executable], input=ping, capture_output=True, check=True, timeout=10)
-          assert b'"result":{}' in result.stdout.replace(b" ", b""), result.stdout
-          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-          (output / (name + ".sha256")).write_text(digest + "  " + name + "\n", encoding="utf-8")
-          print(name, archive.stat().st_size, digest)
+          
+          SOURCE = '8c4fb109c6f5d7bfb31dc9a185e05dbc62fff832'
+          TREE = 'e433f3f228549181121851205a4184b38bf7024b'
+          LANGUAGE_DIGEST = 'eb663ec9dae437428163bbf486ca557ccfcdb9b34a992e5e4e41683655b5c4b4'
+          SEEDS = {
+              'bootstrap/seed/h0-linux-x64': '569a72b7a4f0b21627e65046e581712e4b5a2cd2e6a4436dec6679be99d64cae',
+              'bootstrap/seed/h0-windows-x64.exe': '815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2',
+          }
+          workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          source = workspace / 'source'
+          dist = workspace / 'dist'
+          state = workspace / '.distribution-state'
+          windows = os.name == 'nt'
+          platform = 'windows-x64' if windows else 'linux-x64'
+          results = []
+          commands = []
+          
+          
+          def require(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          
+          def write_json(path, value):
+              path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          
+          
+          def run(label, args, cwd, expected=0, data=None, timeout=120):
+              number = len(commands)
+              out = dist / 'logs' / ('%02d-%s.stdout' % (number, label))
+              err = dist / 'logs' / ('%02d-%s.stderr' % (number, label))
+              record = {'label': label, 'args': [str(a) for a in args], 'expected_exit': expected,
+                        'timeout_seconds': timeout, 'stdout': str(out.relative_to(dist)),
+                        'stderr': str(err.relative_to(dist))}
+              commands.append(record)
+              started = time.monotonic()
+              with out.open('xb') as stdout, err.open('xb') as stderr:
+                  try:
+                      completed = subprocess.run(args, cwd=cwd, input=data, stdout=stdout,
+                                                 stderr=stderr, timeout=timeout, check=False)
+                  except subprocess.TimeoutExpired:
+                      record.update(timed_out=True, cleanup_verified=False)
+                      raise
+              record.update(exit=completed.returncode, timed_out=False,
+                            elapsed_seconds=time.monotonic() - started,
+                            stdout_sha256=digest(out.read_bytes()), stderr_sha256=digest(err.read_bytes()))
+              require(completed.returncode == expected, label + ': unexpected exit ' + str(completed.returncode))
+              return out.read_bytes(), err.read_bytes()
+          
+          
+          def passed(label, **details):
+              results.append({'name': label, 'passed': True, **details})
+          
+          
+          def safe_name(name):
+              require('\\' not in name and '\x00' not in name and ':' not in name, 'Unsafe archive name')
+              path = PurePosixPath(name)
+              require(str(path) == name, 'Noncanonical archive path')
+              require(not path.is_absolute() and path.parts and path.parts[0] == 'h0', 'Archive root mismatch')
+              require(all(p not in ('', '.', '..') and p.rstrip(' .') == p for p in path.parts), 'Unsafe path part')
+              return path
+          
+          
+          def main():
+              require(not windows or workspace.drive.upper() == 'D:', 'Windows validation workspace must be on D')
+              require(sys.flags.optimize == 0, 'Validation requires explicit normal interpreter mode')
+              dist.mkdir(exist_ok=False)
+              (dist / 'logs').mkdir()
+              (dist / 'proof').mkdir()
+              workflow_head = os.environ['GITHUB_SHA']
+              require(re.fullmatch('[0-9a-f]{40}', workflow_head) is not None and workflow_head != SOURCE,
+                      'Record a separate validation-workflow branch head')
+              head, _ = run('source-head', ['git', 'rev-parse', 'HEAD'], source)
+              tree, _ = run('source-tree', ['git', 'rev-parse', 'HEAD^{tree}'], source)
+              require(head.strip().decode() == SOURCE and tree.strip().decode() == TREE, 'Source provenance mismatch')
+              print(json.dumps({'workflow_source_sha': workflow_head, 'archive_source_sha': SOURCE,
+                                'archive_tree': TREE, 'platform': platform}), flush=True)
+              entries, _ = run('source-inventory', ['git', 'ls-tree', '-rz', '--full-tree', 'HEAD'], source)
+              expected = {}
+              for entry in entries.split(b'\0'):
+                  if not entry:
+                      continue
+                  header, raw_name = entry.split(b'\t', 1)
+                  mode, kind, obj = header.decode().split()
+                  name = raw_name.decode('utf-8')
+                  require(kind == 'blob' and mode in ('100644', '100755'), 'Unexpected tracked object')
+                  require(name not in expected, 'Duplicate Git path')
+                  expected[name] = {'mode': mode, 'blob': obj}
+              require(len(expected) == 501, 'Whole bundle must contain501 source files')
+              directories = {'h0'}
+              for name in expected:
+                  directories.update(str(parent) for parent in (PurePosixPath('h0') / name).parents
+                                     if str(parent) != '.')
+              language = {n: v for n, v in expected.items() if n.startswith(('std/', 'examples/')) and n.endswith('.h0')}
+              require(len(language) == 238 and digest(json.dumps(language, sort_keys=True,
+                      separators=(',', ':')).encode()) == LANGUAGE_DIGEST, 'Corpus language-input inventory changed')
+              write_json(dist / 'source-inventory.json', {'source': SOURCE, 'tree': TREE, 'files': expected,
+                         'language_files': 238, 'language_digest': LANGUAGE_DIGEST})
+              name = 'h0-native-%s-2026-12-05-r3.%s' % (platform, 'zip' if windows else 'tar.gz')
+              archive = dist / name
+              run('git-archive', ['git', 'archive', '--format=' + ('zip' if windows else 'tar.gz'),
+                                '--prefix=h0/', '-o', str(archive), 'HEAD'], source)
+              content = {}
+              metadata = {}
+              directory_modes = {}
+              seen = set()
+          
+              def member(name, data, mode, directory):
+                  path = safe_name(name[:-1] if name.endswith('/') else name)
+                  folded = str(path).casefold()
+                  require(folded not in seen, 'Duplicate or case-colliding member')
+                  seen.add(folded)
+                  if directory:
+                      require(data is None and str(path) in directories, 'Unexpected archive directory')
+                      require(stat.S_IFMT(mode) in (0, stat.S_IFDIR) and not mode & 0o7002, 'Unsafe directory mode')
+                      require(mode & 0o111 == 0o111, 'Directory execute bits must be complete')
+                      directory_modes[str(path)] = mode & 0o777
+                      return
+                  require(len(path.parts) > 1, 'Unexpected root file')
+                  relative = '/'.join(path.parts[1:])
+                  require(relative in expected, 'Untracked archive file')
+                  require(stat.S_IFMT(mode) in (0, stat.S_IFREG) and not mode & 0o7002, 'Unsafe archive mode')
+                  require(mode & 0o111 == (0o111 if expected[relative]['mode'] == '100755' else 0),
+                          'Executable mode bits mismatch')
+                  git_blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+                  require(git_blob == expected[relative]['blob'], 'Git blob mismatch: ' + relative)
+                  content[relative] = data
+                  metadata[relative] = {'git_blob': git_blob, 'git_mode': expected[relative]['mode'],
+                                        'archive_mode': oct(mode), 'sha256': digest(data), 'bytes': len(data)}
+          
+              if windows:
+                  with zipfile.ZipFile(archive) as package:
+                      for info in package.infolist():
+                          member(info.filename, None if info.is_dir() else package.read(info),
+                                 (info.external_attr >> 16) & 0xffff, info.is_dir())
+              else:
+                  with tarfile.open(archive, 'r:gz') as package:
+                      for info in package.getmembers():
+                          require(info.isdir() or info.isfile(), 'Links/devices are not supported by this pinned package')
+                          member(info.name, None if info.isdir() else package.extractfile(info).read(),
+                                 info.mode, info.isdir())
+              require(set(content) == set(expected), 'Archive source inventory incomplete')
+              require(set(directory_modes) == directories, 'Archive directory inventory incomplete')
+              for path, want in SEEDS.items():
+                  require(digest(content[path]) == want, 'Seed provenance mismatch')
+              # All archive bytes and paths are checked before any extraction or native call.
+              extracted = state / 'extracted H0 package'
+              extracted.mkdir(exist_ok=False)
+              package_root = extracted / 'h0'
+              package_root.mkdir()
+              for path, data in content.items():
+                  target = package_root / path
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  if not windows:
+                      target.chmod(int(metadata[path]['archive_mode'], 8) & 0o777)
+              if not windows:
+                  for path in sorted(directory_modes, key=lambda name: name.count('/'), reverse=True):
+                      directory = extracted / path
+                      directory.chmod(directory_modes[path])
+                      require(stat.S_IMODE(directory.stat().st_mode) == directory_modes[path],
+                              'Extracted directory permission mismatch')
+              for path, data in content.items():
+                  require((package_root / path).read_bytes() == data, 'Extracted bytes mismatch')
+                  if not windows:
+                      require(stat.S_IMODE((package_root / path).stat().st_mode) ==
+                              int(metadata[path]['archive_mode'], 8) & 0o777, 'Extracted file permission mismatch')
+              require(not (package_root / 'build').exists(), 'No higher-priority prebuilt compiler allowed')
+              selected_seed = 'bootstrap/seed/h0-windows-x64.exe' if windows else 'bootstrap/seed/h0-linux-x64'
+              passed('full archive and extracted source integrity', files=501, selected_seed=selected_seed,
+                     selected_seed_sha256=digest(content[selected_seed]))
+              cli = ['cmd.exe', '/d', '/c', 'h0.cmd'] if windows else ['./h0']
+              proof = dist / 'proof'
+              apps = state / 'apps'
+              apps.mkdir(exist_ok=False)
+              app = apps / ('calendar.exe' if windows else 'calendar')
+              run('calendar-check', cli + ['check', 'examples/calendar.h0'], package_root)
+              run('calendar-build', cli + ['build', 'examples/calendar.h0', '-o', str(app)], package_root)
+              months = []
+              for month in range(1, 13):
+                  monday_first, days = calendar.monthrange(2026, month)
+                  first = (monday_first + 1) % 7
+                  text = '      2026-%02d\nSu Mo Tu We Th Fr Sa\n' % month + '   ' * first
+                  for day in range(1, days + 1):
+                      text += '%2d' % day
+                      text += '\n' if (first + day - 1) % 7 == 6 or day == days else ' '
+                  months.append(text)
+              golden = '\n'.join(months).encode()
+              (proof / 'calendar-expected.txt').write_bytes(golden)
+              stdout, _ = run('calendar-app', [str(app), '2026'], package_root)
+              require(stdout == golden, 'Independent complete2026 calendar mismatch')
+              stdout, _ = run('calendar-cli-run', cli + ['run', 'examples/calendar.h0', '--', '2026'], package_root)
+              require(stdout == golden, 'CLI calendar run mismatch')
+              passed('calendar exact complete2026', expected_sha256=digest(golden), built_sha256=digest(app.read_bytes()))
+              markdown = apps / ('markdown.exe' if windows else 'markdown')
+              run('markdown-build-declared-modules', cli + ['build', 'examples/markdown.h0', '-o', str(markdown)], package_root)
+              stdout, _ = run('markdown-UTF8', [str(markdown)], package_root, data='# 한글 H0\n'.encode())
+              require(stdout == '<h1>한글 H0</h1>\n'.encode(), 'Declared-module UTF8 Markdown mismatch')
+              passed('Markdown declared ROOT module routing and exact UTF8 HTML')
+              bad = proof / 'bad-hint.h0'
+              bad.write_bytes(b'0 :no_such_fn\n')
+              stdout, _ = run('unknown-check', cli + ['check', str(bad)], package_root, expected=2)
+              require(b'error E103:' in stdout and b'[hint:' in stdout, 'Checkmode diagnostic missing')
+              failed_app = proof / ('failed-app.exe' if windows else 'failed-app')
+              for command in ('build', 'run'):
+                  args = cli + [command, str(bad)]
+                  if command == 'build':
+                      args += ['-o', str(failed_app)]
+                  stdout, stderr = run('unknown-' + command, args, package_root, expected=2)
+                  require(stdout == b'' and b'error E103:' in stderr and b'[hint:' in stderr,
+                          command + ' stderr diagnostic or stdout contract failed')
+                  require(str(bad).encode('utf-8') in stderr, command + ' source context missing')
+                  require(not failed_app.exists(), 'Failed executable published')
+              passed('native check stdout and failed build/run stderr diagnostics', negative_commands=3)
+              run('existing-cli-test', cli + ['test'], package_root, timeout=240)
+              smoke = apps / ('smoke-mcp.exe' if windows else 'smoke-mcp')
+              run('MCP-example-build', cli + ['mcp', '--build', '-o', str(smoke)], package_root)
+              stdout, _ = run('MCP-example-ping', [str(smoke)], package_root,
+                              data=b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n', timeout=10)
+              rows = [json.loads(line) for line in stdout.splitlines() if line.strip()]
+              require(len(rows) == 1 and rows[0].get('id') == 1 and type(rows[0]['id']) is int
+                      and rows[0].get('jsonrpc') == '2.0' and rows[0].get('result') == {}, 'MCP example ping mismatch')
+              passed('existing CLI test and compiled example MCP ping')
+              tab_source = b'0 a0 @1234\t1 +a1 a'
+              tab = proof / 'corpus-input.h0'
+              tab.write_bytes(tab_source + b'\n')
+              tab_json = proof / 'corpus-TAB.jsonl'
+              run('corpus-TAB', cli + ['corpus', str(tab), '-o', str(tab_json)], package_root)
+              tab_rows = [json.loads(line) for line in tab_json.read_text(encoding='utf-8').splitlines() if line]
+              require(len(tab_rows) == 1 and tab_rows[0]['code'].encode() == tab_source and tab_rows[0]['doc'] == '',
+                      'TAB fixture source roundtrip failed')
+              require(tab_rows[0]['bytes'] == len(tab_source) and tab_rows[0]['sha256'] == digest(b'H0SEC\0' + tab_source),
+                      'TAB bytes/hash mismatch')
+              decoded = proof / 'decoded-TAB.h0'
+              decoded.write_bytes(tab_rows[0]['code'].encode() + b'\n')
+              run('corpus-TAB-decoded-check', cli + ['check', str(decoded)], package_root)
+              corpora = {}
+              counters = {}
+              fields = ('code', 'sha256', 'doc', 'bytes', 'arity', 'kind', 'sig')
+              for kind in ('default', 'explicit'):
+                  path = proof / ('corpus-' + kind + '.jsonl')
+                  args = cli + ['corpus']
+                  if kind == 'explicit':
+                      args += [str(package_root / 'std'), str(package_root / 'examples')]
+                  run('corpus-' + kind, args + ['-o', str(path)], package_root, timeout=240)
+                  records = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line]
+                  for row in records:
+                      require(type(row['code']) is str and type(row['bytes']) is int, 'Corpus value type mismatch')
+                      code = row['code'].encode('utf-8')
+                      require(row['bytes'] == len(code) and row['sha256'] == digest(b'H0SEC\0' + code), 'Corpus row integrity failed')
+                  require(len(records) == 2116 and len({row['sha256'] for row in records}) == 2060,
+                          'Known unchanged-language-input corpus counts differ')
+                  counters[kind] = collections.Counter(tuple(row[field] for field in fields) for row in records)
+                  corpora[kind] = {'records': len(records), 'unique_code_hashes': len({row['sha256'] for row in records}),
+                                   'sha256': digest(path.read_bytes()), 'all_code_lengths_hashes_valid': True}
+              require(counters['default'] == counters['explicit'], 'Default/explicit corpus content multiset mismatch')
+              passed('TAB and complete default/explicit corpus integrity', TAB_offset=10, corpora=corpora,
+                     excluded_from_multiset=['ord'])
+              for path, data in content.items():
+                  require((package_root / path).read_bytes() == data, 'Runtime modified extracted tracked source')
+                  if not windows:
+                      require(stat.S_IMODE((package_root / path).stat().st_mode) ==
+                              int(metadata[path]['archive_mode'], 8) & 0o777, 'Runtime modified tracked permissions')
+              archive_sha = digest(archive.read_bytes())
+              (dist / (name + '.sha256')).write_text(archive_sha + '  ' + name + '\n', encoding='utf-8')
+              write_json(dist / 'archive-source-verification.json', {'source': SOURCE, 'tree': TREE,
+                         'source_files': 501, 'archive': name, 'sha256': archive_sha,
+                         'bytes': archive.stat().st_size, 'members': metadata,
+                         'directory_modes': directory_modes, 'seeds': SEEDS})
+              # Completion is written only after every actual archive test and integrity check.
+              write_json(dist / ('validation-' + platform + '.json'), {
+                  'passed': True, 'workflow_source_sha': workflow_head,
+                  'workflow_ref': os.environ.get('GITHUB_WORKFLOW_REF'), 'archive_source_sha': SOURCE,
+                  'archive_source_tree': TREE, 'archive': name, 'archive_sha256': archive_sha,
+                  'archive_bytes': archive.stat().st_size, 'platform': platform, 'checks': results,
+                  'commands': commands, 'model_calls': 0, 'new_seed_rebuild': False,
+                  'limits': ['Native source bundle only; no external adoption/performance claim.',
+                             'Per-command timeout does not establish arbitrary descendant cleanup.']})
+              print(json.dumps({'passed': True, 'archive': name, 'sha256': archive_sha,
+                                'checks': len(results), 'archive_source': SOURCE,
+                                'workflow_source': workflow_head}), flush=True)
+          
+          
+          try:
+              main()
+          except BaseException as error:
+              if dist.exists():
+                  write_json(dist / 'failure.json', {'passed': False, 'error': repr(error),
+                             'archive_source': SOURCE, 'workflow_source': os.environ.get('GITHUB_SHA'),
+                             'completed_checks': results, 'commands': commands})
+              raise
           PY
-      - uses: actions/upload-artifact@v4
+      - name: Preserve exact tested archives and validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: native-${{ matrix.os }}
-          path: dist/*
+          name: native-r3-${{ matrix.platform }}
+          path: dist/**
           if-no-files-found: error
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: package
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-*
-          merge-multiple: true
-          path: dist
-      - name: Verify checksums and publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          cd dist
-          cat *.sha256 > SHA256SUMS
-          sha256sum -c SHA256SUMS
-          gh release create "$RELEASE_TAG" --verify-tag             --title "H0 $RELEASE_TAG native toolchain"             --notes "Download and extract the archive for your OS. The h0 directory contains the native seed compiler, CLI, source and runnable examples. No separate language toolchain is needed. On Linux run ./h0 run examples/calendar.h0 -- 2026. On Windows run .\h0.cmd run examples\calendar.h0 -- 2026. Verify downloads with SHA256SUMS. Both archives are tested after extraction on their target OS."             h0-native-windows-x64.zip h0-native-linux-x64.tar.gz SHA256SUMS
