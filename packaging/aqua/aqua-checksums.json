@@ -1,13 +1,13 @@
 {
   "checksums": [
     {
-      "id": "github_release/github.com/h0lang/h0-grep/v0.2.1/h0-grep-linux-x64",
-      "checksum": "77DA8A18C3C4986461D779C7944BD051D5F69D21F30AAD97FCE6A173FFE4F7FF",
+      "id": "github_release/github.com/h0lang/h0-grep/v0.2.3/h0-grep-linux-x64",
+      "checksum": "B0A9FC4E6A0FC154EA3E280A1FA4FB388D3013643ACC54C3559F245783817A78",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-grep/v0.2.1/h0-grep-windows-x64.exe",
-      "checksum": "32F73A4A628BD31DA82865A122C4175A49A090BE0A6F5AAF467F853D98A0AD57",
+      "id": "github_release/github.com/h0lang/h0-grep/v0.2.3/h0-grep-windows-x64.exe",
+      "checksum": "9508E260D67D6E9C11EA21A76A69882CE95ECB712D10FA6888A373C35D3C79E0",
       "algorithm": "sha256"
     },
     {
@@ -21,23 +21,23 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.4/h0-mcp-linux-x64",
-      "checksum": "CF426955040CDAE522FB7D9625C13F1A2FBE612C320041E4D610CC28A7B2B8BA",
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.11/h0-mcp-linux-x64",
+      "checksum": "CCDA9DEEBDE49467242B9C8B5A4BA4DC5322D0867FFE05566DCB0262711AD8DF",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.4/h0-mcp-windows-x64.exe",
-      "checksum": "3719A0555229CD4FC8BD82253B4CFF4F4D2820A40E574468E8CBC983CC10EA49",
+      "id": "github_release/github.com/h0lang/h0-mcp/v0.1.11/h0-mcp-windows-x64.exe",
+      "checksum": "17A4BC6FDF28407D77444518CA1518484684831DA08F533C797FE296B587B232",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-md/v0.1.2/h0-md-linux-x64",
-      "checksum": "5F5F167CBB2858DC61F98EA21CD7C4B02E5011EC443B51935EB764835F0AD390",
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.3/h0-md-linux-x64",
+      "checksum": "251B03A9ACA64748AB88E5AD3ECDF6BA62FBEC9F381D7078D473E5FBAB3CAF20",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-md/v0.1.2/h0-md-windows-x64.exe",
-      "checksum": "FFE0C9AF2487546A0CDF6E07AEDBEDC798878FF14A81D4D8011FAD5C22BD3DD6",
+      "id": "github_release/github.com/h0lang/h0-md/v0.1.3/h0-md-windows-x64.exe",
+      "checksum": "3D48841C2FDA4C2184E14BCB7CD4EE6866B88D0C9FC2C307CEF8F00A3EA4FE86",
       "algorithm": "sha256"
     },
     {
