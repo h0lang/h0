@@ -21,7 +21,23 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env:
+      PSModuleAnalysisCachePath: ${{ github.workspace }}/.h0-setup-ps-cache
     steps:
+      - name: Keep Windows setup validation on D
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ([IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE) -ine 'D:\' -or
+              [IO.Path]::GetPathRoot($env:RUNNER_TEMP) -ine 'D:\') {
+            throw 'Windows setup validation requires D-drive workspace and runner temp paths.'
+          }
+          $taskRoot = Join-Path $env:RUNNER_TEMP "h0-setup-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $null = New-Item -ItemType Directory -Path $taskRoot -Force
+          "TEMP=$taskRoot" >> $env:GITHUB_ENV
+          "TMP=$taskRoot" >> $env:GITHUB_ENV
+          "RUNNER_TEMP=$taskRoot" >> $env:GITHUB_ENV
+          "PSModuleAnalysisCachePath=$taskRoot/ps-cache" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
