@@ -1,9 +1,9 @@
 [tools."http:h0-grep"]
-version = "0.2.1"
+version = "0.2.3"
 
 [tools."http:h0-grep".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.1/h0-grep-linux-x64", checksum = "sha256:77da8a18c3c4986461d779c7944bd051d5f69d21f30aad97fce6a173ffe4f7ff", bin = "h0-grep" }
-windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.1/h0-grep-windows-x64.exe", checksum = "sha256:32f73a4a628bd31da82865a122c4175a49a090be0a6f5aaf467f853d98a0ad57", bin = "h0-grep.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.3/h0-grep-linux-x64", checksum = "sha256:b0a9fc4e6a0fc154ea3e280a1fa4fb388d3013643acc54c3559f245783817a78", bin = "h0-grep" }
+windows-x64 = { url = "https://github.com/h0lang/h0-grep/releases/download/v0.2.3/h0-grep-windows-x64.exe", checksum = "sha256:9508e260d67d6e9c11ea21a76a69882ce95ecb712d10fa6888a373c35d3c79e0", bin = "h0-grep.exe" }
 
 [tools."http:h0-jq"]
 version = "0.2.4"
@@ -13,18 +13,18 @@ linux-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.4/h0
 windows-x64 = { url = "https://github.com/h0lang/h0-jq/releases/download/v0.2.4/h0-jq-windows-x64.exe", checksum = "sha256:e2f4b9a62556331db2a6261c5d88905523b32274ebaf533d1c496a38b78d5772", bin = "h0-jq.exe" }
 
 [tools."http:h0-mcp"]
-version = "0.1.4"
+version = "0.1.11"
 
 [tools."http:h0-mcp".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.4/h0-mcp-linux-x64", checksum = "sha256:cf426955040cdae522fb7d9625c13f1a2fbe612c320041e4d610cc28a7b2b8ba", bin = "h0-mcp" }
-windows-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.4/h0-mcp-windows-x64.exe", checksum = "sha256:3719a0555229cd4fc8bd82253b4cff4f4d2820a40e574468e8cbc983cc10ea49", bin = "h0-mcp.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.11/h0-mcp-linux-x64", checksum = "sha256:ccda9deebde49467242b9c8b5a4ba4dc5322d0867ffe05566dcb0262711ad8df", bin = "h0-mcp" }
+windows-x64 = { url = "https://github.com/h0lang/h0-mcp/releases/download/v0.1.11/h0-mcp-windows-x64.exe", checksum = "sha256:17a4bc6fdf28407d77444518ca1518484684831da08f533c797fe296b587b232", bin = "h0-mcp.exe" }
 
 [tools."http:h0-md"]
-version = "0.1.2"
+version = "0.1.3"
 
 [tools."http:h0-md".platforms]
-linux-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.2/h0-md-linux-x64", checksum = "sha256:5f5f167cbb2858dc61f98ea21cd7c4b02e5011ec443b51935eb764835f0ad390", bin = "h0-md" }
-windows-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.2/h0-md-windows-x64.exe", checksum = "sha256:ffe0c9af2487546a0cdf6e07aedbedc798878ff14a81d4d8011fad5c22bd3dd6", bin = "h0-md.exe" }
+linux-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.3/h0-md-linux-x64", checksum = "sha256:251b03a9aca64748ab88e5ad3ecdf6ba62fbec9f381d7078d473e5fbab3caf20", bin = "h0-md" }
+windows-x64 = { url = "https://github.com/h0lang/h0-md/releases/download/v0.1.3/h0-md-windows-x64.exe", checksum = "sha256:3d48841c2fda4c2184e14bcb7cd4ee6866b88d0c9fc2c307cef8f00a3ea4fe86", bin = "h0-md.exe" }
 
 [tools."http:h0-redis"]
 version = "0.2.0"
