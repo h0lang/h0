@@ -4,6 +4,21 @@ In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` find
 
 The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
 
+## Get all nine current tools together
+
+The **r11 portable snapshot (2026-12-06)** packages grep 0.2.3, jq 0.2.5, MCP 0.1.11, Markdown 0.1.3, Redis 0.2.0, HTTP 0.1.0, SQL 0.1.0, WebAssembly 0.1.0 and ZIP 0.1.0. Download the archive for your platform and compare its SHA-256 with the [published checksum file](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r11-SHA256SUMS.txt) before extracting it:
+
+| Platform | Download | SHA-256 |
+| --- | --- | --- |
+| Windows x64 | [r11 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-06-r11.zip) | `bda7416cad3f6adefabdc9b698082453dea9f5b47caf40d9045a3ec645efa329` |
+| Linux x64 | [r11 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-06-r11.tar.gz) | `3bdfb310cc8344bc9263e3bb6681805effb03e35401570d2480b72a52b0c9217` |
+
+Extract r11 into a fresh directory and run the executables under `bin`. The archive includes `README.txt`, `manifest.json`, per-file checksums and nine tagged tool licenses. No administrator installation or PATH change is needed. The native H0 compiler and any client SDK are separate downloads.
+
+The r11 archive uses `bin` at its root. The historical r10 walkthrough below uses `h0-tools/bin` and its own pinned versions; keep its paths and archives together when reproducing that walkthrough.
+
+[Validation report](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-r11-verification.json): all 18 native payloads match their original tool-release digests, and two archive builds produced identical bytes. The extracted Windows archive passed 237 upstream suite assertions, five additional CLI checks and 35 MCP tool-call outcomes through PHP SDK 0.10.0, plus two five-tool discovery checks. Linux archive integrity and payload identity were checked; it was not executed locally on Windows. These selected checks do not establish full compatibility or performance.
+
 ## Choose the version you need
 
 The walkthrough below reproduces the **r10 snapshot**. Its portable archives, Debian package and container keep the versions shown in the right-hand column. The project-owned Scoop and Homebrew commands in [Optional package managers](#optional-package-managers) install the individual releases in the middle column, as checked on 2026-12-06.
@@ -119,6 +134,8 @@ scoop install h0/h0-jq h0/h0-grep h0/h0-md h0/h0-mcp h0/h0-redis
 These routes place `h0-jq`, `h0-grep`, `h0-md`, `h0-mcp` and `h0-redis` on PATH. In the example above, use these command names instead of the archive paths under `h0-tools/bin`. The Homebrew formulas support Linux x86_64; the Scoop manifests provide Windows x64 executables. See each package repository for versions, checks and update instructions.
 
 ## Try the bundled local servers
+
+The two instructions below describe the pinned **r10** snapshot. For the r11 archive, use the executables under `bin` instead: `./bin/h0-mcp` and `./bin/h0-redis` on Linux, or `.\bin\h0-mcp.exe` and `.\bin\h0-redis.exe` on Windows. Use an absolute executable path when configuring an MCP client. The r11 MCP server also includes Base64 decoding; the r10 server described below has four tools.
 
 - **h0-mcp** runs over local stdio. Use the absolute path to the executable in `h0-tools/bin` when you [connect an MCP client](https://github.com/h0lang/h0-mcp#connect-an-mcp-client). The server exposes SHA-256, Base64, H0 source Merkle roots, and C ABI layout.
 - **h0-redis** starts a loopback RESP2 server and prints its assigned port when you run `./h0-tools/bin/h0-redis` on Linux or `.\h0-tools\bin\h0-redis.exe` on Windows. Send `PING` to `127.0.0.1` on that port with a RESP2 client. The server replies `PONG`. Stop it with Ctrl+C. [Supported commands](https://github.com/h0lang/h0-redis#supported-resp2-commands)
