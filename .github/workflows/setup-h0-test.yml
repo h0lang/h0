@@ -36,7 +36,6 @@ jobs:
           $null = New-Item -ItemType Directory -Path $taskRoot -Force
           "TEMP=$taskRoot" >> $env:GITHUB_ENV
           "TMP=$taskRoot" >> $env:GITHUB_ENV
-          "RUNNER_TEMP=$taskRoot" >> $env:GITHUB_ENV
           "PSModuleAnalysisCachePath=$taskRoot/ps-cache" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
         with:
