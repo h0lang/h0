@@ -135,6 +135,8 @@ These routes place `h0-jq`, `h0-grep`, `h0-md`, `h0-mcp` and `h0-redis` on PATH.
 
 ## Try the bundled local servers
 
+The two instructions below describe the pinned **r10** snapshot. For the r11 archive, use the executables under `bin` instead: `./bin/h0-mcp` and `./bin/h0-redis` on Linux, or `.\bin\h0-mcp.exe` and `.\bin\h0-redis.exe` on Windows. Use an absolute executable path when configuring an MCP client. The r11 MCP server also includes Base64 decoding; the r10 server described below has four tools.
+
 - **h0-mcp** runs over local stdio. Use the absolute path to the executable in `h0-tools/bin` when you [connect an MCP client](https://github.com/h0lang/h0-mcp#connect-an-mcp-client). The server exposes SHA-256, Base64, H0 source Merkle roots, and C ABI layout.
 - **h0-redis** starts a loopback RESP2 server and prints its assigned port when you run `./h0-tools/bin/h0-redis` on Linux or `.\h0-tools\bin\h0-redis.exe` on Windows. Send `PING` to `127.0.0.1` on that port with a RESP2 client. The server replies `PONG`. Stop it with Ctrl+C. [Supported commands](https://github.com/h0lang/h0-redis#supported-resp2-commands)
 
