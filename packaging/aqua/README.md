@@ -29,6 +29,8 @@ The example prints `tests`. If an existing project already configures aqua, revi
 
 [Try the remaining tools and build a CI report](../../TOOLS-QUICKSTART.md).
 
-The configuration pins h0-grep 0.2.3, h0-jq 0.2.4, h0-mcp 0.1.11, h0-md 0.1.3 and h0-redis 0.2.0. Run `aqua exec -- h0-grep --version` to confirm the search executable reports `h0-grep 0.2.3`.
+The configuration pins h0-grep 0.2.3, h0-jq 0.2.5, h0-mcp 0.1.11, h0-md 0.1.3 and h0-redis 0.2.0. Run `aqua exec -- h0-grep --version` to confirm the search executable reports `h0-grep 0.2.3`.
 
 The MCP 0.1.11 pin includes five tools, including canonical Base64-to-UTF-8 decoding. The Markdown 0.1.3 pin accepts exactly 64 MiB from stdin while rejecting larger input; package managers remain separate dependencies.
+
+The jq 0.2.5 pin includes last decoded duplicate-key lookup and length/integer-formatting fixes. Other tool pins, registry and policy are unchanged.

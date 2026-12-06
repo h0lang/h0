@@ -11,13 +11,13 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-jq/v0.2.4/h0-jq-linux-x64",
-      "checksum": "88F1D9A2864D429D590E8083294B15D75968D867B9B0F6E40A1C0CE840429B8D",
+      "id": "github_release/github.com/h0lang/h0-jq/v0.2.5/h0-jq-linux-x64",
+      "checksum": "15456ABCFC765EF9A7DFF6E8A6D97A635C9F2843661FA4D54AFB921826F55B33",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/h0lang/h0-jq/v0.2.4/h0-jq-windows-x64.exe",
-      "checksum": "E2F4B9A62556331DB2A6261C5D88905523B32274EBAF533D1C496A38B78D5772",
+      "id": "github_release/github.com/h0lang/h0-jq/v0.2.5/h0-jq-windows-x64.exe",
+      "checksum": "41AC13818CB521216F0C8D04515F779EFBA6796DDECEAE5A1721ED1F7F526D97",
       "algorithm": "sha256"
     },
     {
