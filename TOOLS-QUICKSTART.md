@@ -4,6 +4,24 @@ In this example, `h0-jq` extracts a failed job from a CI summary, `h0-grep` find
 
 The [live CI incident demo](https://hae.so/project-h0/ci-demo/) shows each step on three sample failures. Follow the [demo source and Linux setup](examples/ci-report-demo/) to reproduce the browser demo with the same pinned executables.
 
+## Choose the version you need
+
+The walkthrough below reproduces the **r10 snapshot**. Its portable archives, Debian package and container keep the versions shown in the right-hand column. The project-owned Scoop and Homebrew commands in [Optional package managers](#optional-package-managers) install the individual releases in the middle column, as checked on 2026-12-06.
+
+| Tool | Individual release checked on 2026-12-06 | Pinned r10 snapshot |
+| --- | --- | --- |
+| h0-grep | [v0.2.3](https://github.com/h0lang/h0-grep/releases/tag/v0.2.3) | v0.2.2 |
+| h0-jq | [v0.2.5](https://github.com/h0lang/h0-jq/releases/tag/v0.2.5) | v0.2.4 |
+| h0-md | [v0.1.3](https://github.com/h0lang/h0-md/releases/tag/v0.1.3) | v0.1.2 |
+| h0-mcp | [v0.1.11](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.11) | v0.1.5 |
+| h0-redis | [v0.2.0](https://github.com/h0lang/h0-redis/releases/tag/v0.2.0) | v0.2.0 |
+
+For direct executable downloads, open the individual release and verify its `SHA256SUMS.txt` before running it. Each project README documents its implemented behavior and limits. The [dated nine-tool download table](https://github.com/h0lang/h0/releases/tag/v0.1.1) also lists the HTTP, SQL, WebAssembly and ZIP utilities; those four are separate from the five-tool r10 bundle and the package-manager commands below.
+
+When following the CI report walkthrough with package-manager commands on PATH, use `h0-jq`, `h0-grep` and `h0-md` in place of the paths under `h0-tools/bin`. Its sample inputs and expected HTML are shown below. The native compiler/source archive is a separate download.
+
+## Reproduce the r10 bundle walkthrough
+
 The r10 bundle includes prebuilt executables for all five tools, h0-grep v0.2.2, h0-jq v0.2.4, h0-md v0.1.2, h0-mcp v0.1.5 and h0-redis v0.2.0. Get a [Linux x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-linux-x64-2026-12-04-r10.tar.gz) or a [Windows x64 archive](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-windows-x64-2026-12-04-r10.zip). The commands below check the archive against the [published SHA-256 digests](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tools-bundle-r10-SHA256SUMS.txt) before extraction.
 
 The bundled h0-jq executable reports `h0-jq 0.2.4`. Use the manifest and published SHA-256 digests to identify each executable.
@@ -80,7 +98,7 @@ For Debian and Ubuntu amd64, download the [r10 Debian package](https://github.co
 
 ## Optional package managers
 
-If you already use Homebrew on Linux x86_64 or Scoop on Windows x64, the project-owned [Homebrew tap](https://github.com/h0lang/homebrew-h0) and [Scoop bucket](https://github.com/h0lang/scoop-h0) install the same five released tools. Each package pins its official release executable by SHA-256. Homebrew and Scoop are separate prerequisites; these are third-party package repositories maintained by Project H0.
+If you already use Homebrew on Linux x86_64 or Scoop on Windows x64, the project-owned [Homebrew tap](https://github.com/h0lang/homebrew-h0) and [Scoop bucket](https://github.com/h0lang/scoop-h0) install the five individual releases listed in the version table above. Their versions are maintained separately from the pinned r10 bundle. Each package pins its official release executable by SHA-256. Homebrew and Scoop are separate prerequisites; these are third-party package repositories maintained by Project H0.
 
 ### Homebrew on Linux x86_64
 
