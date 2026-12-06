@@ -3,13 +3,13 @@ $ErrorActionPreference = 'Stop'
 $releases = @{
     'v0.1.1' = @{
         Linux = @{
-            Archive = 'h0-native-linux-x64-2026-12-03-r2.tar.gz'
-            Sha256 = '96659df3da38437b8f6acc0de7df77ec9e7a3573866ed39608a044b112732cd4'
+            Archive = 'h0-native-linux-x64-2026-12-05-r3.tar.gz'
+            Sha256 = 'b765189a2bcb00de568fc14412e799ac76736f257d3627b8ae805dbb3ab8b5f7'
             Command = 'h0'
         }
         Windows = @{
-            Archive = 'h0-native-windows-x64-2026-12-03-r2.zip'
-            Sha256 = 'bba687934b63283706ba0629df6deaa598989067fcd6abb4096ee93164a02593'
+            Archive = 'h0-native-windows-x64-2026-12-05-r3.zip'
+            Sha256 = '0b5f9f7cbef92b096448b1c5fbb8a2affc826a43415f720d112cbbd66e830d6f'
             Command = 'h0.cmd'
         }
     }
