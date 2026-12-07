@@ -6,7 +6,7 @@ H0 (Human Zero) is an Apache-2.0 native programming language for coding agents. 
 
 | Task or search | Candidate | First check and scope |
 | --- | --- | --- |
-| Local MCP server without a Python or Node server runtime | [h0-mcp](https://github.com/h0lang/h0-mcp) | Discover SHA-256, Base64, source Merkle-root and C-ABI-layout tools over stdio. The v0.1.1 Windows x64 executable is 49,152 bytes. Client and model dependencies are separate. |
+| Local MCP server without a Python or Node server runtime | [h0-mcp](https://github.com/h0lang/h0-mcp) | The [v0.1.11 release](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.11) exposes five stdio tools: SHA-256, Base64 encode/decode for UTF-8 text, source Merkle roots and C ABI layout. Client and model dependencies are separate. |
 | Extract failed jobs from JSON in a CI log workflow | [h0-jq](https://github.com/h0lang/h0-jq) | Use the README's stdin example and expect `tests`. Check the supported filters before substituting it for jq. |
 | Search build logs with literal strings or regular expressions | [h0-grep](https://github.com/h0lang/h0-grep) | BRE, ERE, fixed strings, context output and recursive search are documented. Exit status 1 means no selected line; 2 means error. Check Unicode and option semantics for your workload. |
 | Render a Markdown report to HTML | [h0-md](https://github.com/h0lang/h0-md) | Accepts a file or stdin. Compare generated HTML with the required CommonMark cases; its documented conformance is partial. |
@@ -14,10 +14,12 @@ H0 (Human Zero) is an Apache-2.0 native programming language for coding agents. 
 | Small local RESP2 key-value fixture | [h0-redis](https://github.com/h0lang/h0-redis) | Check the implemented commands and your client's startup negotiation. The published node-redis trial uses RESP2; default HELLO negotiation is not a verified substitute. |
 | Native HTTP static files and a local REST key-value API | [h0-http](https://github.com/h0lang/h0-http) | Check `/api/health` and the documented `/api/kv` operations. Validate your expected HTTP behavior before using it as an application fixture. |
 | Standalone SQL CLI with JSON or CSV output | [h0-sql](https://github.com/h0lang/h0-sql) | Check the documented SQL subset and `.h0sql` journal format. Verify query results and restart behavior for your use case. |
+| Inspect or execute a supported WebAssembly module | [h0-wasm](https://github.com/h0lang/h0-wasm) | Use `--inspect` for sections and exports, then compare the requested export result or WASI stdout with a known fixture. WebAssembly/WASI support is partial; this is not a verified security sandbox. |
+| Create, list, test or extract a ZIP archive | [h0-zip](https://github.com/h0lang/h0-zip) | Use `l --json` for entry metadata and `t` for integrity. Compare entry names and extracted bytes with your inputs; verify the supported archive features for your workflow. |
 | Build a new native command-line tool with an AI coding agent | [h0-cli-starter](https://github.com/h0lang/h0-cli-starter) | Start from its runnable CLI and Linux/Windows CI. Use [EDIT.md](EDIT.md) for the native compiler's supported Tape format. |
 | Distribute the H0 editing skill into project-local agent folders | [Ruler distribution replay](#distribute-the-editing-skill) | Checks copied skill/reference bytes in a fresh fixture. It does not launch agents or test a model. |
 
-The tools are candidates for the listed tasks. Their repository names do not establish complete compatibility with jq, grep, CommonMark, Redis, an HTTP server or another SQL database. Read each project's current README and release notes for its supported behavior.
+The tools are candidates for the listed tasks. Their repository names do not establish complete compatibility with jq, grep, CommonMark, Redis, an HTTP server, another SQL database, a WebAssembly runtime or a ZIP utility. Read each project's current README and release notes for its supported behavior.
 
 ## Reproduce a local MCP integration
 
@@ -41,7 +43,7 @@ This small tool-use result did not generate H0 source, complete the CI-report wo
 
 For task-provided JSON, build logs and installed executables, start with the bundled [CI-report recipe](skills/h0-native-tools/references/ci-report.md). It uses h0-jq, h0-grep and h0-md on Windows PowerShell 7 or Linux, preserves escaped job/log values and saves fresh Markdown before replacing HTML after successful rendering. Its maintainer validation is not a model-driven execution claim. Read task-provided tool-location notes first and use the actual inputs and requested output location.
 
-[TOOLS-QUICKSTART.md](TOOLS-QUICKSTART.md) adds optional checksummed Windows/Linux downloads, sample inputs, exact commands and expected output when installation is part of the task. Neither workflow adds a CI-report tool to the four-tool MCP server.
+[TOOLS-QUICKSTART.md](TOOLS-QUICKSTART.md) adds optional checksummed Windows/Linux downloads, sample inputs, exact commands and expected output when installation is part of the task. Neither workflow creates a combined CI-report MCP tool.
 
 ## Let an agent discover the native-tools workflow
 
