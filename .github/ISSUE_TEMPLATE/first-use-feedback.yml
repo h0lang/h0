@@ -20,6 +20,8 @@ body:
         - h0-redis
         - h0-http
         - h0-sql
+        - h0-wasm
+        - h0-zip
         - Other or unsure
     validations:
       required: true
