@@ -10,9 +10,29 @@ The exported function takes one shared byte view `a` and returns a u64 count. `b
 
 The loop body has one add instruction, so it needs no explicit block count or TAB. Empty input performs no iterations and returns zero. The outer accumulator survives the loop; the loop index expires. Comparing `c` directly with the target would count positions rather than matching bytes. A byte view itself cannot be compared with a scalar.
 
+## Choose the predicate and accumulator term
+
+Before adapting the equality example, separate **which bytes match** from **what each match adds**. `E` tests one exact value. An inclusive range needs both `G` (>=) and `L` (<=), combined with `A`. Adding a 0/1 flag counts matches; multiplying the flag by `Bac` sums matching byte values.
+
+| Requested result | Predicate flag | Term added to `b` | Result for all 256 byte values |
+| --- | --- | --- | --- |
+| Count ASCII uppercase bytes | `AGBac65LBac90` | `AGBac65LBac90` | 26 |
+| Sum ASCII digit byte values | `AGBac48LBac57` | `*AGBac48LBac57Bac` | 525 |
+| Count bytes >= 128 | `GBac128` | `GBac128` | 128 |
+
+```h0
+1count_ascii_uppercase'a b0 @Za +bAGBac65LBac90 b
+1sum_ascii_digit_bytes'a b0 @Za +b*AGBac48LBac57Bac b
+1count_high_bytes'a b0 @Za +bGBac128 b
+```
+
+For a range, test both endpoints and a byte immediately outside each endpoint. `EBac65` only counts byte 65; it does not count uppercase letters. For a byte-value sum, a singleton ASCII `0` must return 48, not 1 or 0. For bytes >= 128, include 129 or 255 so equality with 128 cannot accidentally pass.
+
+These three AI-authored reference implementations each passed 16 native Windows x64 fixtures with the r3 seed SHA-256 `815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2`. They are harness controls. In the [one-attempt Qwen2.5-Coder-3B reference-guided trial](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-qwen25-coder-3b-current-reference-generation-trial-2026-12-07.json), all three generated functions compiled but failed their complete runtime fixture sets. This section was added after that trial; the model did not receive it. Improved model accuracy has not been measured.
+
 ## Adapt the target
 
-Keep the view argument, accumulator and byte-read expression. Change the export name and final decimal comparison target for the task. These unedited model outputs were checked, built and run on Windows x64:
+For an exact-byte equality task, keep the view argument, accumulator and byte-read expression. Change the export name and final decimal comparison target for that task. These unedited model outputs were checked, built and run on Windows x64:
 
 ```h0
 1count_zero'a b0 @Za +bEBac0 b
