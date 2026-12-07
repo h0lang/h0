@@ -15,6 +15,7 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Write and contribute
 
+- [pytask native dependency recipe](https://gist.github.com/h0lang/4dcc91f7ec45e92a6f47dcd4117c4408): On Windows x64, pytask 0.7.0 tracks H0 source and compiler files, skips unchanged validation, and rejects wrong code after a source change. Seven byte fixtures and syntax-error controls are included. Python and pytask are workflow requirements; consumers must honor build exit status because a prior report can remain after failure.
 - [Nox native fixture recipe](https://gist.github.com/h0lang/a7887824f76536def5a71b11edae38ea): On Windows x64, use Nox 2026.10.20 to compile H0 source and check seven byte fixtures. The replay rejects a constant-zero implementation and invalid source. Python and Nox are separate workflow requirements; native return values are checked through bounded process exit codes.
 - [Byte-processing tour and verifier](https://gist.github.com/h0lang/cc5fd60c6a25d3f8a744d74e3b0a6d9d): Complete H0 source with five byte-processing exports, significant-TAB examples and 80 native behavior checks on Windows x64. Includes a failing constant-zero control and a reproducible Python checker.
 - [H0 Tape skill installation](https://github.com/h0lang/h0#install-the-h0-tape-skill): Commands for Codex, Claude Code, GitHub Copilot CLI, and Gemini CLI.
