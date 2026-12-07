@@ -2,7 +2,41 @@
 
 The local controller uses an existing Codex ChatGPT login and saved GitHub credentials. It reads immutable PR patches and Git file modes through the API and runs Codex with shell tools, agent delegation and web search disabled. Review output is validated against a JSON schema. GitHub writes stay in the controller process. Symlink changes include bounded immutable target bytes and their readable UTF-8 view, including metadata-only transitions.
 
-When GitHub omits a text patch, provides a truncated tree or patch, or the change exceeds the controller's review limit, the controller records `coverage-blocked` on the exact revision. The AI reviewer receives no incomplete input and automatic integration stays paused for that revision. The controller re-evaluates when the review snapshot changes. Split large changes or ask a maintainer to review necessary binary files.
+## Prior findings and review attempts
+
+Policy 14 binds submitted reviews to `/user` numeric ID, commit/head/base and marker. Login is display-only. Pending drafts prove no verdict/delivery; CLI profiles cannot infer unknown legacy profiles.
+
+Inference receives all trusted rejections as data; approval resolves each ID/body hash, including false-positive evidence. Policy/profile/context and rejection/resolution digests bind caches. Invalid caches hold without fallback; reject/coverage-blocked contexts stay terminal.
+
+Before recovery/cache/inference, read all history: 32 pages of 100 reviews, 150,000 serialized JSON bytes. Count each page before filtering. Incomplete/over-bound history holds: model0/new-verdict0/merge0, no truncation/unbounded reevaluation.
+
+### Private state
+
+Caps scope to account/repository/PR/head/base across contexts/profiles. Cache reuse creates no intent. Before inference persist a nonce binding policy/checks/profile, description/context and rejection digest. Bind the result digest/count before retention. Completion needs that result plus finding-free approval or exact durable rejection/body rendering; no record/nonce substitution.
+
+Pre-call storage failure means model0. Model/interruption/storage failures hold cache/inference/publication even with old delivery. Never delete holds to retry. Original results may recover; new head/base does not resolve old evidence.
+
+Normalize approve-with-findings before resolution validation. Retain rejection identity/description/decision/bodies before preflight/optional diagnostics. Only rejection permits description drift. Draft/closed/API failures preserve original-snapshot evidence.
+
+| Bound | Limit |
+| --- | --- |
+| Public body including markers/resolutions | 65,536 UTF-8 bytes |
+| Pending records per scope | 128; 2,097,152 serialized UTF-8 bytes each |
+| Coverage-hold metadata | 4,096 serialized UTF-8 bytes |
+| Attempts per scope | 128; start/result/receipt metadata 4,096 bytes each |
+
+Oversized public output gets terminal hold, never truncated approval. `h0-unpublished-rejection` blocks approval across contexts/profiles while findings are unavailable; oversized approval invents none. Before private overflow persist blocker then complete hash-bound diagnostic. Missing diagnostics keep model0/write0. No oversized/129th record, cap splitting or recovery guarantee.
+
+One durable claim allows one rejection POST. Exact authenticated submitted-body readback proves delivery. Unknown POST/crash outcomes hold without repost/inference; recovered findings still need resolution.
+
+Shared [IO](scripts/review_private_io.py) defines file/ownership/hash/sync semantics and Windows durability limits; callers check schema/identity. Hashes grant no remote authority. Empty pending namespaces hold. Preserve `review-attempts`, `pending-rejections`, `pending-deliveries`, `pending-coverage-holds`, `publication-holds` on upgrade. Export/hash-verify `ai_review.py`, `review_local.py`, `review_private_io.py` together; missing helper fails startup. No remote storage/permission changes.
+
+Refresh manifests/attempts then metadata/main before approval publication/integration. Revalidate the same approval ID/body hash/resolutions, holding deletion/edit/replacement. The integration gates below remain mandatory; required native tests include `PrivateIOTests`.
+
+
+## Controller operation
+
+When GitHub omits a text patch, provides a truncated tree or patch, or the source patch exceeds the controller's review limit, the controller records `coverage-blocked` on the exact revision. The AI reviewer receives no incomplete input and automatic integration stays paused for that revision. Source-patch coverage is reconsidered when the review snapshot changes. Review-history coverage errors instead hold processing without posting a new verdict, as described below. Split large changes or ask a maintainer to review necessary binary files.
 
 Run this from a trusted checkout with requests available in Python. The runtime directory stores logs, temporary files and a process lock.
 
