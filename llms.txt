@@ -6,15 +6,16 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Install and verify
 
-- [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-03-r2.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
-- [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-03-r2.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.
-- [Native r2 SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r2-SHA256SUMS.txt): Matching release archive digests. Use Get-FileHash with SHA256 on Windows or sha256sum on Linux.
+- [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-05-r3.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
+- [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-05-r3.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.
+- [Native r3 SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r3-SHA256SUMS.txt): Matching release archive digests. Use Get-FileHash with SHA256 on Windows or sha256sum on Linux.
 - [Scoop](https://github.com/h0lang/scoop-h0): Windows x64 users with Scoop installed can run `scoop bucket add h0 https://github.com/h0lang/scoop-h0` and `scoop install h0/h0`.
 - [CLI starter](https://github.com/h0lang/h0-cli-starter): GitHub template that builds and tests a native SHA-256 CLI on Linux and Windows.
 - [GitHub Actions setup](https://github.com/h0lang/h0/tree/1edf69c2daa532619afc21cffa917f002ba3d199/.github/actions/setup-h0): Pinned composite action that installs the checksummed compiler for CI.
 
 ## Write and contribute
 
+- [Byte-processing tour and verifier](https://gist.github.com/h0lang/cc5fd60c6a25d3f8a744d74e3b0a6d9d): Complete H0 source with five byte-processing exports, significant-TAB examples and 80 native behavior checks on Windows x64. Includes a failing constant-zero control and a reproducible Python checker.
 - [H0 Tape skill installation](https://github.com/h0lang/h0#install-the-h0-tape-skill): Commands for Codex, Claude Code, GitHub Copilot CLI, and Gemini CLI.
 - [Native Tape editing guide](https://raw.githubusercontent.com/h0lang/h0/main/EDIT.md): Start here when editing source for the native compiler. Keep UTF-8 and preserve significant tab separators and the order of Tape sections.
 - [Agent language reference](https://raw.githubusercontent.com/h0lang/h0/main/AGENTS.md): Grammar and toolchain notes for the full language.
@@ -24,12 +25,14 @@ Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archi
 
 ## Optional
 
-- [Choose an H0 tool for an agent task](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md): Task-to-tool guide for local MCP, JSON, log search, Markdown, RESP2, HTTP and SQL, with verification steps and compatibility scope.
+- [Choose an H0 tool for an agent task](https://raw.githubusercontent.com/h0lang/h0/main/AGENT-TOOLS.md): Task-to-tool guide for local MCP, JSON, log search, Markdown, RESP2, HTTP, SQL, WebAssembly and ZIP, with verification steps and compatibility scope.
 - [Standalone tools quickstart](https://raw.githubusercontent.com/h0lang/h0/main/TOOLS-QUICKSTART.md): Verify a tool bundle archive and build an HTML report from a sample CI summary and log.
-- [H0 MCP](https://github.com/h0lang/h0-mcp): Local stdio server with SHA-256, Base64, H0 Merkle roots, and C ABI layout.
+- [H0 MCP](https://github.com/h0lang/h0-mcp): Local stdio server with SHA-256, Base64 encoding and decoding, H0 Merkle roots, and C ABI layout.
 - [h0-jq](https://github.com/h0lang/h0-jq): Native JSON query tool.
 - [h0-grep](https://github.com/h0lang/h0-grep): Native text search tool.
 - [h0-md](https://github.com/h0lang/h0-md): Native Markdown tool.
 - [h0-redis](https://github.com/h0lang/h0-redis): Native server for a documented subset of Redis commands.
 - [h0-http](https://github.com/h0lang/h0-http): Native HTTP/1.1 static file server and REST key-value API.
 - [h0-sql](https://github.com/h0lang/h0-sql): Native SQL engine and CLI with JSON/CSV output and journal persistence.
+- [h0-wasm](https://github.com/h0lang/h0-wasm): Native WebAssembly inspection and execution for a documented subset.
+- [h0-zip](https://github.com/h0lang/h0-zip): Native ZIP creation, listing, integrity checks and extraction with documented feature limits.
