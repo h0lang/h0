@@ -18,6 +18,10 @@ If the project has no compiler, use the [native release quickstart](https://gith
 3. Preserve UTF-8, significant tabs, and the order of Tape sections. Numeric calls resolve by section order, so moving a function can change unrelated calls. Check standard-library imports before adding a library operation. Use native examples for features that must compile with the released seed compiler.
 4. Re-run the source check, build with `h0 build path/to/program.h0 -o path/to/output`, and verify the executable on its target platform. Use an `.exe` suffix on Windows. Run the project's focused tests when they exist. For [the CLI starter](https://github.com/h0lang/h0-cli-starter), pass the resulting binary to `tests/check_hash.py` using Python 3.
 
+## Reuse a scalar recipe
+
+For u64 arithmetic or bit operations, consult the [native-checked scalar recipes](references/scalar-recipes.md) when a matching function is useful. Choose the intended overflow and zero-divisor behavior, and preserve any input precondition. Check and test the adapted function on its target.
+
 ## Adapt a byte-view pattern
 
 When implementing a loop over a shared byte view, start with the [checked byte-view patterns](references/byte-counters.md) for exact-byte counts, nonzero counts, ASCII digit ranges or a predicate-weighted byte sum. Match the view/scalar roles and the loop index lifetime before adapting the expression. Separate the matching predicate from the accumulator term: equality, an inclusive range, a count and a byte-value sum need different expressions. Then check and test the resulting function on its target.
