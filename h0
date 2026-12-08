@@ -248,21 +248,30 @@ doctor() {
     fi
     doctor_format=${1:-text}
     compiler_present=skipped; temporary_files=skipped; native_check=skipped; native_build=skipped; native_run=skipped
-    doctor_prefix=''
+    doctor_source=''; doctor_check=''; doctor_error=''; doctor_binary=''; doctor_output=''
+    doctor_cleanup() {
+        for doctor_file in "$doctor_source" "$doctor_check" "$doctor_error" "$doctor_binary" "$doctor_output"; do
+            if [ -n "$doctor_file" ]; then rm -f -- "$doctor_file"; fi
+        done
+    }
+    trap doctor_cleanup EXIT
+    trap 'exit 1' HUP INT TERM
     if [ -x "$COMPILER" ]; then
         compiler_present=pass
-        if doctor_prefix=$(mktemp "${TMPDIR:-/tmp}/h0-doctor.XXXXXXXX" 2>/dev/null); then
-            # Clean up only files named by this invocation's unique prefix.
-            trap 'rm -f "$doctor_prefix" "$doctor_prefix.h0" "$doctor_prefix.check" "$doctor_prefix.err" "$doctor_prefix.bin" "$doctor_prefix.out"' EXIT
-            trap 'exit 1' HUP INT TERM
-            if printf '0 .42\n' > "$doctor_prefix.h0"; then
+        # Reserve every artifact independently. Use only the returned file paths.
+        if doctor_source=$(mktemp "${TMPDIR:-/tmp}/h0-doctor-source.XXXXXXXX" 2>/dev/null) &&
+           doctor_check=$(mktemp "${TMPDIR:-/tmp}/h0-doctor-check.XXXXXXXX" 2>/dev/null) &&
+           doctor_error=$(mktemp "${TMPDIR:-/tmp}/h0-doctor-error.XXXXXXXX" 2>/dev/null) &&
+           doctor_binary=$(mktemp "${TMPDIR:-/tmp}/h0-doctor-binary.XXXXXXXX" 2>/dev/null) &&
+           doctor_output=$(mktemp "${TMPDIR:-/tmp}/h0-doctor-output.XXXXXXXX" 2>/dev/null); then
+            if printf '0 .42\n' > "$doctor_source"; then
                 temporary_files=pass
-                if (cd "$ROOT" && "$COMPILER" 6) < "$doctor_prefix.h0" > "$doctor_prefix.check" 2> "$doctor_prefix.err"; then
+                if (cd "$ROOT" && "$COMPILER" 6) < "$doctor_source" > "$doctor_check" 2> "$doctor_error"; then
                     native_check=pass
-                    if (cd "$ROOT" && "$COMPILER" 1) < "$doctor_prefix.h0" > "$doctor_prefix.bin" 2> "$doctor_prefix.err" && [ -s "$doctor_prefix.bin" ] && chmod +x "$doctor_prefix.bin"; then
+                    if (cd "$ROOT" && "$COMPILER" 1) < "$doctor_source" > "$doctor_binary" 2> "$doctor_error" && [ -s "$doctor_binary" ] && chmod u+x "$doctor_binary"; then
                         native_build=pass
                         doctor_exit=0
-                        "$doctor_prefix.bin" > "$doctor_prefix.out" 2> "$doctor_prefix.err" || doctor_exit=$?
+                        "$doctor_binary" > "$doctor_output" 2> "$doctor_error" || doctor_exit=$?
                         if [ "$doctor_exit" -eq 42 ]; then native_run=pass; else native_run=fail; fi
                     else native_build=fail; fi
                 else native_check=fail; fi

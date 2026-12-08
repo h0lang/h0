@@ -85,6 +85,67 @@ class DoctorTests(unittest.TestCase):
         finally:
             path.unlink()
 
+    @unittest.skipIf(WINDOWS, "Linux temporary-file permissions")
+    def test_artifacts_are_individually_reserved_and_cleaned(self):
+        # Observe allocation permissions and cleanup without changing file contents.
+        probe = '''
+mktemp() {
+    allocated=$(command mktemp "$@") || return $?
+    stat -c '%a %F' "$allocated" >> "$H0_DOCTOR_ALLOCATION_LOG"
+    printf '%s\\n' "$allocated" >> "$H0_DOCTOR_PATH_LOG"
+    printf '%s\\n' "$allocated"
+}
+'''
+        text = WRAPPER.read_text(encoding="utf-8")
+        self.assertEqual(text.count("cmd=${1:-help}"), 1)
+        paths = []
+        try:
+            for folder in [WRAPPER.parent, Path(tempfile.gettempdir()), Path(tempfile.gettempdir())]:
+                with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+                    paths.append(Path(f.name))
+            wrapper, log, path_log = paths
+            wrapper.write_text(text.replace("cmd=${1:-help}", probe + "\ncmd=${1:-help}"), encoding="utf-8")
+            env = dict(os.environ, LC_ALL="C", H0_DOCTOR_ALLOCATION_LOG=str(log), H0_DOCTOR_PATH_LOG=str(path_log))
+            self.report(invoke(["--json"], wrapper=wrapper, env=env), 0)
+            permissions = log.read_text().splitlines()
+            allocated = path_log.read_text().splitlines()
+            self.assertEqual(len(allocated), 5)
+            self.assertEqual(len(set(allocated)), 5)
+            self.assertEqual(permissions, ["600 regular empty file"] * 5)
+            self.assertTrue(all(not Path(p).exists() for p in allocated))
+        finally:
+            for path in paths:
+                path.unlink(missing_ok=True)
+
+    @unittest.skipIf(WINDOWS, "Linux allocation fault injection")
+    def test_partial_allocation_failure_cleans_created_files(self):
+        probe = '''
+mktemp() {
+    if [ "$(wc -l < "$H0_DOCTOR_PATH_LOG")" -eq 2 ]; then return 1; fi
+    allocated=$(command mktemp "$@") || return $?
+    printf '%s\\n' "$allocated" >> "$H0_DOCTOR_PATH_LOG"
+    printf '%s\\n' "$allocated"
+}
+'''
+        paths = []
+        try:
+            for folder in [WRAPPER.parent, Path(tempfile.gettempdir())]:
+                with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+                    paths.append(Path(f.name))
+            wrapper, log = paths
+            text = WRAPPER.read_text(encoding="utf-8")
+            wrapper.write_text(text.replace("cmd=${1:-help}", probe + "\ncmd=${1:-help}"), encoding="utf-8")
+            checks = self.report(invoke(["--json"], wrapper=wrapper,
+                                        env=dict(os.environ, H0_DOCTOR_PATH_LOG=str(log))), 1)
+            self.assertEqual(checks["temporary_files"], "fail")
+            self.assertEqual(checks["native_check"], "skipped")
+            allocated = log.read_text().splitlines()
+            self.assertEqual(len(allocated), 2)
+            self.assertTrue(all(not Path(p).exists() for p in allocated))
+        finally:
+            for path in paths:
+                path.unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     unittest.main()

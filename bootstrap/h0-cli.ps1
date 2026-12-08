@@ -239,6 +239,7 @@ function Invoke-Doctor {
     }
     $checks = [ordered]@{ compiler_present = "skipped"; temporary_files = "skipped"; native_check = "skipped"; native_build = "skipped"; native_run = "skipped" }
     $stage = "compiler_present"; $prefix = $null
+    $ownedFiles = [Collections.Generic.List[string]]::new()
     try {
         $doctorCompiler = Get-Compiler
         $checks[$stage] = "pass"
@@ -246,6 +247,11 @@ function Invoke-Doctor {
         $tempRoot = [IO.Path]::GetTempPath()
         if (-not (Test-Path -LiteralPath $tempRoot -PathType Container)) { throw "Temporary directory does not exist" }
         $prefix = Join-Path $tempRoot ("h0-doctor-" + [Guid]::NewGuid().ToString("N"))
+        foreach ($suffix in @(".h0", ".check", ".err", ".exe", ".out")) {
+            $path = $prefix + $suffix
+            $file = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+            try { $ownedFiles.Add($path) } finally { $file.Dispose() }
+        }
         $source = $prefix + ".h0"
         [IO.File]::WriteAllText($source, "0 .42`n", [Text.UTF8Encoding]::new($false))
         $checks[$stage] = "pass"
@@ -266,10 +272,8 @@ function Invoke-Doctor {
         if ($p.ExitCode -ne 42) { throw "Expected native exit code 42" }
         $checks[$stage] = "pass"
     } catch { $checks[$stage] = "fail" } finally {
-        if ($prefix) {
-            foreach ($suffix in @(".h0", ".check", ".err", ".exe", ".out")) {
-                Remove-Item -LiteralPath ($prefix + $suffix) -Force -ErrorAction SilentlyContinue
-            }
+        foreach ($path in $ownedFiles) {
+            Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
         }
     }
     $ok = -not ($checks.Values -contains "fail")
