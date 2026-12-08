@@ -32,6 +32,7 @@ Usage:
   h0 callers <file.h0> <ordinal> [--target win|linux|rv64]
   h0 expand <file.h0>
   h0 bundle <manifest> [-o <out.h0>]
+  h0 doctor [--json]
   h0 self-host
   h0 verify
 "@ | Write-Host
@@ -231,6 +232,58 @@ function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null) {
         if (-not $OutFile) { Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue }
     }
 }
+
+function Invoke-Doctor {
+    if ($Rest.Count -gt 1 -or ($Rest.Count -eq 1 -and $Rest[0] -cne "--json")) {
+        [Console]::Error.WriteLine("usage: h0 doctor [--json]"); exit 2
+    }
+    $checks = [ordered]@{ compiler_present = "skipped"; temporary_files = "skipped"; native_check = "skipped"; native_build = "skipped"; native_run = "skipped" }
+    $stage = "compiler_present"; $prefix = $null
+    try {
+        $doctorCompiler = Get-Compiler
+        $checks[$stage] = "pass"
+        $stage = "temporary_files"
+        $tempRoot = [IO.Path]::GetTempPath()
+        if (-not (Test-Path -LiteralPath $tempRoot -PathType Container)) { throw "Temporary directory does not exist" }
+        $prefix = Join-Path $tempRoot ("h0-doctor-" + [Guid]::NewGuid().ToString("N"))
+        $source = $prefix + ".h0"
+        [IO.File]::WriteAllText($source, "0 .42`n", [Text.UTF8Encoding]::new($false))
+        $checks[$stage] = "pass"
+        $stage = "native_check"
+        $p = Start-Process -FilePath $doctorCompiler -ArgumentList 5 -WorkingDirectory $root -WindowStyle Hidden `
+            -RedirectStandardInput $source -RedirectStandardOutput ($prefix + ".check") -RedirectStandardError ($prefix + ".err") -Wait -PassThru
+        if ($p.ExitCode -ne 0) { throw "Native source check failed" }
+        $checks[$stage] = "pass"
+        $stage = "native_build"
+        $exe = $prefix + ".exe"
+        $p = Start-Process -FilePath $doctorCompiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
+            -RedirectStandardInput $source -RedirectStandardOutput $exe -RedirectStandardError ($prefix + ".err") -Wait -PassThru
+        if ($p.ExitCode -ne 0 -or (Get-Item -LiteralPath $exe).Length -eq 0) { throw "Native build failed" }
+        $checks[$stage] = "pass"
+        $stage = "native_run"
+        $p = Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden `
+            -RedirectStandardOutput ($prefix + ".out") -RedirectStandardError ($prefix + ".err") -Wait -PassThru
+        if ($p.ExitCode -ne 42) { throw "Expected native exit code 42" }
+        $checks[$stage] = "pass"
+    } catch { $checks[$stage] = "fail" } finally {
+        if ($prefix) {
+            foreach ($suffix in @(".h0", ".check", ".err", ".exe", ".out")) {
+                Remove-Item -LiteralPath ($prefix + $suffix) -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    $ok = -not ($checks.Values -contains "fail")
+    if ($Rest -contains "--json") {
+        [ordered]@{ schema_version = 1; platform = "windows-x64"; ready = $ok; checks = $checks } | ConvertTo-Json -Depth 3 -Compress
+    } else {
+        Write-Output "H0 local toolchain doctor (Windows x64)"
+        foreach ($name in $checks.Keys) { Write-Output ("{0}: {1}" -f $name, $checks[$name]) }
+        Write-Output "This checks one tiny native program, not application compatibility."
+    }
+    if ($ok) { exit 0 } else { exit 1 }
+}
+
+if ($Command -eq "doctor") { Invoke-Doctor }
 
 $compiler = Get-Compiler
 

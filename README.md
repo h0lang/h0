@@ -9,6 +9,20 @@
 
 ## Download and run
 
+After extracting the native toolchain, run `./h0 doctor --json` on Linux x64 or
+`.\h0.cmd doctor --json` on Windows x64. The local readiness report checks compiler
+discovery, temporary-file access, source checking, native compilation and execution
+of a built-in program that must exit with 42. It uses files in the existing
+temporary directory, creates no directories and runs no user source. It requires
+no network, package installation or administrator access.
+
+The JSON report has `schema_version: 1`, a boolean `ready`, and five `checks` with
+`pass`, `fail` or `skipped` values. Exit codes are 0 for a successful smoke run,
+1 for failed readiness, and 2 for invalid arguments. Without `--json`, the same
+checks are printed as text. This small check does not certify application
+compatibility, performance or production readiness. Older release archives may
+not include this command; use a source checkout containing this change.
+
 Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the same Markdown through the original and fixed `h0-md` binaries, then follow the H0 code change through review, CI, and automatic merge. [Demo source and reproduction](examples/agent-workflow/)
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.

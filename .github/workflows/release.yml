@@ -22,6 +22,7 @@ jobs:
         run: |
           python -B - <<'PY'
           import hashlib
+          import json
           import os
           from pathlib import Path
           import subprocess
@@ -53,6 +54,11 @@ jobs:
                   source.extractall(extracted, filter="data")
           os.chdir(extracted / "h0")
           cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
+          result = subprocess.run(cli + ["doctor", "--json"],
+                                  check=True, capture_output=True)
+          readiness = json.loads(result.stdout)
+          assert readiness["schema_version"] == 1 and readiness["ready"] is True
+          assert set(readiness["checks"].values()) == {"pass"}, readiness
           subprocess.run(cli + ["check", "examples/calendar.h0"], check=True)
           result = subprocess.run(cli + ["run", "examples/calendar.h0", "--", "2026"],
                                   check=True, capture_output=True)
