@@ -54,8 +54,11 @@ jobs:
                   source.extractall(extracted, filter="data")
           os.chdir(extracted / "h0")
           cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
+          doctor_env = dict(os.environ)
+          if not windows:
+              doctor_env["TMPDIR"] = "/tmp"
           result = subprocess.run(cli + ["doctor", "--json"],
-                                  check=True, capture_output=True)
+                                  check=True, capture_output=True, env=doctor_env)
           readiness = json.loads(result.stdout)
           assert readiness["schema_version"] == 1 and readiness["ready"] is True
           assert set(readiness["checks"].values()) == {"pass"}, readiness

@@ -23,6 +23,14 @@ checks are printed as text. This small check does not certify application
 compatibility, performance or production readiness. Older release archives may
 not include this command; use a source checkout containing this change.
 
+Linux doctor uses the bundled, hash-checked ELF launcher and requires an x64
+kernel with `execveat` support (Linux 3.19+), plus standard `stat`, `id` and
+`sha256sum` utilities. The existing temporary directory and its ancestors must
+prevent other users from replacing its entries; `/tmp` is normally suitable.
+The launcher rejects non-ELF input and executes the checked file descriptor.
+Its [assembly source](bootstrap/strict-exec-linux-x64.S) can be rebuilt with GNU
+binutils; the Linux tests compare the rebuilt bytes with the bundled executable.
+
 Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the same Markdown through the original and fixed `h0-md` binaries, then follow the H0 code change through review, CI, and automatic merge. [Demo source and reproduction](examples/agent-workflow/)
 
 For an agent-readable starting point, see [llms.txt](llms.txt). It links the verified native install, the Tape editing guide, and the contribution workflow.

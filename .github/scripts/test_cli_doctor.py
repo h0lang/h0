@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -145,6 +146,71 @@ mktemp() {
         finally:
             for path in paths:
                 path.unlink(missing_ok=True)
+
+    @unittest.skipIf(WINDOWS, "Linux ELF launcher")
+    def test_strict_launcher_rebuilds_from_source(self):
+        if not shutil.which("as") or not shutil.which("objcopy"):
+            self.skipTest("GNU binutils are only needed for source rebuild validation")
+        paths = []
+        try:
+            for _ in range(2):
+                with tempfile.NamedTemporaryFile(delete=False) as f:
+                    paths.append(Path(f.name))
+            obj, binary = paths
+            subprocess.run(["as", "--64", "-o", str(obj), str(ROOT / "bootstrap/strict-exec-linux-x64.S")], check=True)
+            subprocess.run(["objcopy", "-O", "binary", "-j", ".text", str(obj), str(binary)], check=True)
+            self.assertEqual(binary.read_bytes(), (ROOT / "bootstrap/seed/h0-exec-linux-x64").read_bytes())
+        finally:
+            for path in paths:
+                path.unlink(missing_ok=True)
+
+    @unittest.skipIf(WINDOWS, "Linux ELF launcher")
+    def test_strict_launcher_rejects_non_elf(self):
+        helper = ROOT / "bootstrap/seed/h0-exec-linux-x64"
+        for contents in [b"not an executable image\n", b"#!/bin/false\n", b"\x7fELF\x02\x01\x01\0" + bytes(56)]:
+            with self.subTest(contents=contents):
+                with tempfile.NamedTemporaryFile(delete=False) as f:
+                    path = Path(f.name)
+                    f.write(contents)
+                try:
+                    path.chmod(0o700)
+                    result = subprocess.run([str(helper), str(path)], capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 126)
+                finally:
+                    path.unlink()
+
+    @unittest.skipIf(WINDOWS, "Linux temporary-location validation")
+    def test_unsafe_directory_metadata_is_rejected(self):
+        probe = '''
+stat() {
+    if [ "$2" = '%a %u' ]; then printf '777 %s\\n' "$(id -u)"; else command stat "$@"; fi
+}
+'''
+        with tempfile.NamedTemporaryFile(dir=WRAPPER.parent, delete=False) as f:
+            path = Path(f.name)
+        try:
+            text = WRAPPER.read_text(encoding="utf-8")
+            path.write_text(text.replace("cmd=${1:-help}", probe + "\ncmd=${1:-help}"), encoding="utf-8")
+            checks = self.report(invoke(["--json"], wrapper=path), 1)
+            self.assertEqual(checks["temporary_files"], "fail")
+            self.assertEqual(checks["native_check"], "skipped")
+        finally:
+            path.unlink()
+
+    @unittest.skipIf(WINDOWS, "Linux launcher integrity validation")
+    def test_launcher_digest_mismatch_is_rejected(self):
+        text = WRAPPER.read_text(encoding="utf-8")
+        digest = "5845f45d8d98a13d072cc3d0409c2a6e9970c923ba18a0374e3677c9404477cb"
+        self.assertEqual(text.count(digest), 1)
+        with tempfile.NamedTemporaryFile(dir=WRAPPER.parent, delete=False) as f:
+            path = Path(f.name)
+            f.write(text.replace(digest, "0" * 64).encode("utf-8"))
+        try:
+            checks = self.report(invoke(["--json"], wrapper=path), 1)
+            self.assertEqual(checks["native_build"], "pass")
+            self.assertEqual(checks["native_run"], "fail")
+        finally:
+            path.unlink()
 
 
 if __name__ == "__main__":
