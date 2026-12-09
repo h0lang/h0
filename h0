@@ -382,17 +382,26 @@ case "$cmd" in
         fi
         ;;
     check)
+        if [ $# -lt 1 ]; then
+            printf 'usage: h0 check <file.h0> [--target TARGET] [--sandbox] [--with mod.h0...]\n' >&2
+            exit 2
+        fi
         src=$1; shift
         target="linux"; extra=""; sandbox=0
         while [ $# -gt 0 ]; do
             case "$1" in
-                --target) target=$2; shift 2 ;;
-                --with) extra="$extra $2"; shift 2 ;;
+                --target|--with)
+                    if [ $# -lt 2 ] || [ -z "$2" ]; then
+                        printf 'missing value for %s\n' "$1" >&2; exit 2
+                    fi
+                    case "$2" in --*) printf 'missing value for %s\n' "$1" >&2; exit 2 ;; esac
+                    if [ "$1" = --target ]; then target=$2; else extra="$extra $2"; fi
+                    shift 2 ;;
                 --sandbox) sandbox=1; shift ;;
-                *) echo "unknown option: $1" >&2; exit 2 ;;
+                *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
             esac
         done
-        case "$target" in win) mode=5 ;; linux) mode=6 ;; rv64) mode=7 ;; win-gui) mode=9 ;; rv64-boot) mode=26 ;; *) exit 2 ;; esac
+        case "$target" in win) mode=5 ;; linux) mode=6 ;; rv64) mode=7 ;; win-gui) mode=9 ;; rv64-boot) mode=26 ;; *) printf 'unknown target: %s\n' "$target" >&2; exit 2 ;; esac
         prepare_source "$src" "$extra"
         trap 'cleanup_prep' EXIT
         if [ "$sandbox" -eq 1 ]; then audit_source "$PREP_PATH" 1 1; fi

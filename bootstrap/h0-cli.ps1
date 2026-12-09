@@ -368,16 +368,33 @@ switch ($Command) {
         } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }
     "check" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        if ($Rest.Count -lt 1) {
+            [Console]::Error.WriteLine("usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]")
+            exit 2
+        }
         $target = "win"; $withMods = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
-            if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
-            elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
+            if ($Rest[$i] -in @("--target", "--with")) {
+                $option = [string]$Rest[$i]
+                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or ([string]$Rest[$i + 1]).StartsWith("--")) {
+                    [Console]::Error.WriteLine("missing value for $option")
+                    exit 2
+                }
+                if ($option -eq "--target") { $target = [string]$Rest[++$i] }
+                else { $withMods += $Rest[++$i] }
+            }
             elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
+            else {
+                [Console]::Error.WriteLine("unknown option: $($Rest[$i])")
+                exit 2
+            }
         }
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
-        if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
+        if (-not $modeMap.ContainsKey($target)) {
+            [Console]::Error.WriteLine("unknown target: $target")
+            exit 2
+        }
+        $src = (Resolve-Path $Rest[0]).Path
         $prep = Prepare-Source $src $withMods
         try {
             if ($sandbox) {
