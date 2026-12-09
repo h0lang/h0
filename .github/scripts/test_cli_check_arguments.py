@@ -18,6 +18,7 @@ class CheckArguments(unittest.TestCase):
         cls.invalid = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.with_source = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.module = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
+        cls.dash_module = ROOT / ('--h0-check-args-' + secrets.token_hex(8) + '.h0')
         with cls.valid.open('xb') as handle:
             handle.write(b'0 .42\n')
         with cls.invalid.open('xb') as handle:
@@ -25,6 +26,8 @@ class CheckArguments(unittest.TestCase):
         with cls.with_source.open('xb') as handle:
             handle.write(b'0 :keep\t42\n')
         with cls.module.open('xb') as handle:
+            handle.write(b'1keep a\n')
+        with cls.dash_module.open('xb') as handle:
             handle.write(b'1keep a\n')
         cls.env = os.environ.copy()
         cls.env.update(TEMP=str(cls.out), TMP=str(cls.out), TMPDIR=str(cls.out), PYTHONDONTWRITEBYTECODE='1')
@@ -75,6 +78,14 @@ class CheckArguments(unittest.TestCase):
     def test_unknown_target_rejected(self):
         self.rejected(['--target', 'not-a-target'], 'unknown target: not-a-target')
 
+    def test_bad_target_not_hidden_by_later_target(self):
+        self.rejected(['--target', 'bogus', '--target', 'win'], 'unknown target: bogus')
+
+    def test_valid_repeated_targets_preserved(self):
+        result = self.invoke(str(self.valid), '--target', 'linux', '--target', 'win')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), 'ok')
+
     def test_explicit_target(self):
         result = self.invoke(str(self.valid), '--target', 'win')
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -87,6 +98,11 @@ class CheckArguments(unittest.TestCase):
 
     def test_explicit_module_preserved(self):
         result = self.invoke(str(self.with_source), '--with', str(self.module))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), 'ok')
+
+    def test_dash_prefixed_module_path_preserved(self):
+        result = self.invoke(str(self.with_source), '--with', self.dash_module.name)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.strip(), 'ok')
 

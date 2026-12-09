@@ -394,8 +394,13 @@ case "$cmd" in
                     if [ $# -lt 2 ] || [ -z "$2" ]; then
                         printf 'missing value for %s\n' "$1" >&2; exit 2
                     fi
-                    case "$2" in --*) printf 'missing value for %s\n' "$1" >&2; exit 2 ;; esac
-                    if [ "$1" = --target ]; then target=$2; else extra="$extra $2"; fi
+                    case "$2" in --target|--with|--sandbox) printf 'missing value for %s\n' "$1" >&2; exit 2 ;; esac
+                    if [ "$1" = --target ]; then
+                        case "$2" in
+                            win|linux|rv64|win-gui|rv64-boot) target=$2 ;;
+                            *) printf 'unknown target: %s\n' "$2" >&2; exit 2 ;;
+                        esac
+                    else extra="$extra $2"; fi
                     shift 2 ;;
                 --sandbox) sandbox=1; shift ;;
                 *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
