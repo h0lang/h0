@@ -1,0 +1,2 @@
+# Optional source-check MCP bridge; Python 3.11+.
+mcp==2.3.0

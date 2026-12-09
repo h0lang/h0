@@ -1,0 +1,137 @@
+"""Optional stdio MCP bridge to an existing host-native H0 seed's check modes.
+
+Requires Python 3.11+ and MCP Python SDK 2.3.0 to serve. The checker core uses
+only the standard library. It does not build or run submitted programs, create
+directories, write source files, or download a compiler. Configure the trusted
+host seed and an existing toolchain directory explicitly.
+"""
+import argparse
+from dataclasses import dataclass
+import hashlib
+from pathlib import Path
+import re
+import subprocess
+import sys
+import threading
+from typing import Annotated, Literal
+
+Target = Literal['windows', 'linux', 'rv64']
+MODES = {'windows': '5', 'linux': '6', 'rv64': '7'}
+MAX_SOURCE_BYTES = 65536
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    valid: bool
+    target: Target
+    native_exit: int
+    diagnostic: str
+    compiler_sha256: str
+    check_only: Literal[True]
+
+
+class NativeCheckError(RuntimeError):
+    """Tool operation failed; distinct from a native source rejection."""
+
+
+class NativeChecker:
+    def __init__(self, compiler, toolchain_root, expected_sha256=None, timeout_seconds=10):
+        self.compiler = Path(compiler).resolve(strict=True)
+        self.toolchain_root = Path(toolchain_root).resolve(strict=True)
+        if not self.compiler.is_file() or not self.toolchain_root.is_dir():
+            raise ValueError('Supply a native compiler file and an existing toolchain directory')
+        if not 0 < timeout_seconds <= 60:
+            raise ValueError('timeout-seconds must be greater than zero and at most 60')
+        self.timeout_seconds = timeout_seconds
+        self.compiler_sha256 = hashlib.sha256(self.compiler.read_bytes()).hexdigest()
+        if expected_sha256 is not None:
+            if not re.fullmatch(r'[0-9a-fA-F]{64}', expected_sha256):
+                raise ValueError('compiler-sha256 must contain 64 hexadecimal characters')
+            if self.compiler_sha256 != expected_sha256.lower():
+                raise ValueError('Compiler SHA-256 does not match the configured checksum')
+        if sys.platform not in ('win32', 'linux'):
+            raise ValueError('This bridge requires a Windows or Linux host and its matching native seed')
+        self.host_target = 'windows' if sys.platform == 'win32' else 'linux'
+        self.lock = threading.Lock()
+
+    def check(self, source, target=None) -> CheckResult:
+        target = self.host_target if target is None else target
+        if not isinstance(target, str) or target not in MODES:
+            raise ValueError('target must be windows, linux or rv64')
+        if not isinstance(source, str):
+            raise ValueError('source must be a UTF-8 string')
+        try:
+            tape = source.encode('utf-8')
+        except UnicodeEncodeError as error:
+            raise ValueError('source must contain valid UTF-8 scalar values') from error
+        if len(tape) > MAX_SOURCE_BYTES:
+            raise ValueError('source exceeds the 65536-byte UTF-8 limit')
+        with self.lock:
+            try:
+                if hashlib.sha256(self.compiler.read_bytes()).hexdigest() != self.compiler_sha256:
+                    raise NativeCheckError('Compiler file changed after server configuration')
+                run = subprocess.run([str(self.compiler), MODES[target]], input=tape,
+                                     cwd=self.toolchain_root, capture_output=True,
+                                     timeout=self.timeout_seconds)
+            except subprocess.TimeoutExpired as error:
+                raise NativeCheckError('Native source check exceeded its configured timeout') from error
+            except OSError as error:
+                raise NativeCheckError('Could not read or launch the configured native compiler') from error
+        diagnostic = (run.stdout + run.stderr).decode('utf-8', errors='replace')
+        if run.returncode not in (0, 2):
+            raise NativeCheckError('Native checker ended outside its documented exit protocol')
+        if run.returncode == 0 and (run.stdout.strip() != b'ok' or run.stderr):
+            raise NativeCheckError('Native checker did not return its documented success response')
+        if run.returncode == 2 and not diagnostic.strip():
+            raise NativeCheckError('Native checker rejected source without a diagnostic')
+        return CheckResult(valid=run.returncode == 0, target=target, native_exit=run.returncode,
+                           diagnostic='' if run.returncode == 0 else diagnostic[:8192],
+                           compiler_sha256=self.compiler_sha256, check_only=True)
+
+
+def make_server(checker):
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+    from mcp.types import ToolAnnotations
+    from pydantic import Field
+
+    server = MCPServer(
+        'h0-compiler-check', version='0.1.0', log_level='WARNING',
+        instructions='Check H0 source with the configured native seed. Valid syntax is not a behavior proof. '
+                     'Use the native seed subset and run independent behavior fixtures separately.')
+
+    @server.tool(
+        name='h0_check_source',
+        description='Check a complete H0 Tape source string with the actual native seed frontend. '
+                    'Returns valid=false with compiler diagnostics on rejection. Does not build or run '
+                    'the submitted program. Native seed subset, not the full Python compiler grammar. '
+                    'Source is limited to 65536 UTF-8 bytes; standard imports use the configured toolchain directory.',
+        annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                                    idempotent_hint=True, open_world_hint=False),
+        structured_output=True)
+    def h0_check_source(source: Annotated[str, Field(max_length=MAX_SOURCE_BYTES)],
+                        target: Target = checker.host_target) -> CheckResult:
+        try:
+            return checker.check(source, target)
+        except (NativeCheckError, ValueError) as error:
+            raise ToolError(str(error)) from error
+
+    return server
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compiler', required=True, type=Path, help='Host-native seed executable, not the CLI wrapper')
+    parser.add_argument('--toolchain-root', required=True, type=Path, help='Existing H0 root containing std/')
+    parser.add_argument('--compiler-sha256', help='Optional expected seed checksum; archive checksums differ')
+    parser.add_argument('--timeout-seconds', type=float, default=10)
+    args = parser.parse_args()
+    try:
+        checker = NativeChecker(args.compiler, args.toolchain_root, args.compiler_sha256, args.timeout_seconds)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    make_server(checker).run(transport='stdio')
+
+
+if __name__ == '__main__':
+    main()
