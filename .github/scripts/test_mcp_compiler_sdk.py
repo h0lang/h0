@@ -23,6 +23,9 @@ async def main():
     digest = hashlib.sha256(SEED.read_bytes()).hexdigest()
     results = []
     run_label = secrets.token_hex(6)
+    path = Path(os.environ.get('H0_MCP_SDK_REPORT',str(OUT/('mcp-compiler-sdk-'+run_label+'-verification.json'))))
+    if path.exists():
+        raise FileExistsError('Explicit SDK report path already exists: '+str(path))
     for mode in ('legacy','auto'):
         params = StdioServerParameters(command=sys.executable,
                  args=['-B',str(HELPER),'--compiler',str(SEED),'--toolchain-root',str(ROOT),
@@ -77,12 +80,12 @@ async def main():
     report = {'mcp_sdk':importlib.metadata.version('mcp'),'python':sys.version,
               'compiler_sha256':digest,'helper_sha256':hashlib.sha256(HELPER.read_bytes()).hexdigest(),
               'sessions':results,'model_calls':0,'new_directories_created':False}
-    path = Path(os.environ.get('H0_MCP_SDK_REPORT',str(OUT/'mcp-compiler-sdk-verification.json')))
     with path.open('x',encoding='utf-8') as handle:
         json.dump(report,handle,ensure_ascii=False,indent=2)
     print(json.dumps({'mcp_sdk':report['mcp_sdk'],'sessions':len(results),
                       'protocols':[x['protocol_version'] for x in results],
-                      'tool_calls':sum(len(x['calls'])+len(x['recovery_checks']) for x in results),'model_calls':0}),flush=True)
+                      'tool_calls':sum(len(x['calls'])+len(x['recovery_checks']) for x in results),
+                      'report_path':str(path),'model_calls':0}),flush=True)
 
 
 if __name__ == '__main__':

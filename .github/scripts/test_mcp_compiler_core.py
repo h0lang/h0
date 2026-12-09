@@ -91,6 +91,13 @@ class CompilerBridge(unittest.TestCase):
                 with self.assertRaises(bridge.NativeCheckError):
                     self.checker.check('0 .42\n')
 
+    def test_rejection_requires_diagnostic(self):
+        for output in (b'',b' \n\t'):
+            with patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],2,output,b'')):
+                with self.assertRaises(bridge.NativeCheckError):
+                    self.checker.check('0 .42\n')
+        self.assertIn('E102',self.checker.check('0 ???\n').diagnostic)
+
     def test_changed_compiler_rejected_before_launch(self):
         with patch.object(bridge.Path,'read_bytes',return_value=b'changed'),patch.object(bridge.subprocess,'run') as launch:
             with self.assertRaises(bridge.NativeCheckError):

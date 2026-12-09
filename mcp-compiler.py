@@ -82,6 +82,8 @@ class NativeChecker:
             raise NativeCheckError('Native checker ended outside its documented exit protocol')
         if run.returncode == 0 and (run.stdout.strip() != b'ok' or run.stderr):
             raise NativeCheckError('Native checker did not return its documented success response')
+        if run.returncode == 2 and not diagnostic.strip():
+            raise NativeCheckError('Native checker rejected source without a diagnostic')
         return CheckResult(valid=run.returncode == 0, target=target, native_exit=run.returncode,
                            diagnostic='' if run.returncode == 0 else diagnostic[:8192],
                            compiler_sha256=self.compiler_sha256, check_only=True)

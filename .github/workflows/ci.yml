@@ -84,7 +84,9 @@ jobs:
           TEMP: ${{ github.workspace }}
           TMP: ${{ github.workspace }}
           TMPDIR: ${{ github.workspace }}
-        run: python -B .github/scripts/test_mcp_compiler_sdk.py
+        run: |
+          python -B .github/scripts/test_mcp_compiler_sdk.py
+          python -B .github/scripts/test_mcp_compiler_sdk.py
 
   verify-windows:
     needs: [review_scope]
@@ -140,4 +142,6 @@ jobs:
           TEMP: ${{ github.workspace }}
           TMP: ${{ github.workspace }}
           TMPDIR: ${{ github.workspace }}
-        run: python -B .github/scripts/test_mcp_compiler_sdk.py
+        run: |
+          python -B .github/scripts/test_mcp_compiler_sdk.py
+          python -B .github/scripts/test_mcp_compiler_sdk.py
