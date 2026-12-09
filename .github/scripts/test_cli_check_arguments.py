@@ -20,6 +20,7 @@ class CheckArguments(unittest.TestCase):
         cls.module = ROOT / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.dash_module = ROOT / ('--h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.uppercase_module = ROOT / '--SANDBOX'
+        cls.ignorable_module = ROOT / '--sand\u00adbox'
         with cls.valid.open('xb') as handle:
             handle.write(b'0 .42\n')
         with cls.invalid.open('xb') as handle:
@@ -37,6 +38,12 @@ class CheckArguments(unittest.TestCase):
         else:
             with cls.uppercase_module.open('xb') as handle:
                 handle.write(b'1keep a\n')
+        if cls.ignorable_module.exists():
+            if cls.ignorable_module.read_bytes() != b'1keep a\n':
+                raise ValueError('Existing Unicode module file differs from the test fixture')
+        else:
+            with cls.ignorable_module.open('xb') as handle:
+                handle.write(b'1keep a\n')
         cls.env = os.environ.copy()
         cls.env.update(TEMP=str(cls.out), TMP=str(cls.out), TMPDIR=str(cls.out), PYTHONDONTWRITEBYTECODE='1')
         if os.name == 'nt':
@@ -47,7 +54,7 @@ class CheckArguments(unittest.TestCase):
 
     def invoke(self, *args):
         return subprocess.run(self.cli + ['check'] + list(args), cwd=ROOT, env=self.env,
-                              capture_output=True, text=True, encoding='utf-8', timeout=30)
+                              capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
 
     def rejected(self, arguments, message):
         result = self.invoke(str(self.valid), *arguments)
@@ -76,6 +83,12 @@ class CheckArguments(unittest.TestCase):
 
     def test_uppercase_target_rejected(self):
         self.rejected(['--target', 'WIN'], 'unknown target: WIN')
+
+    def test_culture_ignorable_option_character_rejected(self):
+        self.rejected(['--sand\u00adbox'], 'unknown option:')
+
+    def test_culture_ignorable_target_character_rejected(self):
+        self.rejected(['--target', 'wi\u00adn'], 'unknown target:')
 
     def test_missing_target_value(self):
         self.rejected(['--target'], 'missing value for --target')
@@ -122,6 +135,11 @@ class CheckArguments(unittest.TestCase):
 
     def test_uppercase_option_spelling_is_valid_module_operand(self):
         result = self.invoke(str(self.with_source), '--with', self.uppercase_module.name)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), 'ok')
+
+    def test_unicode_option_lookalike_is_valid_module_operand(self):
+        result = self.invoke(str(self.with_source), '--with', self.ignorable_module.name)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.strip(), 'ok')
 

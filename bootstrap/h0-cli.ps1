@@ -11,6 +11,14 @@ function Get-Compiler {
     throw "No native H0 compiler found under $root"
 }
 
+function Test-OrdinalCheckToken {
+    param([string]$Value, [string[]]$Allowed)
+    foreach ($token in $Allowed) {
+        if ([string]::Equals($Value, $token, [StringComparison]::Ordinal)) { return $true }
+    }
+    return $false
+}
+
 function Show-Help {
     @"
 H0 Native Self-Hosted CLI (zero external dependencies)
@@ -375,15 +383,15 @@ switch ($Command) {
         $target = "win"; $withMods = @(); $sandbox = $false
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
         for ($i = 1; $i -lt $Rest.Count; $i++) {
-            if ($Rest[$i] -cin @("--target", "--with")) {
+            if (Test-OrdinalCheckToken $Rest[$i] @("--target", "--with")) {
                 $option = [string]$Rest[$i]
-                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or $Rest[$i + 1] -cin @("--target", "--with", "--sandbox")) {
+                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or (Test-OrdinalCheckToken $Rest[$i + 1] @("--target", "--with", "--sandbox"))) {
                     [Console]::Error.WriteLine("missing value for $option")
                     exit 2
                 }
-                if ($option -ceq "--target") {
+                if ([string]::Equals($option, "--target", [StringComparison]::Ordinal)) {
                     $value = [string]$Rest[++$i]
-                    if ($value -cnotin @("win", "linux", "rv64", "win-gui", "rv64-boot")) {
+                    if (-not (Test-OrdinalCheckToken $value @("win", "linux", "rv64", "win-gui", "rv64-boot"))) {
                         [Console]::Error.WriteLine("unknown target: $value")
                         exit 2
                     }
@@ -391,7 +399,7 @@ switch ($Command) {
                 }
                 else { $withMods += $Rest[++$i] }
             }
-            elseif ($Rest[$i] -ceq "--sandbox") { $sandbox = $true }
+            elseif ([string]::Equals([string]$Rest[$i], "--sandbox", [StringComparison]::Ordinal)) { $sandbox = $true }
             else {
                 [Console]::Error.WriteLine("unknown option: $($Rest[$i])")
                 exit 2
