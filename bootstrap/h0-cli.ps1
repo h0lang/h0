@@ -11,6 +11,14 @@ function Get-Compiler {
     throw "No native H0 compiler found under $root"
 }
 
+function Test-OrdinalCheckToken {
+    param([string]$Value, [string[]]$Allowed)
+    foreach ($token in $Allowed) {
+        if ([string]::Equals($Value, $token, [StringComparison]::Ordinal)) { return $true }
+    }
+    return $false
+}
+
 function Show-Help {
     @"
 H0 Native Self-Hosted CLI (zero external dependencies)
@@ -368,16 +376,36 @@ switch ($Command) {
         } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }
     "check" {
-        if ($Rest.Count -lt 1) { throw "usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]" }
-        $src = (Resolve-Path $Rest[0]).Path
-        $target = "win"; $withMods = @(); $sandbox = $false
-        for ($i = 1; $i -lt $Rest.Count; $i++) {
-            if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
-            elseif ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
-            elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
+        if ($Rest.Count -lt 1) {
+            [Console]::Error.WriteLine("usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]")
+            exit 2
         }
+        $target = "win"; $withMods = @(); $sandbox = $false
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
-        if (-not $modeMap.ContainsKey($target)) { throw "unknown target: $target" }
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            if (Test-OrdinalCheckToken $Rest[$i] @("--target", "--with")) {
+                $option = [string]$Rest[$i]
+                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or (Test-OrdinalCheckToken $Rest[$i + 1] @("--target", "--with", "--sandbox"))) {
+                    [Console]::Error.WriteLine("missing value for $option")
+                    exit 2
+                }
+                if ([string]::Equals($option, "--target", [StringComparison]::Ordinal)) {
+                    $value = [string]$Rest[++$i]
+                    if (-not (Test-OrdinalCheckToken $value @("win", "linux", "rv64", "win-gui", "rv64-boot"))) {
+                        [Console]::Error.WriteLine("unknown target: $value")
+                        exit 2
+                    }
+                    $target = $value
+                }
+                else { $withMods += $Rest[++$i] }
+            }
+            elseif ([string]::Equals([string]$Rest[$i], "--sandbox", [StringComparison]::Ordinal)) { $sandbox = $true }
+            else {
+                [Console]::Error.WriteLine("unknown option: $($Rest[$i])")
+                exit 2
+            }
+        }
+        $src = (Resolve-Path $Rest[0]).Path
         $prep = Prepare-Source $src $withMods
         try {
             if ($sandbox) {
