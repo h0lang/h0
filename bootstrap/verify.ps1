@@ -20,6 +20,7 @@ function Build-Exe($SrcRel, $OutName) {
 Write-Host "`n=== [2/4] Auditing All Examples Across Native Targets (Standalone + Multi-Module Bundles) ==="
 $bundles = @{
     "number.h0"          = @("std/num.h0")
+    "scalar-library.h0"  = @("std/scalar.h0")
     "gzip.h0"            = @("std/gzip.h0", "std/gzip-encode.h0")
     "text-editor.h0"     = @("std/editor-pieces.h0", "std/editor-stream.h0")
     "redis-subset.h0"    = @("std/resp2.h0", "std/redis-store.h0", "std/redis-commands.h0", "std/redis-loop.h0")
