@@ -1,47 +1,71 @@
-# Native compiler checking over MCP
-
-`mcp-compiler.py` exposes `h0_check_source` over local stdio using MCP Python SDK 2.3.0. It calls an explicitly configured host-native H0 seed in source-check mode, returning source acceptance or the compiler's diagnostic. It does not build or run the submitted program, write source/output files or download/install tools.
-
-This optional Python adapter requires Python 3.11+ and the SDK listed in `requirements-mcp-compiler.txt`. It is separate from the native five-tool [h0-mcp utility server](https://github.com/h0lang/h0-mcp), and from older native compiler archives. Use an existing environment containing those dependencies and a checksum-verified native toolchain.
-
-## Configure a client
-
-Pass the seed executable itself and the existing toolchain root containing `std/`. Use absolute host paths. For example, an MCP client's stdio configuration can contain:
-
-```json
-{
-  "mcpServers": {
-    "h0-compiler-check": {
-      "command": "/absolute/path/to/python",
-      "args": ["-B", "/absolute/path/to/mcp-compiler.py",
-               "--compiler", "/absolute/path/to/h0/bootstrap/seed/h0-linux-x64",
-               "--toolchain-root", "/absolute/path/to/h0",
-               "--compiler-sha256", "569a72b7a4f0b21627e65046e581712e4b5a2cd2e6a4436dec6679be99d64cae"]
-    }
-  }
-}
-```
-
-On Windows x64 use the matching Python executable and `h0-windows-x64.exe`. The current released seed hash is `815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2`; the Linux x64 seed hash is shown above. These are seed-file hashes, not native archive hashes. `--compiler-sha256` is optional; when supplied, a mismatch stops startup. Before each check, the bridge compares the compiler file hash with its configured hash.
-
-## Tool contract
-
-Call `h0_check_source` with a `source` string and optional `target`: `windows`, `linux` or `rv64` (default: host). The native seed supports a subset of full Tape. Standard-library imports are read relative to the configured toolchain root. Input is limited to 65,536 UTF-8 bytes.
-
-```json
-{"source":"0 :missing\n","target":"linux"}
-```
-
-Source rejection is a completed check, returned with `valid: false`, `native_exit: 2` and the actual diagnostic (for this example, E103). Valid source returns `valid: true`, `native_exit: 0` and an empty diagnostic. Results also identify the target, configured compiler SHA-256 and `check_only: true`. Diagnostic text is capped at 8,192 characters. Invalid arguments, native process failures and rejection responses without a diagnostic are tool errors. Each native subprocess has a timeout: 10 seconds by default, configurable with `--timeout-seconds` up to 60. Checks are serialized.
-
-Compiler acceptance does not establish intended behavior. Use independent [scalar fixtures](SCALAR-CHECK.md) or the project's actual target tests after editing.
-
-## Verification
-
-The 15 focused core tests use real native checks for all three targets, standard imports, Unicode comments and E102/E103 rejection. They also exercise input limits, checksum configuration, timeout/failure handling and recovery. Run `python -B .github/scripts/test_mcp_compiler_core.py`.
-
-The SDK replay launches actual stdio subprocesses in explicit legacy and automatic modes. It checks the tool schema, valid/invalid source, argument errors and successful checks after errors. With SDK 2.3.0 on Windows/Python 3.13, both 2025-11-25 and 2026-07-28 protocols completed 30 tool calls in total. Two consecutive replays in the same checkout completed 60 tool calls with distinct default report files. Native core tests passed on Windows and Linux under WSL. The normal Windows/Linux CI jobs additionally install the optional SDK under Python 3.11 and run `python -B .github/scripts/test_mcp_compiler_sdk.py` twice before integration, checking repeatability. Default SDK report names are unique per replay. An explicitly configured `H0_MCP_SDK_REPORT` must name a new file; existing files are preserved. These are client/protocol/compiler checks without a model or API key; no agent-task accuracy improvement is established.
+# Native compiler checking over MCP
 
-## Optional Docker build route
+Adapter 0.2.0 exposes `h0_check_source` over local stdio using MCP Python SDK 2.3.0. It calls an explicitly configured host-native H0 seed in source-check mode. It does not build or run submitted programs, write source/output files, create directories or download/install tools.
 
-The [compiler MCP image workflow and configuration](.github/container/compiler-mcp/README.md) package this same adapter and its native seed for Linux amd64. The host then needs Docker rather than a separate Python/SDK environment. Pull-request CI builds and exercises the image; publishing is a separate successful main-branch workflow with an explicit publish input. See that guide for publication status, the runtime flags and verification scope.
+This optional adapter requires Python 3.11+ and `requirements-mcp-compiler.txt`. It is separate from the native five-tool [h0-mcp utility server](https://github.com/h0lang/h0-mcp) and from native compiler archives. Use an existing dependency environment and a checksum-verified native toolchain.
+
+## Configure a client
+
+Pass the seed executable itself and the existing toolchain root containing `std/`, using absolute host paths:
+
+```json
+{
+  "mcpServers": {
+    "h0-compiler-check": {
+      "command": "/absolute/path/to/python",
+      "args": ["-B", "/absolute/path/to/mcp-compiler.py",
+               "--compiler", "/absolute/path/to/h0/bootstrap/seed/h0-linux-x64",
+               "--toolchain-root", "/absolute/path/to/h0",
+               "--compiler-sha256", "569a72b7a4f0b21627e65046e581712e4b5a2cd2e6a4436dec6679be99d64cae"]
+    }
+  }
+}
+```
+
+On Windows x64 use the matching Python executable and `h0-windows-x64.exe`. Its released seed SHA-256 is `815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2`. These are seed-file hashes, not archive hashes. `--compiler-sha256` is optional; a supplied mismatch stops startup. Each check also verifies that the configured compiler file has not changed.
+
+## Tool contract
+
+Supply a `source` string and optional `target`: `windows`, `linux` or `rv64` (default: host). The native seed supports a subset of full Tape. The existing toolchain root is the native process's working directory. The input limit is 65,536 UTF-8 bytes. The bridge does not process the CLI's `# std/scalar.h0` module-loading comments: include module bodies in a direct input string, as explained in [the scalar library guide](SCALAR-LIBRARY.md).
+
+```json
+{"source":"0 :missing\n","target":"linux"}
+```
+
+Source rejection completes the check with `valid: false`, `native_exit: 2` and the native diagnostic text. Accepted source returns `valid: true`, `native_exit: 0` and an empty diagnostic. Every result retains the configured compiler hash, target and `check_only: true`. Invalid arguments, unexpected process exits, timeouts and a rejection without diagnostic text are tool errors. Checks are serialized. Native subprocesses time out after 10 seconds by default; `--timeout-seconds` can select a value above zero and at most 60.
+
+## Structured diagnostics in 0.2.0
+
+The existing result fields and raw diagnostic text are retained. Two additional fields describe the text:
+
+- `diagnostic_info`: an object when a complete recognized native message can be parsed; otherwise null.
+- `diagnostic_truncated`: true when rejected-source diagnostic text exceeded the existing 8,192-character limit. In that case metadata is null and the returned text is its first 8,192 characters.
+
+For the missing-label example above, the metadata object contains:
+
+```json
+{
+  "code": "E103",
+  "message": "unknown call label",
+  "section": 1,
+  "line": 1,
+  "column": 3,
+  "hint": "call as :name<TAB>args or append std/*.h0; run 'h0 index' to list labels"
+}
+```
+
+`diagnostic_truncated` is false for that example. The metadata's code, message, optional section/line/column and hint are extracted from native text. The parser recognizes the current single-sentence format; unrecognized formats keep their raw text with null metadata. Valid source also has null metadata and a false truncation flag.
+
+Missing positions stay null. An empty input currently produces E101 without a location, while an invalid function header can report a line/column without a section. No position is inferred from the submitted source. Coordinates remain native-reported: they are not converted to UTF-16 editor offsets, byte offsets, original-file locations or patch ranges. The bridge does not apply a repair or interpret a hint as a command.
+
+Compiler acceptance does not establish intended behavior. Use independent [scalar fixtures](SCALAR-CHECK.md) or actual target tests after editing. Structured diagnostics do not establish improved model-task accuracy.
+
+## Verification
+
+Run `python -B .github/scripts/test_mcp_compiler_core.py`. The 21 focused tests combine real native frontend checks with mocked timeout/protocol/truncation failures. Native cases cover all three targets, E101/E102/E103, missing locations, multi-section input, Unicode comments and a non-BMP character before an error. Other cases preserve unknown or malformed messages, check the exact 8,192-character boundary and reject partial metadata after truncation.
+
+With SDK 2.3.0 installed, run `python -B .github/scripts/test_mcp_compiler_sdk.py`. One replay launches actual stdio sessions in explicit legacy and automatic modes and performs 50 tool calls in total, including error recovery. It checks output schema fields, nullable coordinates, native code/location/hint values and successful checks after errors. CI repeats this script twice on each Windows/Linux host under Python 3.11. Reports use unique default names in an existing output directory. An explicit `H0_MCP_SDK_REPORT` must name a new file; existing files are preserved. No model or API key is used.
+
+## Optional Docker route
+
+The [compiler MCP image workflow and configuration](.github/container/compiler-mcp/README.md) bundle this adapter and the native seed for Linux amd64. Adapter 0.2.0 uses a new image tag; older immutable digests keep their previous adapter version. PR CI builds and tests the image. Publishing requires a successful main-branch workflow with its explicit publish input. The image replay performs four SDK sessions and 100 tool calls with networking disabled and a read-only filesystem. See the container guide for publication status and runtime flags.

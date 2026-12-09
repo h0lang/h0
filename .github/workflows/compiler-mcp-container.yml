@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/h0lang/h0-compiler:mcp-0.1.0-20261209-r1
+  IMAGE: ghcr.io/h0lang/h0-compiler:mcp-0.2.0-20261209-r1
   PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
