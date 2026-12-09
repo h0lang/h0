@@ -75,6 +75,7 @@ def cli(*args, executable=CLI):
     arguments = list(map(str, args))
     environment = os.environ.copy()
     if WINDOWS:
+        environment['H0_SCALAR_CLI_IMPLEMENTATION'] = str(ROOT / 'bootstrap/h0-cli.ps1')
         # Expand private environment references once. Literal percent-delimited
         # text inside their values is not parsed as part of the command string.
         # The repository wrapper forwards %* without CALL (no second expansion).
@@ -100,6 +101,19 @@ def build_run(tape, label, extra=(), wrapper=CLI):
     cli('build', source, '-o', binary, *extra, executable=wrapper)
     result = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, timeout=15)
     return source, result.returncode
+
+
+def batch_fixture(name):
+    # Relocate only the thin wrapper's implementation lookup. All new fixture
+    # files stay in OUT, including when the toolchain itself is read-only.
+    text = (ROOT / 'h0.cmd').read_text(encoding='utf-8')
+    anchor = '"%~dp0bootstrap\\h0-cli.ps1"'
+    assert text.count(anchor) == 1
+    text = text.replace(anchor, '"%H0_SCALAR_CLI_IMPLEMENTATION%"', 1)
+    path = OUT / (PREFIX + name)
+    with path.open('x', encoding='utf-8', newline='\r\n') as handle:
+        handle.write(text)
+    return path
 
 
 def main():
@@ -135,20 +149,14 @@ def main():
     assert subprocess.run([str(example_binary)], cwd=ROOT, timeout=15).returncode == 0
     wrapper = CLI
     if WINDOWS:
-        # A new filename in the existing root exercises both quoted batch and
-        # quoted source/output paths without creating a directory.
-        wrapper = ROOT / (PREFIX + ' wrapper with spaces.cmd')
-        with wrapper.open('xb') as handle:
-            handle.write((ROOT / 'h0.cmd').read_bytes())
+        wrapper = batch_fixture(' wrapper with spaces.cmd')
     space_source, result = build_run('# std/scalar.h0\n0 ?D:distance\t3\t8\t5.1 0\n',
                                      'source and output with spaces', wrapper=wrapper)
     assert result == 0
     cli('check', space_source, executable=wrapper)
     os.environ['H0_SCALAR_EXPANSION_SENTINEL'] = 'WRONG_EXPANDED_FILENAME'
     if WINDOWS:
-        wrapper = ROOT / (PREFIX + ' wrapper %H0_SCALAR_EXPANSION_SENTINEL% ! &.cmd')
-        with wrapper.open('xb') as handle:
-            handle.write((ROOT / 'h0.cmd').read_bytes())
+        wrapper = batch_fixture(' wrapper %H0_SCALAR_EXPANSION_SENTINEL% ! &.cmd')
     literal_source, result = build_run('# std/scalar.h0\n0 ?D:distance\t3\t8\t5.1 0\n',
         'literal %H0_SCALAR_EXPANSION_SENTINEL% ! & ^ (path)', wrapper=wrapper)
     assert result == 0
@@ -163,6 +171,8 @@ def main():
               'source_and_output_paths_with_spaces': True,
               'batch_wrapper_path_with_spaces': WINDOWS,
               'literal_percent_and_shell_metacharacter_paths': True,
+              'batch_fixture_implementation_path_relocated': WINDOWS,
+              'all_verifier_artifacts_in_selected_output_directory': True,
               'model_calls': 0, 'scope': 'Finite pure-u64 behavior assertions, not arbitrary-input proof or model accuracy.'}
     path = OUT / (PREFIX + '-verification.json')
     with path.open('x', encoding='utf-8') as handle:
