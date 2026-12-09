@@ -45,6 +45,8 @@ jobs:
         run: python -B .github/scripts/test_cli_check_arguments.py
       - name: Check scalar fixtures against the native seed
         run: python -B .github/scripts/test_scalar_fixtures.py
+      - name: Check scalar expression grammar and native operators
+        run: python -B .github/scripts/test_scalar_expression_grammar.py
       - name: Run full H0 self-hosted verification suite
         run: sh bootstrap/verify.sh
       - name: Verify zero-dependency CLI wrapper
@@ -79,6 +81,8 @@ jobs:
         run: python -B .github/scripts/test_cli_check_arguments.py
       - name: Check scalar fixtures against the native seed
         run: python -B .github/scripts/test_scalar_fixtures.py
+      - name: Check scalar expression grammar and native operators
+        run: python -B .github/scripts/test_scalar_expression_grammar.py
       - name: Run full H0 self-hosted verification suite
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap\verify.ps1
