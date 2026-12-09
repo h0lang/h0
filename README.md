@@ -89,7 +89,7 @@ The skill routes local tool tasks to the task guide and verification recipes. It
 
 ### Native toolchain
 
-Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-03-r2.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-03-r2.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. The 2026-12-03 r2 archives include the [corpus JSON escaping fix](https://github.com/h0lang/h0/pull/56) and [POSIX path handling fix](https://github.com/h0lang/h0/pull/57); the native seed compiler is unchanged. A Git checkout or separate compiler toolchain is optional.
+Get the native toolchain for [Windows x64 (ZIP)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-09-r4.zip) or [Linux x64 (tar.gz)](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-09-r4.tar.gz). Each archive includes the CLI, native seed compiler, source and runnable examples. The 2026-12-09 r4 packaging revision includes [consistent native check argument handling](https://github.com/h0lang/h0/pull/110). Both exact archives passed extracted-package CI on their target operating system, including 23 argument regressions per host. See the [source and CI verification record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r4-verification-2026-12-09.json). A Git checkout or separate compiler toolchain is optional.
 
 Extract the archive and open a terminal in its `h0` directory.
 
@@ -105,7 +105,7 @@ Extract the archive and open a terminal in its `h0` directory.
 ./h0 run examples/calendar.h0 -- 2026
 ```
 
-The calendar starts with `2026-01`. Download integrity hashes are published in [native r2 SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r2-SHA256SUMS.txt). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
+The calendar starts with `2026-01`. Download integrity hashes are published in [native r4 SHA256SUMS](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-r4-SHA256SUMS.txt). Both distribution archives are tested after extraction on their target operating system. [Release details](https://github.com/h0lang/h0/releases/tag/v0.1.1)
 
 **Windows x64 with Scoop**
 
