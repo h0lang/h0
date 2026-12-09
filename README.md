@@ -31,6 +31,8 @@ codex plugin list --marketplace h0lang
 
 Start a new Codex session in your project. Use `/skills` to select H0 Tape and give Codex the file or change you want to work on.
 
+For a manual desktop installation, download the [portable H0 plugin v0.1.3 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tape-plugin-v0.1.3.zip) and verify its [SHA-256 checksum](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tape-plugin-v0.1.3-SHA256SUMS.txt). It includes H0 Tape and H0 native-tool instructions with their supporting references. Compiler and utility binaries are separate downloads. The [packaging verification](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-tape-plugin-v0.1.3-verification.json) records the clean Codex CLI installation and file hashes.
+
 **Claude Code plugin**
 
 With Git and Claude Code installed, add the Project H0 marketplace and install the plugin.
