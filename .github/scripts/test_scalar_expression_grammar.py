@@ -14,11 +14,21 @@ ROOT = Path(__file__).resolve().parents[2]
 MASK = (1 << 64) - 1
 
 
-def numeric_regex(rule):
-    # Only the regular literal/character-range portion of emitted GBNF is used.
-    tokens = re.findall(r'"(?:[^"\\]|\\.)*"|\[[^\]]+\](?:\{[0-9]+(?:,[0-9]*)?\})?|\|', rule)
+def numeric_regex(name, rules, active=()):
+    # Resolve the actual emitted regular numeric rules, including references.
+    assert name not in active, 'Cyclic numeric grammar reference'
+    rule = rules[name]
+    tokens = re.findall(r'"(?:[^"\\]|\\.)*"|\[[^\]]+\](?:\{[0-9]+(?:,[0-9]*)?\})?|[a-z][a-z0-9-]*|\|', rule)
     assert ''.join(tokens) == re.sub(r'\s+', '', rule)
-    return ''.join(re.escape(json.loads(t)) if t.startswith('"') else t for t in tokens)
+    parts = []
+    for token in tokens:
+        if token.startswith('"'):
+            parts.append(re.escape(json.loads(token)))
+        elif token.startswith('[') or token == '|':
+            parts.append(token)
+        else:
+            parts.append('(?:' + numeric_regex(token, rules, active+(name,)) + ')')
+    return ''.join(parts)
 
 
 def render(ast):
@@ -68,7 +78,7 @@ def main():
                          ('h0-windows-x64.exe' if mode == 0 else 'h0-linux-x64')))).resolve(strict=True)
     grammar = module.grammar('sample', 3, 3)
     rules = dict(line.split(' ::= ', 1) for line in grammar.splitlines() if ' ::= ' in line)
-    number = re.compile('(?:0|[1-9][0-9]{0,18}|' + numeric_regex(rules['u64-twenty']) + ')')
+    number = re.compile('(?:' + numeric_regex('unsigned', rules) + ')')
     rng = random.Random(2026120907)
     positives = [0,1,9,10,10**18,10**19-1,10**19,MASK-1,MASK]
     positives += [rng.randrange(MASK+1) for _ in range(1000)]
@@ -76,6 +86,13 @@ def main():
     negatives += [str(rng.randrange(MASK+1,10**20)) for _ in range(1000)]
     assert all(number.fullmatch(str(n)) for n in positives)
     assert not any(number.fullmatch(n) for n in negatives)
+    # These mutations must invalidate the numeric check itself.
+    mutations = ['"0" | [0-9]{1,20}', '"0" | [1-9] [0-9]{0,18}']
+    for replacement_rule in mutations:
+        changed = dict(rules, unsigned=replacement_rule)
+        pattern = re.compile('(?:' + numeric_regex('unsigned', changed) + ')')
+        assert not (all(pattern.fullmatch(str(n)) for n in positives)
+                    and not any(pattern.fullmatch(n) for n in negatives)), 'Numeric mutation escaped detection'
     assert len(module.grammar('eight',8,8)) < 8192
     for name, arity, depth in [('bad-name',3,3), ('ok',0,3), ('ok',9,3), ('ok',3,-1), ('ok',3,9)]:
         try:
@@ -150,6 +167,7 @@ def main():
               'seed_sha256':hashlib.sha256(seed.read_bytes()).hexdigest(),
               'grammar_generator_sha256':hashlib.sha256(grammar_path.read_bytes()).hexdigest(),
               'numeric_positive_cases':len(positives),'numeric_negative_cases':len(negatives),
+              'numeric_mutation_controls_rejected':len(mutations),
               'expression_exports':len(functions),'signature_exports':8,'arities_verified':list(range(1,9)),
               'native_behavior_cases':len(cases),
               'runs':runs,'new_directories_created':False}
