@@ -24,6 +24,8 @@ For u64 arithmetic or bit operations, consult the [native-checked scalar recipes
 
 For a deterministic, pure u64 export, use the source repository's [scalar fixture checker](https://github.com/h0lang/h0/blob/main/SCALAR-CHECK.md) with independent expected results. It reports the first mismatch as JSON, including the full u64 actual value. The checker needs Python 3.10+ and a host-native seed; it is not bundled in older native archives. Passing finite fixtures does not establish general correctness.
 
+For a client that accepts llama.cpp GBNF, the [pure-u64 expression grammar generator](https://github.com/h0lang/h0/blob/main/SCALAR-GRAMMAR.md) can constrain the signature and a bounded expression body. It does not cover full Tape, establish intended behavior or prevent arithmetic traps. Check completed output with the native compiler and independent fixtures.
+
 ## Adapt a byte-view pattern
 
 When implementing a loop over a shared byte view, start with the [checked byte-view patterns](references/byte-counters.md) for exact-byte counts, nonzero counts, ASCII digit ranges or a predicate-weighted byte sum. Match the view/scalar roles and the loop index lifetime before adapting the expression. Separate the matching predicate from the accumulator term: equality, an inclusive range, a count and a byte-value sum need different expressions. Then check and test the resulting function on its target.
