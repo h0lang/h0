@@ -30,6 +30,7 @@ Usage:
   ./h0 callers <file.h0> <ordinal> [--target linux|win|rv64]
   ./h0 expand <file.h0>
   ./h0 bundle <manifest> [-o <out.h0>]
+  ./h0 doctor [--json]
   ./h0 self-host
   ./h0 verify
 EOF
@@ -241,10 +242,83 @@ audit_source() {
     return "$rc"
 }
 
+doctor() {
+    if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --json ]; }; then
+        echo 'usage: h0 doctor [--json]' >&2; return 2
+    fi
+    doctor_format=${1:-text}
+    compiler_present=skipped; temporary_files=skipped; native_check=skipped; native_build=skipped; native_run=skipped
+    doctor_safe_temp() {
+        doctor_temp=$(CDPATH= cd -- "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P) || return 1
+        doctor_dir=$doctor_temp
+        doctor_uid=$(id -u) || return 1
+        while :; do
+            doctor_meta=$(stat -Lc '%a %u' -- "$doctor_dir" 2>/dev/null) || return 1
+            set -- $doctor_meta
+            [ "$#" -eq 2 ] || return 1
+            case "$1:$2" in *[!0-9:]*|:*|*:) return 1 ;; esac
+            [ "$2" -eq 0 ] || [ "$2" -eq "$doctor_uid" ] || return 1
+            doctor_bits=$((0$1))
+            if [ "$((doctor_bits & 0022))" -ne 0 ] && [ "$((doctor_bits & 01000))" -eq 0 ]; then return 1; fi
+            [ "$doctor_dir" = / ] && break
+            doctor_dir=${doctor_dir%/*}
+            [ -n "$doctor_dir" ] || doctor_dir=/
+        done
+    }
+    doctor_source=''; doctor_check=''; doctor_error=''; doctor_binary=''; doctor_output=''
+    doctor_cleanup() {
+        for doctor_file in "$doctor_source" "$doctor_check" "$doctor_error" "$doctor_binary" "$doctor_output"; do
+            if [ -n "$doctor_file" ]; then rm -f -- "$doctor_file"; fi
+        done
+    }
+    trap doctor_cleanup EXIT
+    trap 'exit 1' HUP INT TERM
+    if [ -x "$COMPILER" ]; then
+        compiler_present=pass
+        # Reserve every artifact independently. Use only the returned file paths.
+        if doctor_safe_temp &&
+           doctor_source=$(mktemp "$doctor_temp/h0-doctor-source.XXXXXXXX" 2>/dev/null) &&
+           doctor_check=$(mktemp "$doctor_temp/h0-doctor-check.XXXXXXXX" 2>/dev/null) &&
+           doctor_error=$(mktemp "$doctor_temp/h0-doctor-error.XXXXXXXX" 2>/dev/null) &&
+           doctor_binary=$(mktemp "$doctor_temp/h0-doctor-binary.XXXXXXXX" 2>/dev/null) &&
+           doctor_output=$(mktemp "$doctor_temp/h0-doctor-output.XXXXXXXX" 2>/dev/null); then
+            if printf '0 .42\n' > "$doctor_source"; then
+                temporary_files=pass
+                if (cd "$ROOT" && "$COMPILER" 6) < "$doctor_source" > "$doctor_check" 2> "$doctor_error"; then
+                    native_check=pass
+                    if (cd "$ROOT" && "$COMPILER" 1) < "$doctor_source" > "$doctor_binary" 2> "$doctor_error" && [ -s "$doctor_binary" ] && chmod u+x "$doctor_binary"; then
+                        native_build=pass
+                        doctor_exit=126
+                        doctor_helper="$ROOT/bootstrap/seed/h0-exec-linux-x64"
+                        doctor_helper_hash=$(sha256sum 2>/dev/null < "$doctor_helper") || doctor_helper_hash=''
+                        if [ -x "$doctor_helper" ] && [ "$doctor_helper_hash" = '5845f45d8d98a13d072cc3d0409c2a6e9970c923ba18a0374e3677c9404477cb  -' ]; then
+                            doctor_exit=0
+                            "$doctor_helper" "$doctor_binary" > "$doctor_output" 2> "$doctor_error" || doctor_exit=$?
+                        fi
+                        if [ "$doctor_exit" -eq 42 ]; then native_run=pass; else native_run=fail; fi
+                    else native_build=fail; fi
+                else native_check=fail; fi
+            else temporary_files=fail; fi
+        else temporary_files=fail; fi
+    else compiler_present=fail; fi
+    doctor_ready=true
+    for doctor_status in "$compiler_present" "$temporary_files" "$native_check" "$native_build" "$native_run"; do
+        if [ "$doctor_status" = fail ]; then doctor_ready=false; fi
+    done
+    if [ "$doctor_format" = --json ]; then
+        printf '{"schema_version":1,"platform":"linux-x64","ready":%s,"checks":{"compiler_present":"%s","temporary_files":"%s","native_check":"%s","native_build":"%s","native_run":"%s"}}\n' "$doctor_ready" "$compiler_present" "$temporary_files" "$native_check" "$native_build" "$native_run"
+    else
+        printf 'H0 local toolchain doctor (Linux x64)\ncompiler_present: %s\ntemporary_files: %s\nnative_check: %s\nnative_build: %s\nnative_run: %s\n' "$compiler_present" "$temporary_files" "$native_check" "$native_build" "$native_run"
+        echo 'This checks one tiny native program, not application compatibility.'
+    fi
+    [ "$doctor_ready" = true ]
+}
+
 cmd=${1:-help}
 if [ $# -gt 0 ]; then shift; fi
 
 case "$cmd" in
+    doctor) doctor "$@"; exit $? ;;
     help|-h|--help) usage; exit 0 ;;
     self-host) exec sh "$ROOT/bootstrap/rebuild.sh" --fixed-point "$@" ;;
     verify) exec sh "$ROOT/bootstrap/verify.sh" "$@" ;;

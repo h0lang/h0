@@ -26,6 +26,7 @@ jobs:
         run: |
           python -B - <<'PY'
           import hashlib
+          import json
           import os
           from pathlib import Path
           import subprocess
@@ -59,6 +60,14 @@ jobs:
           os.chdir(extracted / "h0")
           subprocess.run([sys.executable, "-B", ".github/scripts/test_cli_check_arguments.py"], check=True)
           cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
+          doctor_env = dict(os.environ)
+          if not windows:
+              doctor_env["TMPDIR"] = "/tmp"
+          result = subprocess.run(cli + ["doctor", "--json"],
+                                  check=True, capture_output=True, env=doctor_env)
+          readiness = json.loads(result.stdout)
+          assert readiness["schema_version"] == 1 and readiness["ready"] is True
+          assert set(readiness["checks"].values()) == {"pass"}, readiness
           subprocess.run(cli + ["check", "examples/calendar.h0"], check=True)
           result = subprocess.run(cli + ["run", "examples/calendar.h0", "--", "2026"],
                                   check=True, capture_output=True)
