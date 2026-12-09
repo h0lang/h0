@@ -71,21 +71,29 @@ def cases(arity, rng, ordered=False):
     return values
 
 
-def cli(*args):
-    command = (['cmd', '/d', '/c', str(CLI)] if WINDOWS else ['sh', str(CLI)])
-    result = subprocess.run(command + list(map(str, args)), cwd=ROOT,
+def cli(*args, executable=CLI):
+    arguments = list(map(str, args))
+    if WINDOWS:
+        # Pass one complete command string: cmd strips the outer quote pair,
+        # leaving the batch path and each argument separately quoted.
+        parts = [str(executable), *arguments]
+        assert all('"' not in part and '\r' not in part and '\n' not in part for part in parts)
+        command = 'cmd.exe /d /s /c "' + ' '.join('"' + part + '"' for part in parts) + '"'
+    else:
+        command = ['sh', str(executable), *arguments]
+    result = subprocess.run(command, cwd=ROOT,
                             capture_output=True, timeout=90)
     if result.returncode:
         raise AssertionError(result.stdout.decode(errors='replace') + result.stderr.decode(errors='replace'))
     return result
 
 
-def build_run(tape, label, extra=()):
+def build_run(tape, label, extra=(), wrapper=CLI):
     source = OUT / (PREFIX + '-' + label + '.h0')
     binary = OUT / (PREFIX + '-' + label + ('.exe' if WINDOWS else ''))
     with source.open('x', encoding='utf-8', newline='\n') as handle:
         handle.write(tape)
-    cli('build', source, '-o', binary, *extra)
+    cli('build', source, '-o', binary, *extra, executable=wrapper)
     result = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, timeout=15)
     return source, result.returncode
 
@@ -121,6 +129,17 @@ def main():
     example_binary = OUT / (PREFIX + '-example' + ('.exe' if WINDOWS else ''))
     cli('build', example, '-o', example_binary)
     assert subprocess.run([str(example_binary)], cwd=ROOT, timeout=15).returncode == 0
+    wrapper = CLI
+    if WINDOWS:
+        # A new filename in the existing root exercises both quoted batch and
+        # quoted source/output paths without creating a directory.
+        wrapper = ROOT / (PREFIX + ' wrapper with spaces.cmd')
+        with wrapper.open('xb') as handle:
+            handle.write((ROOT / 'h0.cmd').read_bytes())
+    space_source, result = build_run('# std/scalar.h0\n0 ?D:distance\t3\t8\t5.1 0\n',
+                                     'source and output with spaces', wrapper=wrapper)
+    assert result == 0
+    cli('check', space_source, executable=wrapper)
     report = {'platform': 'windows-x64' if WINDOWS else 'linux-x64',
               'library_sha256': hashlib.sha256((ROOT / 'std/scalar.h0').read_bytes()).hexdigest(),
               'assertions': len(assertions), 'inventory': inventory,
@@ -128,6 +147,8 @@ def main():
               'auto_and_explicit_deduplicated': True, 'source_check_targets': ['win', 'linux', 'rv64'],
               'compiled_wrong_result_rejected': True, 'new_directories_created': False,
               'repository_example_executed': True,
+              'source_and_output_paths_with_spaces': True,
+              'batch_wrapper_path_with_spaces': WINDOWS,
               'model_calls': 0, 'scope': 'Finite pure-u64 behavior assertions, not arbitrary-input proof or model accuracy.'}
     path = OUT / (PREFIX + '-verification.json')
     with path.open('x', encoding='utf-8') as handle:
