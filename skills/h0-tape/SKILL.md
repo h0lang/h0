@@ -20,7 +20,7 @@ If the project has no compiler, use the [native release quickstart](https://gith
 
 ## Reuse a scalar recipe
 
-For u64 arithmetic or bit operations, consult the [native-checked scalar recipes](references/scalar-recipes.md) when a matching function is useful. Choose the intended overflow and zero-divisor behavior, and preserve any input precondition. Check and test the adapted function on its target.
+For u64 arithmetic or bit operations, consult the [native-checked scalar recipes](references/scalar-recipes.md) when a matching function is useful. Choose the intended overflow and zero-divisor behavior, and preserve any input precondition. Adapt the recipe to the requested export name, argument count and result; a reference function is not the destination signature. Check and test the adapted function on its target.
 
 ## Adapt a byte-view pattern
 
