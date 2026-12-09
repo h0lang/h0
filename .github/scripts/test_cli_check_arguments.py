@@ -19,6 +19,7 @@ class CheckArguments(unittest.TestCase):
         cls.with_source = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.module = ROOT / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.dash_module = ROOT / ('--h0-check-args-' + secrets.token_hex(8) + '.h0')
+        cls.uppercase_module = ROOT / '--SANDBOX'
         with cls.valid.open('xb') as handle:
             handle.write(b'0 .42\n')
         with cls.invalid.open('xb') as handle:
@@ -29,6 +30,13 @@ class CheckArguments(unittest.TestCase):
             handle.write(b'1keep a\n')
         with cls.dash_module.open('xb') as handle:
             handle.write(b'1keep a\n')
+        # Retain this exact-name fixture across reruns without overwriting data.
+        if cls.uppercase_module.exists():
+            if cls.uppercase_module.read_bytes() != b'1keep a\n':
+                raise ValueError('Existing --SANDBOX file differs from the test fixture')
+        else:
+            with cls.uppercase_module.open('xb') as handle:
+                handle.write(b'1keep a\n')
         cls.env = os.environ.copy()
         cls.env.update(TEMP=str(cls.out), TMP=str(cls.out), TMPDIR=str(cls.out), PYTHONDONTWRITEBYTECODE='1')
         if os.name == 'nt':
@@ -62,6 +70,12 @@ class CheckArguments(unittest.TestCase):
 
     def test_unknown_option_rejected(self):
         self.rejected(['--unrecognized'], 'unknown option: --unrecognized')
+
+    def test_uppercase_option_rejected(self):
+        self.rejected(['--SANDBOX'], 'unknown option: --SANDBOX')
+
+    def test_uppercase_target_rejected(self):
+        self.rejected(['--target', 'WIN'], 'unknown target: WIN')
 
     def test_missing_target_value(self):
         self.rejected(['--target'], 'missing value for --target')
@@ -103,6 +117,11 @@ class CheckArguments(unittest.TestCase):
 
     def test_dash_prefixed_module_path_preserved(self):
         result = self.invoke(str(self.with_source), '--with', self.dash_module.name)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), 'ok')
+
+    def test_uppercase_option_spelling_is_valid_module_operand(self):
+        result = self.invoke(str(self.with_source), '--with', self.uppercase_module.name)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.strip(), 'ok')
 

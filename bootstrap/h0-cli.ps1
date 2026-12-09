@@ -375,15 +375,15 @@ switch ($Command) {
         $target = "win"; $withMods = @(); $sandbox = $false
         $modeMap = @{ "win" = 5; "linux" = 6; "rv64" = 7; "win-gui" = 9; "rv64-boot" = 26 }
         for ($i = 1; $i -lt $Rest.Count; $i++) {
-            if ($Rest[$i] -in @("--target", "--with")) {
+            if ($Rest[$i] -cin @("--target", "--with")) {
                 $option = [string]$Rest[$i]
-                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or $Rest[$i + 1] -in @("--target", "--with", "--sandbox")) {
+                if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or $Rest[$i + 1] -cin @("--target", "--with", "--sandbox")) {
                     [Console]::Error.WriteLine("missing value for $option")
                     exit 2
                 }
-                if ($option -eq "--target") {
+                if ($option -ceq "--target") {
                     $value = [string]$Rest[++$i]
-                    if (-not $modeMap.ContainsKey($value)) {
+                    if ($value -cnotin @("win", "linux", "rv64", "win-gui", "rv64-boot")) {
                         [Console]::Error.WriteLine("unknown target: $value")
                         exit 2
                     }
@@ -391,7 +391,7 @@ switch ($Command) {
                 }
                 else { $withMods += $Rest[++$i] }
             }
-            elseif ($Rest[$i] -eq "--sandbox") { $sandbox = $true }
+            elseif ($Rest[$i] -ceq "--sandbox") { $sandbox = $true }
             else {
                 [Console]::Error.WriteLine("unknown option: $($Rest[$i])")
                 exit 2
