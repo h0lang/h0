@@ -1,6 +1,6 @@
 # Native compiler checking over MCP
 
-Adapter 0.2.0 exposes `h0_check_source` over local stdio using MCP Python SDK 2.3.0. It calls an explicitly configured host-native H0 seed in source-check mode. It does not build or run submitted programs, write source/output files, create directories or download/install tools.
+Adapter 0.3.0 exposes `h0_check_source` and `h0_replace_and_check` over local stdio using MCP Python SDK 2.3.0. It calls an explicitly configured host-native H0 seed in source-check mode. It does not build or run submitted programs, write source/output files, create directories or download/install tools.
 
 This optional adapter requires Python 3.11+ and `requirements-mcp-compiler.txt`. It is separate from the native five-tool [h0-mcp utility server](https://github.com/h0lang/h0-mcp) and from native compiler archives. Use an existing dependency environment and a checksum-verified native toolchain.
 
@@ -32,7 +32,7 @@ Supply a `source` string and optional `target`: `windows`, `linux` or `rv64` (de
 {"source":"0 :missing\n","target":"linux"}
 ```
 
-Source rejection completes the check with `valid: false`, `native_exit: 2` and the native diagnostic text. Accepted source returns `valid: true`, `native_exit: 0` and an empty diagnostic. Every result retains the configured compiler hash, target and `check_only: true`. Invalid arguments, unexpected process exits, timeouts and a rejection without diagnostic text are tool errors. Checks are serialized. Native subprocesses time out after 10 seconds by default; `--timeout-seconds` can select a value above zero and at most 60.
+Source rejection completes the check with `valid: false`, `native_exit: 2` and the native diagnostic text. Accepted source returns `valid: true`, `native_exit: 0` and an empty diagnostic. Every result retains the configured compiler hash, target and `check_only: true`. Adapter 0.3.0 also returns `source_sha256`, the SHA-256 of the exact UTF-8 input, including its TABs and line endings. Invalid arguments, unexpected process exits, timeouts and a rejection without diagnostic text are tool errors. Checks are serialized. Native subprocesses time out after 10 seconds by default; `--timeout-seconds` can select a value above zero and at most 60.
 
 ## Structured diagnostics in 0.2.0
 
@@ -56,16 +56,32 @@ For the missing-label example above, the metadata object contains:
 
 `diagnostic_truncated` is false for that example. The metadata's code, message, optional section/line/column and hint are extracted from native text. The parser recognizes the current single-sentence format; unrecognized formats keep their raw text with null metadata. Valid source also has null metadata and a false truncation flag.
 
-Missing positions stay null. An empty input currently produces E101 without a location, while an invalid function header can report a line/column without a section. No position is inferred from the submitted source. Coordinates remain native-reported: they are not converted to UTF-16 editor offsets, byte offsets, original-file locations or patch ranges. The bridge does not apply a repair or interpret a hint as a command.
+Missing positions stay null. An empty input currently produces E101 without a location, while an invalid function header can report a line/column without a section. No position is inferred from the submitted source. Coordinates remain native-reported: they are not converted to UTF-16 editor offsets, byte offsets, original-file locations or patch ranges. The bridge does not infer a repair or interpret a hint as a command.
 
 Compiler acceptance does not establish intended behavior. Use independent [scalar fixtures](SCALAR-CHECK.md) or actual target tests after editing. Structured diagnostics do not establish improved model-task accuracy.
 
+## Exact replacement and check (0.3.0)
+
+`h0_replace_and_check` accepts the complete current `source`, its `expected_source_sha256`, a nonempty `old` substring, a `new` substring and optional `target`. Obtain the digest from `h0_check_source`; it binds the edit to those exact input bytes. A supplied source with a different digest is rejected before the compiler runs. This stateless tool cannot detect a newer buffer in another application: the client must compare the returned base hash to its current buffer before using the result.
+
+For example, check `0 .42\n`, then request:
+
+```json
+{"source":"0 .42\n","expected_source_sha256":"1fde6fa895d83643e302187455182dd79286fc698c434476f404022ab3e2cd50","old":".42","new":".0"}
+```
+
+`old` must occur exactly once, including overlapping matches. Empty, absent or ambiguous matches, a no-op, malformed UTF-8 and oversized inputs/results are tool errors. Both the original and candidate are limited to 65,536 UTF-8 bytes; match and replacement strings have the same bound. Empty `new` is allowed. No Unicode normalization, newline conversion, TAB substitution, fuzzy matching or location-based patching occurs. Bytes outside the caller-selected replacement remain unchanged. The tool does not decide what to replace or prevent a caller from explicitly changing a TAB.
+
+The result contains `source` (the complete candidate), `base_source_sha256`, `source_sha256` and nested `check` with the same native result contract as `h0_check_source`. The candidate hash equals `check.source_sha256`. The candidate is returned even when `check.valid` is false, so a rejected edit remains visible and must not be described as a successful repair. A tool error returns no candidate result. This is an in-memory operation: it writes no file or server buffer, builds no executable and executes no submitted program.
+
+The client must preserve its current source until it deliberately accepts the returned candidate, require `check.valid` for compiler acceptance and run independent behavior tests for task correctness. These tools do not enforce an agent's final-answer policy. A [prior local feedback experiment](https://hae.so/project-h0/mcp-repair-feedback-20261209.md) failed all three guided tasks in both feedback conditions; this new edit operation has not been evaluated for model-task improvement.
+
 ## Verification
 
-Run `python -B .github/scripts/test_mcp_compiler_core.py`. The 21 focused tests combine real native frontend checks with mocked timeout/protocol/truncation failures. Native cases cover all three targets, E101/E102/E103, missing locations, multi-section input, Unicode comments and a non-BMP character before an error. Other cases preserve unknown or malformed messages, check the exact 8,192-character boundary and reject partial metadata after truncation.
+Run `python -B .github/scripts/test_mcp_compiler_core.py`. The 33 focused tests combine real native frontend checks with mocked timeout/protocol/truncation failures. Native cases cover all three targets, E101/E102/E103, missing locations, multi-section input, Unicode comments and a non-BMP character before an error. Other cases preserve unknown or malformed messages, check the exact 8,192-character boundary and reject partial metadata after truncation. Exact-edit cases cover all three formerly failing task shapes with authored replacements, TAB/CRLF/Unicode preservation, stale hashes, overlapping matches, no-ops, deletion, UTF-8 limits, rejected candidates and timeout recovery. Authored replacements are not model repair evidence.
 
-With SDK 2.3.0 installed, run `python -B .github/scripts/test_mcp_compiler_sdk.py`. One replay launches actual stdio sessions in explicit legacy and automatic modes and performs 50 tool calls in total, including error recovery. It checks output schema fields, nullable coordinates, native code/location/hint values and successful checks after errors. CI repeats this script twice on each Windows/Linux host under Python 3.11. Reports use unique default names in an existing output directory. An explicit `H0_MCP_SDK_REPORT` must name a new file; existing files are preserved. No model or API key is used.
+With SDK 2.3.0 installed, run `python -B .github/scripts/test_mcp_compiler_sdk.py`. One replay launches actual stdio sessions in explicit legacy and automatic modes and performs 94 tool calls in total, including error recovery. It checks output schema fields, nullable coordinates, native code/location/hint values and successful checks after errors. CI repeats this script twice on each Windows/Linux host under Python 3.11. Reports use unique default names in an existing output directory. An explicit `H0_MCP_SDK_REPORT` must name a new file; existing files are preserved. No model or API key is used.
 
 ## Optional Docker route
 
-The [compiler MCP image workflow and configuration](.github/container/compiler-mcp/README.md) bundle this adapter and the native seed for Linux amd64. Adapter 0.2.0 uses a new image tag; older immutable digests keep their previous adapter version. PR CI builds and tests the image. Publishing requires a successful main-branch workflow with its explicit publish input. The image replay performs four SDK sessions and 100 tool calls with networking disabled and a read-only filesystem. See the container guide for publication status and runtime flags.
+The [compiler MCP image workflow and configuration](.github/container/compiler-mcp/README.md) bundle this adapter and the native seed for Linux amd64. Adapter 0.3.0 uses a new image tag; older immutable digests keep their previous adapter version. PR CI builds and tests the image. Publishing requires a successful main-branch workflow with its explicit publish input. The image replay performs four SDK sessions and 188 tool calls with networking disabled and a read-only filesystem. See the container guide for publication status and runtime flags.

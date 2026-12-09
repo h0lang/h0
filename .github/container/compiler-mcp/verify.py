@@ -80,12 +80,12 @@ print(json.dumps({'python':sys.version,'machine':platform.machine(),'uid':os.get
                 async with Client(stdio_client(params,errlog=log),mode=mode,cache=None,
                                   read_timeout_seconds=30) as client:
                     listing = await client.list_tools()
-                    assert [x.name for x in listing.tools]==['h0_check_source']
+                    assert [x.name for x in listing.tools]==['h0_check_source', 'h0_replace_and_check']
                     assert listing.tools[0].annotations.read_only_hint is True
                     assert listing.tools[0].output_schema
                     assert 'diagnostic_info' in listing.tools[0].output_schema['properties']
                     assert listing.tools[0].output_schema['properties']['diagnostic_truncated']['type']=='boolean'
-                    assert client.server_info.name=='h0-compiler-check' and client.server_info.version=='0.2.0'
+                    assert client.server_info.name=='h0-compiler-check' and client.server_info.version=='0.3.0'
                     calls = []
                     recoveries = []
 
@@ -132,10 +132,40 @@ print(json.dumps({'python':sys.version,'machine':platform.machine(),'uid':os.get
                     assert not result.is_error and result.structured_content['valid'] is True
                     calls.append({'case':'standard-import','result':result.structured_content})
                     await recover()
+                    edit_cases = [
+                        ('repair-label','0 .0\n2sat_pair c:bounded_ad\tab c\n2bounded_add c+ab ?<ca.18446744073709551615 c\n',':bounded_ad\t',':bounded_add\t',True),
+                        ('repair-register','0 .0\n2max_pair ?<ab.b c\n','?<ab.b c','?<ab.b a',True),
+                        ('repair-entry','0entry .0\n2min_pair ?<ab.a b\n','0entry','0',True),
+                        ('unicode-crlf','# 한글 😀\r\n0 .42\r\n','.42','.0',True),
+                        ('rejected-candidate','0 .42\n','.42','???',False)]
+                    for case,source,old,new,valid in edit_cases:
+                        base=hashlib.sha256(source.encode('utf-8')).hexdigest()
+                        result=await client.call_tool('h0_replace_and_check',{'source':source,
+                            'expected_source_sha256':base,'old':old,'new':new})
+                        assert not result.is_error
+                        value=result.structured_content
+                        expected=source.replace(old,new,1)
+                        assert value['source']==expected and value['base_source_sha256']==base
+                        assert value['source_sha256']==hashlib.sha256(expected.encode('utf-8')).hexdigest()
+                        assert value['check']['source_sha256']==value['source_sha256']
+                        assert value['check']['valid'] is valid and value['check']['check_only'] is True
+                        calls.append({'case':case,'tool':'h0_replace_and_check','result':value})
+                        await recover()
+                    source='0 .42\n'
+                    base=hashlib.sha256(source.encode()).hexdigest()
+                    arguments={'source':source,'expected_source_sha256':base,'old':'.42','new':'.0'}
+                    for case,change in [('stale-hash',{'expected_source_sha256':'0'*64}),
+                                        ('ambiguous',{'source':'0 .0\n','expected_source_sha256':hashlib.sha256(b'0 .0\n').hexdigest(),'old':'0'}),
+                                        ('missing',{'old':'missing'}),('no-op',{'new':'.42'}),
+                                        ('utf8-limit',{'new':'한'*22000}),('empty-match',{'old':''})]:
+                        result=await client.call_tool('h0_replace_and_check',arguments|change)
+                        assert result.is_error
+                        calls.append({'case':case,'tool':'h0_replace_and_check','is_error':True})
+                        await recover()
                     sessions.append({'repetition':repetition,'mode':mode,'protocol_version':client.protocol_version,
                                      'calls':calls,'recoveries':recoveries})
     count = sum(len(x['calls'])+len(x['recoveries']) for x in sessions)
-    assert count==100
+    assert count==188
     report = {'image':image,'image_id':config['Id'],'image_labels':config['Config']['Labels'],
               'runtime_args':RUN[1:],'payload':payload,'host_python':sys.version,
               'host_sdk':importlib.metadata.version('mcp'),'source_revision':revision,

@@ -1,6 +1,7 @@
 """Native check-only bridge regressions; no SDK, directories or generated code."""
 import dataclasses
 import importlib.util
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -108,7 +109,7 @@ class CompilerBridge(unittest.TestCase):
 
     def test_report_contract(self):
         value = dataclasses.asdict(self.checker.check('0 .42\n'))
-        self.assertEqual(set(value),{'valid','target','native_exit','diagnostic','compiler_sha256','check_only',
+        self.assertEqual(set(value),{'valid','target','native_exit','diagnostic','compiler_sha256','check_only','source_sha256',
                                      'diagnostic_info','diagnostic_truncated'})
 
     def test_native_structured_locations_all_targets(self):
@@ -171,6 +172,96 @@ class CompilerBridge(unittest.TestCase):
         info = bridge.parse_diagnostic(text)
         self.assertEqual((info.code,info.section,info.line,info.column),('E101',None,2,1))
         self.assertEqual(info.hint,'use [shared] and "mutable"')
+
+
+    def test_check_returns_exact_utf8_source_hash(self):
+        for source in ['0 .42\n', '# 한글 😀\r\n0 .42\r\n', '0 ???\n']:
+            self.assertEqual(self.checker.check(source).source_sha256,
+                             hashlib.sha256(source.encode('utf-8')).hexdigest())
+
+    def edit(self, source, old, new, **kw):
+        return self.checker.replace_and_check(source, hashlib.sha256(source.encode('utf-8')).hexdigest(), old, new, **kw)
+
+    def test_three_native_repairs(self):
+        cases = [('0 .0\n2sat_pair c:bounded_ad\tab c\n2bounded_add c+ab ?<ca.18446744073709551615 c\n', ':bounded_ad\t', ':bounded_add\t'),
+                 ('0 .0\n2max_pair ?<ab.b c\n', '?<ab.b c', '?<ab.b a'),
+                 ('0entry .0\n2min_pair ?<ab.a b\n', '0entry', '0')]
+        for source,old,new in cases:
+            self.assertFalse(self.checker.check(source).valid)
+            for target in ('windows','linux','rv64'):
+                result=self.edit(source,old,new,target=target)
+                self.assertTrue(result.check.valid)
+                self.assertEqual(result.source,source.replace(old,new,1))
+                self.assertEqual(result.check.target,target)
+                self.assertEqual(result.source_sha256,result.check.source_sha256)
+                self.assertEqual(result.base_source_sha256,hashlib.sha256(source.encode()).hexdigest())
+
+    def test_preserves_tabs_crlf_and_unicode_outside_edit(self):
+        source='# 한글 😀\r\n0 .0\r\n2max_pair ?<ab.b c\r\n'
+        result=self.edit(source,'?<ab.b c','?<ab.b a')
+        self.assertEqual(result.source.encode(),source.replace(' c\r\n',' a\r\n').encode())
+        self.assertTrue(result.check.valid)
+        tab='0 .0\n2f c:g\tab c\n2g +ab\n'
+        self.assertEqual(self.edit(tab,':g\t',':g ').source,tab.replace(':g\t',':g '))
+        self.assertFalse(self.edit(tab,':g\t',':g ').check.valid)
+
+    def test_rejected_candidate_retained_with_negative_check(self):
+        result=self.edit('0 .42\n','.42','???')
+        self.assertEqual(result.source,'0 ???\n')
+        self.assertFalse(result.check.valid)
+        self.assertEqual(result.check.native_exit,2)
+        self.assertEqual(result.source_sha256,hashlib.sha256(result.source.encode()).hexdigest())
+
+    def test_stale_or_malformed_hash_prevents_launch(self):
+        for digest in ['0'*64,'bad',None,False]:
+            with patch.object(bridge.subprocess,'run') as launch:
+                with self.assertRaises(ValueError):
+                    self.checker.replace_and_check('0 .42\n',digest,'.42','.0')
+                launch.assert_not_called()
+
+    def test_uppercase_expected_hash(self):
+        source='0 .42\n'
+        result=self.checker.replace_and_check(source,hashlib.sha256(source.encode()).hexdigest().upper(),'.42','.0')
+        self.assertTrue(result.check.valid)
+
+    def test_missing_ambiguous_overlap_empty_and_noop_prevent_launch(self):
+        for source,old,new in [('0 .42\n','missing','x'),('0 .0\n','0','1'),
+                               ('aaaa','aaa','x'),('0 .42\n','','x'),('0 .42\n','.42','.42')]:
+            with patch.object(bridge.subprocess,'run') as launch:
+                with self.assertRaises(ValueError):self.edit(source,old,new)
+                launch.assert_not_called()
+
+    def test_edit_inputs_and_result_utf8_limits_before_launch(self):
+        for old,new in [(False,'x'),('.42',None),('\ud800','x'),('.42','\ud800'),
+                        ('.42','한'*22000),('x'*65537,'x')]:
+            with patch.object(bridge.subprocess,'run') as launch:
+                with self.assertRaises(ValueError):self.edit('0 .42\n',old,new)
+                launch.assert_not_called()
+        source='0 .42 #'+('x'*(65536-len('0 .42 #')))
+        with patch.object(bridge.subprocess,'run') as launch:
+            with self.assertRaises(ValueError):self.edit(source,'.42','.420')
+            launch.assert_not_called()
+        result=self.edit(source,'.42','.43')
+        self.assertEqual(len(result.source.encode()),65536)
+        self.assertTrue(result.check.valid)
+
+    def test_empty_replacement_and_whole_source_replacement(self):
+        self.assertFalse(self.edit('0 .0\n','0 .0\n','').check.valid)
+        self.assertTrue(self.edit('bad','bad','0 .0\n').check.valid)
+
+    def test_edit_native_timeout_propagates_and_recovers(self):
+        with patch.object(bridge.subprocess,'run',side_effect=subprocess.TimeoutExpired('native',10)):
+            with self.assertRaises(bridge.NativeCheckError):self.edit('0 .42\n','.42','.0')
+        self.assertTrue(self.edit('0 .42\n','.42','.0').check.valid)
+
+    def test_edit_invalid_target_prevents_launch(self):
+        with patch.object(bridge.subprocess,'run') as launch:
+            with self.assertRaises(ValueError):self.edit('0 .42\n','.42','.0',target='macos')
+            launch.assert_not_called()
+
+    def test_same_input_repeat_is_stateless(self):
+        first=self.edit('0 .42\n','.42','.0')
+        self.assertEqual(first,self.edit('0 .42\n','.42','.0'))
 
 
 if __name__ == '__main__':
