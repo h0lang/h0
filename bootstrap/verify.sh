@@ -21,6 +21,7 @@ echo "=== [2/4] Auditing All Examples Across Native Targets (Standalone + Multi-
 bundle_mods() {
     case "$1" in
         number.h0) echo "std/num.h0" ;;
+        scalar-library.h0) echo "std/scalar.h0" ;;
         gzip.h0) echo "std/gzip.h0 std/gzip-encode.h0" ;;
         text-editor.h0) echo "std/editor-pieces.h0 std/editor-stream.h0" ;;
         redis-subset.h0) echo "std/resp2.h0 std/redis-store.h0 std/redis-commands.h0 std/redis-loop.h0" ;;

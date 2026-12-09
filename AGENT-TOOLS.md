@@ -1,5 +1,7 @@
 # Choosing H0 tools for a coding-agent task
 
+For named u64 arithmetic helpers, see [the scalar library](SCALAR-LIBRARY.md): 20 exports in `std/scalar.h0`, loaded by a CLI source comment or `--with`. The guide includes composition examples and native behavior-check scope.
+
 H0 (Human Zero) is an Apache-2.0 native programming language for coding agents. Its standalone utilities provide a practical way to try H0 in an existing workflow. Start with the tool that matches the task, verify its released executable, then compare its output against your application's expectations.
 
 ## Find the tool for the job
