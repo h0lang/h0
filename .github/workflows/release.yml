@@ -6,6 +6,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/release.yml'
+      - 'h0'
+      - 'h0.cmd'
+      - 'bootstrap/h0-cli.ps1'
+      - '.github/scripts/test_cli_check_arguments.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +29,7 @@ jobs:
           import os
           from pathlib import Path
           import subprocess
+          import sys
           import tarfile
           import zipfile
 
@@ -52,6 +57,7 @@ jobs:
               with tarfile.open(archive) as source:
                   source.extractall(extracted, filter="data")
           os.chdir(extracted / "h0")
+          subprocess.run([sys.executable, "-B", ".github/scripts/test_cli_check_arguments.py"], check=True)
           cli = ["cmd", "/d", "/c", "h0.cmd"] if windows else ["./h0"]
           subprocess.run(cli + ["check", "examples/calendar.h0"], check=True)
           result = subprocess.run(cli + ["run", "examples/calendar.h0", "--", "2026"],

@@ -17,7 +17,7 @@ class CheckArguments(unittest.TestCase):
         cls.valid = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.invalid = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.with_source = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
-        cls.module = cls.out / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
+        cls.module = ROOT / ('h0-check-args-' + secrets.token_hex(8) + '.h0')
         cls.dash_module = ROOT / ('--h0-check-args-' + secrets.token_hex(8) + '.h0')
         with cls.valid.open('xb') as handle:
             handle.write(b'0 .42\n')
@@ -97,7 +97,7 @@ class CheckArguments(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), 'ok')
 
     def test_explicit_module_preserved(self):
-        result = self.invoke(str(self.with_source), '--with', str(self.module))
+        result = self.invoke(str(self.with_source), '--with', self.module.name)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.strip(), 'ok')
 
