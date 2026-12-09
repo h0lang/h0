@@ -1,0 +1,22 @@
+# Pure u64 helpers. Arithmetic wraps unless a saturating contract is named.
+# clamp_u64 requires ordered bounds; zero-divisor helpers return zero.
+2add_wrap +ab
+2sub_wrap -ab
+2mul_wrap *ab
+2min_u64 ?<ab.a b
+2max_u64 ?>ab.a b
+2distance ?<ab.-ba -ab
+2add_sat c+ab ?<ca.18446744073709551615 c
+2sub_sat ?<ab.0 -ab
+2div_zero ?!b.0 /ab
+2mod_zero ?!b.0 %ab
+2rotate_left |SabTa-64b
+2rotate_right |TabSa-64b
+1mask_low ?Ga64.18446744073709551615 -S1a1
+1is_power_two ?!a.0 !&a-a1
+1ones Pa
+1parity &Pa1
+3clamp_u64 ?<ab.b ?>ac.c a
+2midpoint +&abT^ab1
+1clear_lowest &a-a1
+2ceil_div ?!b.0 +/ab!E%ab0

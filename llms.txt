@@ -1,5 +1,7 @@
 # Project H0
 
+- [Named u64 scalar helpers](SCALAR-LIBRARY.md): 20 reusable pure arithmetic exports, actual CLI module-loading example, and finite native behavior checks. Older packages need the module source added explicitly.
+
 > H0 (Human Zero) is a native programming language for coding agents. Its Tape format uses positional registers, one physical line per function, and Hangul instruction glyphs.
 
 Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archives include the compiler and runnable examples. Use packaging revision r4, dated 2026-12-09, and verify the archive against its matching SHA256SUMS before extracting it. The native compiler accepts a subset of the full language, so start with the native editing guide and check your source on the intended target.
