@@ -73,15 +73,19 @@ def cases(arity, rng, ordered=False):
 
 def cli(*args, executable=CLI):
     arguments = list(map(str, args))
+    environment = os.environ.copy()
     if WINDOWS:
-        # Pass one complete command string: cmd strips the outer quote pair,
-        # leaving the batch path and each argument separately quoted.
+        # Expand private environment references once. Literal percent-delimited
+        # text inside their values is not parsed as part of the command string.
+        # The repository wrapper forwards %* without CALL (no second expansion).
         parts = [str(executable), *arguments]
         assert all('"' not in part and '\r' not in part and '\n' not in part for part in parts)
-        command = 'cmd.exe /d /s /c "' + ' '.join('"' + part + '"' for part in parts) + '"'
+        names = ['H0_SCALAR_CLI_ARGUMENT_' + str(index) for index in range(len(parts))]
+        environment.update(zip(names, parts))
+        command = 'cmd.exe /d /v:off /s /c "' + ' '.join('"%' + name + '%"' for name in names) + '"'
     else:
         command = ['sh', str(executable), *arguments]
-    result = subprocess.run(command, cwd=ROOT,
+    result = subprocess.run(command, cwd=ROOT, env=environment,
                             capture_output=True, timeout=90)
     if result.returncode:
         raise AssertionError(result.stdout.decode(errors='replace') + result.stderr.decode(errors='replace'))
@@ -140,6 +144,15 @@ def main():
                                      'source and output with spaces', wrapper=wrapper)
     assert result == 0
     cli('check', space_source, executable=wrapper)
+    os.environ['H0_SCALAR_EXPANSION_SENTINEL'] = 'WRONG_EXPANDED_FILENAME'
+    if WINDOWS:
+        wrapper = ROOT / (PREFIX + ' wrapper %H0_SCALAR_EXPANSION_SENTINEL% ! &.cmd')
+        with wrapper.open('xb') as handle:
+            handle.write((ROOT / 'h0.cmd').read_bytes())
+    literal_source, result = build_run('# std/scalar.h0\n0 ?D:distance\t3\t8\t5.1 0\n',
+        'literal %H0_SCALAR_EXPANSION_SENTINEL% ! & ^ (path)', wrapper=wrapper)
+    assert result == 0
+    cli('check', literal_source, executable=wrapper)
     report = {'platform': 'windows-x64' if WINDOWS else 'linux-x64',
               'library_sha256': hashlib.sha256((ROOT / 'std/scalar.h0').read_bytes()).hexdigest(),
               'assertions': len(assertions), 'inventory': inventory,
@@ -149,6 +162,7 @@ def main():
               'repository_example_executed': True,
               'source_and_output_paths_with_spaces': True,
               'batch_wrapper_path_with_spaces': WINDOWS,
+              'literal_percent_and_shell_metacharacter_paths': True,
               'model_calls': 0, 'scope': 'Finite pure-u64 behavior assertions, not arbitrary-input proof or model accuracy.'}
     path = OUT / (PREFIX + '-verification.json')
     with path.open('x', encoding='utf-8') as handle:
