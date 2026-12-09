@@ -33,6 +33,8 @@ class CompilerBridge(unittest.TestCase):
                 self.assertTrue(result.check_only)
                 self.assertEqual((result.target,result.native_exit,result.diagnostic),(target,0,''))
                 self.assertEqual(result.compiler_sha256,self.checker.compiler_sha256)
+                self.assertIsNone(result.diagnostic_info)
+                self.assertFalse(result.diagnostic_truncated)
 
     def test_syntax_diagnostic(self):
         result = self.checker.check('0 ???\n')
@@ -106,7 +108,69 @@ class CompilerBridge(unittest.TestCase):
 
     def test_report_contract(self):
         value = dataclasses.asdict(self.checker.check('0 .42\n'))
-        self.assertEqual(set(value),{'valid','target','native_exit','diagnostic','compiler_sha256','check_only'})
+        self.assertEqual(set(value),{'valid','target','native_exit','diagnostic','compiler_sha256','check_only',
+                                     'diagnostic_info','diagnostic_truncated'})
+
+    def test_native_structured_locations_all_targets(self):
+        cases = [('not a header\n','E101',None,1,1),
+                 ('0 ???\n','E102',1,1,3),
+                 ('0 :missing\n','E103',1,1,3),
+                 ('# 한글 comment\n\n0 :missing\n','E103',1,3,3),
+                 ('0 a\\b"😀" :missing\n','E103',1,1,10),
+                 ('0 .42\n1bad ???\n','E102',2,2,6),
+                 ('','E101',None,None,None)]
+        for source,code,section,line,column in cases:
+            for target in ('windows','linux','rv64'):
+                with self.subTest(source=source,target=target):
+                    result = self.checker.check(source,target)
+                    info = result.diagnostic_info
+                    self.assertFalse(result.valid)
+                    self.assertFalse(result.diagnostic_truncated)
+                    self.assertEqual((info.code,info.section,info.line,info.column),
+                                     (code,section,line,column))
+                    self.assertIn(info.message,result.diagnostic)
+                    self.assertIn('[hint: '+info.hint+']',result.diagnostic)
+
+    def test_unrecognized_rejection_text_is_preserved(self):
+        for text in ['future native diagnostic\n',
+                     'error E103: unknown call label. Line 0, column 3. [hint: x]\n',
+                     'error E103: unknown call label. Line 1, column 3. [hint: x]\nextra line\n',
+                     'error E103: unknown call label. Line '+('9'*100)+', column 3. [hint: x]\n']:
+            with self.subTest(text=text):
+                with patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],2,text.encode(),b'')):
+                    result = self.checker.check('0 :missing\n')
+                self.assertFalse(result.valid)
+                self.assertEqual(result.diagnostic,text)
+                self.assertIsNone(result.diagnostic_info)
+                self.assertFalse(result.diagnostic_truncated)
+
+    def test_truncated_diagnostics_have_no_partial_metadata(self):
+        text = 'error E103: unknown call label. Section 1. Line 1, column 3. [hint: '+('한'*8300)+']\n'
+        with patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],2,text.encode(),b'')):
+            result = self.checker.check('0 :missing\n')
+        self.assertTrue(result.diagnostic_truncated)
+        self.assertEqual(result.diagnostic,text[:8192])
+        self.assertIsNone(result.diagnostic_info)
+
+    def test_exact_diagnostic_limit_is_not_truncated(self):
+        prefix = 'error E103: unknown call label. Line 1, column 3. [hint: '
+        text = prefix + ('x'*(8192-len(prefix)-2)) + ']\n'
+        self.assertEqual(len(text),8192)
+        with patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],2,text.encode(),b'')):
+            result = self.checker.check('0 :missing\n')
+        self.assertFalse(result.diagnostic_truncated)
+        self.assertEqual(result.diagnostic,text)
+        self.assertEqual(result.diagnostic_info.code,'E103')
+
+    def test_unsupported_message_punctuation_is_raw_fallback(self):
+        text = 'error E103: first sentence. second sentence. Line 1, column 3. [hint: x]\n'
+        self.assertIsNone(bridge.parse_diagnostic(text))
+
+    def test_crlf_diagnostic_and_nested_hint_brackets(self):
+        text = 'error E101: invalid header. Line 2, column 1. [hint: use [shared] and "mutable"]\r\n'
+        info = bridge.parse_diagnostic(text)
+        self.assertEqual((info.code,info.section,info.line,info.column),('E101',None,2,1))
+        self.assertEqual(info.hint,'use [shared] and "mutable"')
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ ARG HELPER_SHA256
 LABEL org.opencontainers.image.title="H0 compiler checking over MCP" \
       org.opencontainers.image.description="Optional Python/SDK stdio adapter to the host-native H0 frontend" \
       org.opencontainers.image.source="https://github.com/h0lang/h0" \
-      org.opencontainers.image.version="mcp-0.1.0-20261209-r1" \
+      org.opencontainers.image.version="mcp-0.2.0-20261209-r1" \
       org.opencontainers.image.revision="$SOURCE_REVISION" \
       io.h0.compiler-mcp.helper-sha256="$HELPER_SHA256"
 

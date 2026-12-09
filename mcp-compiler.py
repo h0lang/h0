@@ -18,6 +18,40 @@ from typing import Annotated, Literal
 Target = Literal['windows', 'linux', 'rv64']
 MODES = {'windows': '5', 'linux': '6', 'rv64': '7'}
 MAX_SOURCE_BYTES = 65536
+MAX_DIAGNOSTIC_CHARS = 8192
+ADAPTER_VERSION = '0.2.0'
+
+# Recognize only the native single-sentence diagnostic format. Unsupported
+# formats remain available as raw text. Positions are copied, never rebased.
+DIAGNOSTIC_PATTERN = re.compile(
+    r'error (?P<code>E[0-9]{3}): (?P<message>[^.\r\n]+)\.'
+    r'(?: (?:Section (?P<section>[1-9][0-9]{0,19})\. )?'
+    r'Line (?P<line>[1-9][0-9]{0,19}), column (?P<column>[1-9][0-9]{0,19})\.)?'
+    r' \[hint: (?P<hint>[^\r\n]*)\]\r?\n?')
+
+
+@dataclass(frozen=True)
+class NativeDiagnostic:
+    """Fields copied from native text; no editor-offset conversion or repair."""
+    code: str
+    message: str
+    section: int | None
+    line: int | None
+    column: int | None
+    hint: str
+
+
+def parse_diagnostic(text) -> NativeDiagnostic | None:
+    match = DIAGNOSTIC_PATTERN.fullmatch(text)
+    if match is None:
+        return None
+    fields = match.groupdict()
+    return NativeDiagnostic(
+        code=fields['code'], message=fields['message'],
+        section=int(fields['section']) if fields['section'] else None,
+        line=int(fields['line']) if fields['line'] else None,
+        column=int(fields['column']) if fields['column'] else None,
+        hint=fields['hint'])
 
 
 @dataclass(frozen=True)
@@ -28,6 +62,8 @@ class CheckResult:
     diagnostic: str
     compiler_sha256: str
     check_only: Literal[True]
+    diagnostic_info: NativeDiagnostic | None = None
+    diagnostic_truncated: bool = False
 
 
 class NativeCheckError(RuntimeError):
@@ -84,9 +120,13 @@ class NativeChecker:
             raise NativeCheckError('Native checker did not return its documented success response')
         if run.returncode == 2 and not diagnostic.strip():
             raise NativeCheckError('Native checker rejected source without a diagnostic')
-        return CheckResult(valid=run.returncode == 0, target=target, native_exit=run.returncode,
-                           diagnostic='' if run.returncode == 0 else diagnostic[:8192],
-                           compiler_sha256=self.compiler_sha256, check_only=True)
+        rejected = run.returncode == 2
+        truncated = rejected and len(diagnostic) > MAX_DIAGNOSTIC_CHARS
+        return CheckResult(valid=not rejected, target=target, native_exit=run.returncode,
+                           diagnostic=diagnostic[:MAX_DIAGNOSTIC_CHARS] if rejected else '',
+                           compiler_sha256=self.compiler_sha256, check_only=True,
+                           diagnostic_info=parse_diagnostic(diagnostic) if rejected and not truncated else None,
+                           diagnostic_truncated=truncated)
 
 
 def make_server(checker):
@@ -96,14 +136,15 @@ def make_server(checker):
     from pydantic import Field
 
     server = MCPServer(
-        'h0-compiler-check', version='0.1.0', log_level='WARNING',
+        'h0-compiler-check', version=ADAPTER_VERSION, log_level='WARNING',
         instructions='Check H0 source with the configured native seed. Valid syntax is not a behavior proof. '
                      'Use the native seed subset and run independent behavior fixtures separately.')
 
     @server.tool(
         name='h0_check_source',
         description='Check a complete H0 Tape source string with the actual native seed frontend. '
-                    'Returns valid=false with compiler diagnostics on rejection. Does not build or run '
+                    'Returns valid=false with native diagnostic text and recognized code/location/hint metadata. '
+                    'Missing positions remain null; columns are native-reported, not editor offsets. Does not build or run '
                     'the submitted program. Native seed subset, not the full Python compiler grammar. '
                     'Source is limited to 65536 UTF-8 bytes; standard imports use the configured toolchain directory.',
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,

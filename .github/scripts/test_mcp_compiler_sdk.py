@@ -41,6 +41,9 @@ async def main():
                 tool = listing.tools[0]
                 assert 'source' in tool.input_schema['properties'] and tool.output_schema
                 assert client.server_info.name == 'h0-compiler-check'
+                assert client.server_info.version == '0.2.0'
+                assert 'diagnostic_info' in tool.output_schema['properties']
+                assert tool.output_schema['properties']['diagnostic_truncated']['type'] == 'boolean'
                 assert tool.annotations.read_only_hint is True
                 calls = []
                 recoveries = []
@@ -49,6 +52,8 @@ async def main():
                     # Modern MCP has no ping; recheck real source in either era.
                     result = await client.call_tool('h0_check_source',{'source':'0 .42\n'})
                     assert not result.is_error and result.structured_content['valid'] is True
+                    assert result.structured_content['diagnostic_info'] is None
+                    assert result.structured_content['diagnostic_truncated'] is False
                     recoveries.append(result.structured_content)
                 for target in ('windows','linux','rv64'):
                     result = await client.call_tool('h0_check_source',{'source':'0 .42\n','target':target})
@@ -56,12 +61,26 @@ async def main():
                     assert result.structured_content['compiler_sha256'] == digest
                     assert result.structured_content['target'] == target
                     assert result.structured_content['check_only'] is True
+                    assert result.structured_content['diagnostic_info'] is None
+                    assert result.structured_content['diagnostic_truncated'] is False
                     calls.append({'case':'valid-'+target,'result':result.structured_content})
-                for source,diagnostic in [('0 ???\n','E102'),('0 :missing\n','E103')]:
+                rejected = [('E102','0 ???\n','E102',1,1,3),
+                            ('E103','0 :missing\n','E103',1,1,3),
+                            ('E101-header','not a header\n','E101',None,1,1),
+                            ('E101-empty','','E101',None,None,None),
+                            ('unicode-location','# 한글 comment\n\n0 :missing\n','E103',1,3,3),
+                            ('unicode-column','0 a\\b"😀" :missing\n','E103',1,1,10),
+                            ('second-section','0 .42\n1bad ???\n','E102',2,2,6)]
+                for case,source,diagnostic,section,line,column in rejected:
                     result = await client.call_tool('h0_check_source',{'source':source})
                     assert not result.is_error and result.structured_content['valid'] is False
                     assert diagnostic in result.structured_content['diagnostic']
-                    calls.append({'case':diagnostic,'result':result.structured_content})
+                    info = result.structured_content['diagnostic_info']
+                    assert (info['code'],info['section'],info['line'],info['column']) == (diagnostic,section,line,column)
+                    assert info['message'] in result.structured_content['diagnostic']
+                    assert '[hint: '+info['hint']+']' in result.structured_content['diagnostic']
+                    assert result.structured_content['diagnostic_truncated'] is False
+                    calls.append({'case':case,'result':result.structured_content})
                     await recover()
                 for arguments in [{'source':'0 .42\n','target':'macos'},
                                   {'source':False},{'source':'한'*22000}]:

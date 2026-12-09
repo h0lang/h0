@@ -83,13 +83,17 @@ print(json.dumps({'python':sys.version,'machine':platform.machine(),'uid':os.get
                     assert [x.name for x in listing.tools]==['h0_check_source']
                     assert listing.tools[0].annotations.read_only_hint is True
                     assert listing.tools[0].output_schema
-                    assert client.server_info.name=='h0-compiler-check' and client.server_info.version=='0.1.0'
+                    assert 'diagnostic_info' in listing.tools[0].output_schema['properties']
+                    assert listing.tools[0].output_schema['properties']['diagnostic_truncated']['type']=='boolean'
+                    assert client.server_info.name=='h0-compiler-check' and client.server_info.version=='0.2.0'
                     calls = []
                     recoveries = []
 
                     async def recover():
                         result = await client.call_tool('h0_check_source',{'source':'0 .42\n'})
                         assert not result.is_error and result.structured_content['valid'] is True
+                        assert result.structured_content['diagnostic_info'] is None
+                        assert result.structured_content['diagnostic_truncated'] is False
                         recoveries.append(result.structured_content)
 
                     for target in ('windows','linux','rv64'):
@@ -98,12 +102,26 @@ print(json.dumps({'python':sys.version,'machine':platform.machine(),'uid':os.get
                         assert result.structured_content['target']==target
                         assert result.structured_content['compiler_sha256']==SEED_SHA
                         assert result.structured_content['check_only'] is True
+                        assert result.structured_content['diagnostic_info'] is None
+                        assert result.structured_content['diagnostic_truncated'] is False
                         calls.append({'case':'valid-'+target,'result':result.structured_content})
-                    for source,diagnostic in [('0 ???\n','E102'),('0 :missing\n','E103')]:
+                    rejected = [('E102','0 ???\n','E102',1,1,3),
+                                ('E103','0 :missing\n','E103',1,1,3),
+                                ('E101-header','not a header\n','E101',None,1,1),
+                                ('E101-empty','','E101',None,None,None),
+                                ('unicode-location','# 한글 comment\n\n0 :missing\n','E103',1,3,3),
+                                ('unicode-column','0 a\\b"😀" :missing\n','E103',1,1,10),
+                                ('second-section','0 .42\n1bad ???\n','E102',2,2,6)]
+                    for case,source,diagnostic,section,line,column in rejected:
                         result = await client.call_tool('h0_check_source',{'source':source})
                         assert not result.is_error and result.structured_content['valid'] is False
                         assert diagnostic in result.structured_content['diagnostic']
-                        calls.append({'case':diagnostic,'result':result.structured_content})
+                        info=result.structured_content['diagnostic_info']
+                        assert (info['code'],info['section'],info['line'],info['column'])==(diagnostic,section,line,column)
+                        assert info['message'] in result.structured_content['diagnostic']
+                        assert '[hint: '+info['hint']+']' in result.structured_content['diagnostic']
+                        assert result.structured_content['diagnostic_truncated'] is False
+                        calls.append({'case':case,'result':result.structured_content})
                         await recover()
                     for arguments in [{'source':'0 .42\n','target':'macos'},{'source':False},{'source':'한'*22000}]:
                         result = await client.call_tool('h0_check_source',arguments)
@@ -117,7 +135,7 @@ print(json.dumps({'python':sys.version,'machine':platform.machine(),'uid':os.get
                     sessions.append({'repetition':repetition,'mode':mode,'protocol_version':client.protocol_version,
                                      'calls':calls,'recoveries':recoveries})
     count = sum(len(x['calls'])+len(x['recoveries']) for x in sessions)
-    assert count==60
+    assert count==100
     report = {'image':image,'image_id':config['Id'],'image_labels':config['Config']['Labels'],
               'runtime_args':RUN[1:],'payload':payload,'host_python':sys.version,
               'host_sdk':importlib.metadata.version('mcp'),'source_revision':revision,
