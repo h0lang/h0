@@ -1,0 +1,105 @@
+name: H0 compiler MCP OCI image
+
+on:
+  pull_request:
+    paths:
+      - '.github/container/compiler-mcp/**'
+      - '.github/workflows/compiler-mcp-container.yml'
+      - 'mcp-compiler.py'
+      - 'bootstrap/seed/h0-linux-x64'
+      - 'std/**'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the exact image that passed the MCP container replay
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/h0lang/h0-compiler:mcp-0.1.0-20261209-r1
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the locked SDK client for the real stdio replay
+        env:
+          PIP_NO_CACHE_DIR: '1'
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r .github/container/compiler-mcp/requirements.lock
+      - name: Stage the source payload and build the MCP image
+        shell: bash
+        run: |
+          set -euo pipefail
+          context="$RUNNER_TEMP/h0-compiler-mcp-context"
+          mkdir -p "$context/h0/bootstrap/seed"
+          cp bootstrap/seed/h0-linux-x64 "$context/h0/bootstrap/seed/"
+          cp -R std "$context/h0/"
+          cp LICENSE "$context/h0/LICENSE"
+          cp mcp-compiler.py "$context/"
+          cp .github/container/compiler-mcp/requirements.lock "$context/requirements.lock"
+          docker build --platform linux/amd64 --tag "$IMAGE" \
+            --build-arg "SOURCE_REVISION=$(git rev-parse HEAD)" \
+            --build-arg "HELPER_SHA256=$(sha256sum mcp-compiler.py | cut -d ' ' -f 1)" \
+            --file .github/container/compiler-mcp/Dockerfile "$context"
+      - name: Verify non-root read-only network-disabled MCP sessions
+        env:
+          H0_CONTAINER_MCP_REPORT: compiler-mcp-container-verification.json
+        run: python -B .github/container/compiler-mcp/verify.py "$IMAGE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h0-compiler-mcp-verification
+          path: compiler-mcp-container-verification.json
+          if-no-files-found: error
+      - name: Save the tested image without rebuilding
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker save "$IMAGE" | gzip -1 > h0-compiler-mcp-tested-image.tar.gz
+          sha256sum h0-compiler-mcp-tested-image.tar.gz > h0-compiler-mcp-tested-image.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        with:
+          name: h0-compiler-mcp-tested-image
+          path: |
+            h0-compiler-mcp-tested-image.tar.gz
+            h0-compiler-mcp-tested-image.tar.gz.sha256
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && github.repository == 'h0lang/h0'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: h0-compiler-mcp-tested-image
+      - name: Publish the tested image
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha256sum -c h0-compiler-mcp-tested-image.tar.gz.sha256
+          gzip -dc h0-compiler-mcp-tested-image.tar.gz | docker load
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker logout ghcr.io
