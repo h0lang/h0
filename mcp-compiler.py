@@ -19,7 +19,7 @@ Target = Literal['windows', 'linux', 'rv64']
 MODES = {'windows': '5', 'linux': '6', 'rv64': '7'}
 MAX_SOURCE_BYTES = 65536
 MAX_DIAGNOSTIC_CHARS = 8192
-ADAPTER_VERSION = '0.2.0'
+ADAPTER_VERSION = '0.3.0'
 
 # Recognize only the native single-sentence diagnostic format. Unsupported
 # formats remain available as raw text. Positions are copied, never rebased.
@@ -62,8 +62,30 @@ class CheckResult:
     diagnostic: str
     compiler_sha256: str
     check_only: Literal[True]
+    source_sha256: str
     diagnostic_info: NativeDiagnostic | None = None
     diagnostic_truncated: bool = False
+
+
+@dataclass(frozen=True)
+class SourceEditResult:
+    """An in-memory candidate and its check; no filesystem edit or success claim."""
+    source: str
+    base_source_sha256: str
+    source_sha256: str
+    check: CheckResult
+
+
+def source_bytes(source):
+    if not isinstance(source, str):
+        raise ValueError('source must be a UTF-8 string')
+    try:
+        tape = source.encode('utf-8')
+    except UnicodeEncodeError as error:
+        raise ValueError('source must contain valid UTF-8 scalar values') from error
+    if len(tape) > MAX_SOURCE_BYTES:
+        raise ValueError('source exceeds the 65536-byte UTF-8 limit')
+    return tape
 
 
 class NativeCheckError(RuntimeError):
@@ -94,14 +116,7 @@ class NativeChecker:
         target = self.host_target if target is None else target
         if not isinstance(target, str) or target not in MODES:
             raise ValueError('target must be windows, linux or rv64')
-        if not isinstance(source, str):
-            raise ValueError('source must be a UTF-8 string')
-        try:
-            tape = source.encode('utf-8')
-        except UnicodeEncodeError as error:
-            raise ValueError('source must contain valid UTF-8 scalar values') from error
-        if len(tape) > MAX_SOURCE_BYTES:
-            raise ValueError('source exceeds the 65536-byte UTF-8 limit')
+        tape = source_bytes(source)
         with self.lock:
             try:
                 if hashlib.sha256(self.compiler.read_bytes()).hexdigest() != self.compiler_sha256:
@@ -125,8 +140,32 @@ class NativeChecker:
         return CheckResult(valid=not rejected, target=target, native_exit=run.returncode,
                            diagnostic=diagnostic[:MAX_DIAGNOSTIC_CHARS] if rejected else '',
                            compiler_sha256=self.compiler_sha256, check_only=True,
+                           source_sha256=hashlib.sha256(tape).hexdigest(),
                            diagnostic_info=parse_diagnostic(diagnostic) if rejected and not truncated else None,
                            diagnostic_truncated=truncated)
+
+
+    def replace_and_check(self, source, expected_source_sha256, old, new, target=None) -> SourceEditResult:
+        tape = source_bytes(source)
+        if not isinstance(expected_source_sha256, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', expected_source_sha256):
+            raise ValueError('expected_source_sha256 must contain 64 hexadecimal characters')
+        digest = hashlib.sha256(tape).hexdigest()
+        if expected_source_sha256.lower() != digest:
+            raise ValueError('Source SHA-256 does not match expected_source_sha256')
+        source_bytes(old)
+        source_bytes(new)
+        if not old:
+            raise ValueError('old must be nonempty')
+        if old == new:
+            raise ValueError('Replacement must change the source')
+        start = source.find(old)
+        if start < 0 or source.find(old, start + 1) >= 0:
+            raise ValueError('old must match exactly once, including overlapping matches')
+        candidate = source[:start] + new + source[start + len(old):]
+        candidate_bytes = source_bytes(candidate)
+        check = self.check(candidate, target)
+        return SourceEditResult(source=candidate, base_source_sha256=digest,
+                                source_sha256=hashlib.sha256(candidate_bytes).hexdigest(), check=check)
 
 
 def make_server(checker):
@@ -154,6 +193,27 @@ def make_server(checker):
                         target: Target = checker.host_target) -> CheckResult:
         try:
             return checker.check(source, target)
+        except (NativeCheckError, ValueError) as error:
+            raise ToolError(str(error)) from error
+
+    @server.tool(
+        name='h0_replace_and_check',
+        description='Replace one exact unique substring in a complete source string, bound to its '
+                    'expected SHA-256, then check the candidate with the native frontend. Use the '
+                    'source_sha256 returned by h0_check_source. TAB, CRLF and Unicode outside the '
+                    'replacement stay exact. No fuzzy matches, inferred fixes, files or execution. '
+                    'Returns candidate source and nested check; check.valid=false means rejection, '
+                    'not a successful repair. Stale hashes, missing/ambiguous matches and no-ops are tool errors.',
+        annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                                    idempotent_hint=True, open_world_hint=False),
+        structured_output=True)
+    def h0_replace_and_check(source: Annotated[str, Field(max_length=MAX_SOURCE_BYTES)],
+                             expected_source_sha256: Annotated[str, Field(min_length=64, max_length=64)],
+                             old: Annotated[str, Field(min_length=1, max_length=MAX_SOURCE_BYTES)],
+                             new: Annotated[str, Field(max_length=MAX_SOURCE_BYTES)],
+                             target: Target = checker.host_target) -> SourceEditResult:
+        try:
+            return checker.replace_and_check(source, expected_source_sha256, old, new, target)
         except (NativeCheckError, ValueError) as error:
             raise ToolError(str(error)) from error
 
