@@ -1,0 +1,45 @@
+{
+  "target": "linux",
+  "python": "3.14.10",
+  "mcp": "2.3.0",
+  "compiler_sha256": "71732f9d759cc5a72d5ce8e581358383bdada24e8e995668ec5e6df03aebed77",
+  "source_sha256": "1acfaf9088260b32666479136990442ef9f45edede4a9d338cb1f3cf733442d7",
+  "source_bytes": 403261,
+  "rounds": 5,
+  "adapters": {
+    "before": "5fb542b92d9ce4375c26fe9f179781d560596ce70b0ad9d3873ec627e98a6881",
+    "after": "88e6ca5ac048d5bdd49fa181c41bfbb4ddcd2e406e3f5d4938fdc4f136e8ef9a"
+  },
+  "first_walk": {
+    "before": {
+      "pages": 38,
+      "ms": 1130.318
+    },
+    "after": {
+      "pages": 38,
+      "ms": 105.085
+    }
+  },
+  "samples_ms": {
+    "before": [
+      755.2,
+      717.598,
+      679.431,
+      640.401,
+      717.122
+    ],
+    "after": [
+      87.149,
+      72.484,
+      88.115,
+      65.097,
+      73.242
+    ]
+  },
+  "sections": 1204,
+  "index_sha256": "7eeade4982fc17d00b05de080ce26c7a217a8487f1f018250c354e4f3cff325b",
+  "median_ms": {
+    "before": 717.122,
+    "after": 73.242
+  }
+}
