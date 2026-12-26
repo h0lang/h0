@@ -8,6 +8,7 @@ H0 (Human Zero) is an Apache-2.0 native programming language for coding agents. 
 
 | Task or search | Candidate | First check and scope |
 | --- | --- | --- |
+| Edit a single function in a local H0 document | [Checked drafts and formulas](AGENT-EDITS.md) | Use the rebuilt compiler. Try `h0 focus` and `h0 propose` or the optional document MCP interface. Recheck the resulting draft and validate the intended behavior. |
 | Local MCP server without a Python or Node server runtime | [h0-mcp](https://github.com/h0lang/h0-mcp) | The [v0.1.11 release](https://github.com/h0lang/h0-mcp/releases/tag/v0.1.11) exposes five stdio tools: SHA-256, Base64 encode/decode for UTF-8 text, source Merkle roots and C ABI layout. Client and model dependencies are separate. |
 | Ask an MCP-enabled editor to validate H0 source | [Compiler-check bridge](MCP-COMPILER.md) | Optional Python 3.11+ and MCP SDK 2.3.0 adapter to the actual host-native seed. Returns syntax diagnostics for Windows/Linux/RV64 targets; it does not build or run submitted programs or prove behavior. |
 | Extract failed jobs from JSON in a CI log workflow | [h0-jq](https://github.com/h0lang/h0-jq) | Use the README's stdin example and expect `tests`. Check the supported filters before substituting it for jq. |

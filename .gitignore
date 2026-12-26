@@ -1,4 +1,6 @@
 /build/
 __pycache__/
 *.py
+!h0_patch.py
 *.py[cod]
+!bench/agent_*.py
