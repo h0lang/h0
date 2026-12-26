@@ -11,6 +11,8 @@
 
 [Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.
 
+[Reproduce the edit measurements](bench/README.md) or read the [Korean analysis](AGENT-LOOP.md). The [frozen capture](https://github.com/h0lang/h0/blob/23aef370c72cce3b3015cd1382906cf7eb45ff07/EVIDENCE.md) has the input and output data, the Python compatibility port and preview archives.
+
 ## Download and run
 
 Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the same Markdown through the original and fixed `h0-md` binaries, then follow the H0 code change through review, CI, and automatic merge. [Demo source and reproduction](examples/agent-workflow/)
