@@ -7,6 +7,10 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 
+## Edit one function
+
+[Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.
+
 ## Download and run
 
 Try the [AI engineering demo](https://hae.so/project-h0/workflow-demo/). Run the same Markdown through the original and fixed `h0-md` binaries, then follow the H0 code change through review, CI, and automatic merge. [Demo source and reproduction](examples/agent-workflow/)
@@ -310,7 +314,7 @@ The [download guide](TOOLS-QUICKSTART.md) links the r10 portable and Debian pack
 
 - **Bootstrap & CI**: [bootstrap/modules.txt](bootstrap/modules.txt), [bootstrap/rebuild.ps1](bootstrap/rebuild.ps1), [bootstrap/rebuild.sh](bootstrap/rebuild.sh), [.github/workflows/ci.yml](.github/workflows/ci.yml)
 - **Agent References**: [EDIT.md](EDIT.md), [CORE.md](CORE.md), [AGENTS.md](AGENTS.md), [h0lang.com Agent Spec](https://h0lang.com/docs/h0-agent-v0.1.0.txt)
-- **Libraries & Examples**: [Standard library](std/) (131 modules), [Examples](examples/) (106 programs)
+- **Libraries & Examples**: [Standard library](std/), [Examples](examples/), [Checked edit walkthrough](AGENT-EDITS.md)
 
 ## Developer and License
 

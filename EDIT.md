@@ -4,4 +4,6 @@ Prefix u64 wrapping `+-*/%&^|<>EDLGSTAO` add/sub/mul/div/rem/and/xor/or/lt/gt/eq
 
 `Za` len, `Bab` byte, `Xabc` store byte c at b, `Vabc` slice [b:c), `\vab` tail, `bMn` zero buffer. `Kab` splits mutable a for the next statement into two new registers, suspending a. `\B2/4/8` LE load(view,offset); `\Q2/4/8` store(mut,offset,value). `\b"…"` UTF-8 bytes, escapes `\0\n\r\t\"\\\xHH`. `1head'a ?<Za4.0 \B4a0` reads LE u32. Max u64 is `수`.
 
+With the rebuilt compiler, `{a > b && c ? (a-b)/c : 0}` is one operand. Use a..z, u64 decimals, parentheses, scalar calls and C precedence. With `>+S`, `{ceil_div(sub_sat(a,b),c)}` counts remaining batches. `&&`, `||` and `?:` are lazy. Use `h0 focus FILE NAME` then `h0 propose FILE NAME --out NEW < body.txt` to check a changed body.
+
 For compiler protocols see CORE.md and AGENTS.md.

@@ -1,5 +1,7 @@
 # Project H0
 
+- [Source build with checked body edits](AGENT-EDITS.md) — run `h0 self-host` for the new compiler. Use `h0 focus` and `h0 propose`, or `h0_focus` and `h0_propose` with `reply=patch` on the local document MCP server.
+
 - [Named u64 scalar helpers](SCALAR-LIBRARY.md): 20 reusable pure arithmetic exports, actual CLI module-loading example, and finite native behavior checks. Older packages need the module source added explicitly.
 
 > H0 (Human Zero) is a native programming language for coding agents. Its Tape format uses positional registers, one physical line per function, and Hangul instruction glyphs.

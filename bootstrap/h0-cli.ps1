@@ -36,6 +36,8 @@ Usage:
   h0 guide <file.h0> [--target win|linux|rv64]
   h0 index <file.h0> [--named]
   h0 extract <file.h0> <selector>
+  h0 focus <file.h0> <selector> [--target win|linux|rv64]
+  h0 propose <file.h0> <selector> [--target win|linux|rv64] [--out new.h0] < body.txt
   h0 callees <file.h0> <ordinal> [--target win|linux|rv64]
   h0 callers <file.h0> <ordinal> [--target win|linux|rv64]
   h0 expand <file.h0>
@@ -535,6 +537,74 @@ switch ($Command) {
             [IO.File]::WriteAllText($tmpIn, "$sel`n" + [IO.File]::ReadAllText($src, [Text.Encoding]::UTF8), [Text.UTF8Encoding]::new($false))
             exit (Invoke-Mode $compiler 24 $tmpIn)
         } finally { Remove-Item -LiteralPath $tmpIn -Force -ErrorAction SilentlyContinue }
+    }
+    { $_ -in @("focus", "propose") } {
+        if ($Rest.Count -lt 2 -or ($Rest.Count % 2) -ne 0) {
+            throw "usage: h0 $Command <file.h0> <selector> [--target win|linux|rv64] [--out new.h0]"
+        }
+        $target = "win"
+        $destination = $null
+        $edit = $Command -eq "propose"
+        for ($i = 2; $i -lt $Rest.Count; $i += 2) {
+            $value = [string]$Rest[$i + 1]
+            if (!$value) { throw "expected an option value" }
+            if ($Rest[$i] -ceq "--target") { $target = $value }
+            elseif ($edit -and !$destination -and $Rest[$i] -ceq "--out") {
+                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value)
+            }
+            else { throw "unexpected option for $Command" }
+        }
+        $tid = @{ "win" = 0; "linux" = 1; "rv64" = 2 }[$target]
+        $sel = [string]$Rest[1]
+        if ($null -eq $tid -or !$sel -or $sel.IndexOfAny([char[]]"`r`n") -ge 0) {
+            throw "expected a name or ordinal and a supported target"
+        }
+        if ($edit -and $compiler -eq (Join-Path $root "bootstrap\seed\h0-windows-x64.exe")) {
+            throw "Run h0 self-host to build the compiler with propose support."
+        }
+        # Pass the original bytes through without BOM or newline conversions.
+        $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Rest[0]).Path)
+        $frame = "$tid`n$sel`n"
+        if ($edit) { $frame += "$($src.Length)`n" }
+        $header = [Text.Encoding]::UTF8.GetBytes($frame)
+        $start = [Diagnostics.ProcessStartInfo]::new()
+        $start.FileName = $compiler
+        $start.Arguments = if ($edit) { "62" } else { "49" }
+        $start.WorkingDirectory = $root
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        $start.RedirectStandardInput = $true
+        $start.RedirectStandardOutput = $true
+        $reply = [IO.MemoryStream]::new()
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            $copy = $process.StandardOutput.BaseStream.CopyToAsync($reply)
+            $toCompiler = $process.StandardInput.BaseStream
+            try {
+                $toCompiler.Write($header, 0, $header.Length)
+                $toCompiler.Write($src, 0, $src.Length)
+                if ($edit) {
+                    $toCompiler.WriteByte(10)
+                    [Console]::OpenStandardInput().CopyTo($toCompiler)
+                }
+            } finally { $toCompiler.Close() }
+            $process.WaitForExit()
+            $copy.GetAwaiter().GetResult() | Out-Null
+            if ($process.ExitCode -ne 0) {
+                $reply.WriteTo([Console]::OpenStandardError())
+            } elseif ($destination) {
+                try {
+                    $outputFile = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+                } catch [IO.IOException] {
+                    [Console]::Error.WriteLine("h0: --out needs a new file")
+                    exit 2
+                }
+                try { $reply.WriteTo($outputFile) } finally { $outputFile.Dispose() }
+            } else {
+                $reply.WriteTo([Console]::OpenStandardOutput())
+            }
+            exit $process.ExitCode
+        } finally { $process.Dispose(); $reply.Dispose() }
     }
     { $_ -in @("callees", "callers") } {
         if ($Rest.Count -lt 2) { throw "usage: h0 $_ <file.h0> <ordinal> [--target win|linux|rv64]" }

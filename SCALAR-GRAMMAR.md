@@ -14,6 +14,20 @@ The grammar fixes the requested name and arity and constrains the body to one pu
 
 Supported depth is 0..8 (default 4). This is an expression subset: no local bindings, named calls, imports, byte views, loops, tags or effects. It is not a complete H0 grammar. Completed output still needs a native source check and independent behavior fixtures. Token limits can truncate expressions, compiler limits can reject large output, and division/remainder can trap on zero. The grammar does not establish intended behavior.
 
+## Body-only generation and formulas in the source build
+
+```sh
+python -B scalar-expression-grammar.py --arity 3 --body-only --formula --output metric.gbnf
+```
+
+`--body-only` removes the header and optional final LF. The generated string can go straight into the `body` field of [h0_propose](AGENT-EDITS.md). The host supplies the function identity and arity. Omit `--formula` to preserve prefix notation. Without `--body-only`, supply `--name` to generate an export.
+
+`--formula` uses a braced infix u64 subset. An example is `{c && a>b ? (a-b)/c : 0}`. Depth zero allows an argument or decimal. At higher depths the outer expression supports up to three binary operators per chain, capped by the depth, and one optional conditional. The depth bounds recursive unary or parenthesized terms in each chain. The grammar budgets the longest spelling, including optional spaces, within 512 bytes. Deeply nested operands can have a narrower decimal range. The compiler accepts additional valid expressions outside this constrained subset.
+
+When the caller imports `>+S`, add `--scalar-helpers` with `--formula` to allow `min_u64`, `max_u64`, `add_sat`, `sub_sat`, `ceil_div`, `div_zero`, `mod_zero` and `distance`. The generator reserves bytes for each name, comma and pair of parentheses. Without the flag, calls stay outside the generated subset.
+
+An accepted expression can still calculate the wrong value or divide by zero. The earlier validation record below covers the original export grammar.
+
 ## Validation scope
 
 The [standalone preview validation record](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-scalar-expression-grammar-preview-2026-12-09-r2-verification.json) records native Windows x64 and Linux x64 under WSL results: 97 independently constructed expressions, including every supported operator, plus eight full-width ABI cases passed the same 784 Python-oracle assertions on each platform. A wrong-expected-value control failed on both. The emitted numeric rule passed 1009 positive and 1010 negative string checks. The actual llama.cpp parser accepted the sample grammar; an undefined-rule control was rejected during initialization. Zero model tokens were requested in these parser checks.

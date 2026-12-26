@@ -1,0 +1,4 @@
+# a = available tokens, b = reserved tokens, c = tokens per job, d = queued jobs
+4 :admit	abcd
+4admit e:capacity	abc {e < d ? e : d}
+3capacity {a > b && c != 0 ? (a - b) / c : 0}

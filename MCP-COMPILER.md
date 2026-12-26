@@ -4,7 +4,30 @@ Adapter 0.3.0 exposes `h0_check_source` and `h0_replace_and_check` over local st
 
 This optional adapter requires Python 3.11+ and `requirements-mcp-compiler.txt`. It is separate from the native five-tool [h0-mcp utility server](https://github.com/h0lang/h0-mcp) and from native compiler archives. Use an existing dependency environment and a checksum-verified native toolchain.
 
-## Configure a client
+## Local document mode in this source build
+
+The optional 0.4.0 document interface uses the rebuilt compiler in `build/`. Use the matching hash of that binary. The released seed supports the original stateless interface. A checkout can build the new binaries with `./h0 self-host` or `.\h0.cmd self-host`. Keep `h0_patch.py` alongside the adapter for patch replies.
+
+```sh
+python -B mcp-compiler.py --compiler "$PWD/build/h0-linux-x64" \
+  --toolchain-root "$PWD" --document "$PWD/examples/agent-budget.h0" \
+  --document-target linux --worker
+```
+
+On Windows set the compiler path to `build\h0-windows-x64.exe` and choose `--document-target windows`. The optional worker reuses one check-only child for either interface. The first request launches the child. The adapter checks the configured executable hash for each exchange. The child accepts no build, execute or project-file modes. Requests are serialized. An incomplete response or a timeout is a tool error, with no automatic retry.
+
+Configure one adapter process per client and startup path. The adapter reads at most 432 KiB of UTF-8 document data, leaving room in the native frame for a 64 KiB body, an 8,191-byte selector and control fields. It keeps the original bytes and a draft in memory. It does not follow subsequent file edits. A host must compare the base hash before applying any change.
+
+| Tool | Arguments | Behavior |
+|---|---|---|
+| `h0_index` | Optional `offset` | Up to 32 rows with ordinals, byte offsets and names |
+| `h0_focus` | `selector` such as `"capacity"` or `"2"` | Exact section, up to 24 direct edges, glyphs, diagnostic and a short reference |
+| `h0_propose` | `ref`, one-line `body`, optional `reply` | Check the whole candidate against the configured target. On success return a receipt, `patch` or `source` and invalidate older references. |
+| `h0_snapshot` | Optional `patch_only` | Recheck and return the whole draft or cumulative edits against the startup bytes |
+
+An ordinary rejection sets `accepted` to false and leaves the draft and reference intact. A stale or absent reference requires another focus request. Only the newest 32 references remain live. A private function uses its bare label. A successful proposal with `reply=patch` returns `edits` against the **immediately preceding draft**. A successful snapshot with `patch_only=true` returns `edits` against the **original startup document**. Each range is zero-based, UTF-8, end-exclusive and measured before any edit in that reply. Apply the ranges in reverse order or stream forward through the unmodified base. Verify both hashes. The [standalone helper](h0_patch.py) accepts either kind of structured reply. See [the walkthrough](AGENT-EDITS.md).
+
+## Configure a stateless client
 
 Pass the seed executable itself and the existing toolchain root containing `std/`, using absolute host paths:
 
@@ -24,7 +47,7 @@ Pass the seed executable itself and the existing toolchain root containing `std/
 
 On Windows x64 use the matching Python executable and `h0-windows-x64.exe`. Its released seed SHA-256 is `815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2`. These are seed-file hashes, not archive hashes. `--compiler-sha256` is optional; a supplied mismatch stops startup. Each check also verifies that the configured compiler file has not changed.
 
-## Tool contract
+## Stateless tool contract
 
 Supply a `source` string and optional `target`: `windows`, `linux` or `rv64` (default: host). The native seed supports a subset of full Tape. The existing toolchain root is the native process's working directory. The input limit is 65,536 UTF-8 bytes. The bridge does not process the CLI's `# std/scalar.h0` module-loading comments: include module bodies in a direct input string, as explained in [the scalar library guide](SCALAR-LIBRARY.md).
 
