@@ -13,6 +13,10 @@ On Windows use `h0.cmd` instead of `./h0`. The example returns exit status zero 
 
 This is a source addition. An older compiler archive or immutable container image does not acquire it automatically: use a checkout containing `std/scalar.h0`, or copy the module into an existing toolchain's `std/` directory. The compiler seed itself is unchanged. No package or model API is required.
 
+## Direct import in the source build
+
+The rebuilt compiler accepts `>+S` on the first line, including in the check, focus and body proposal protocols. Use `>+1S` to add standard I/O. Pick one loading method per program to avoid duplicate names. With this import `3 {min_u64(a, b+c)}` calls the same helper as a prefix call. The earlier seeds still use the comment or `--with` forms above.
+
 ## API
 
 Arguments and results are unsigned 64-bit integers. Mathematical formulas below describe the result; `MAX` is 18446744073709551615. Unless stated otherwise, arithmetic inside Tape wraps modulo 2^64.
