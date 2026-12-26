@@ -26,6 +26,17 @@ python -B scalar-expression-grammar.py --arity 3 --body-only --formula --output 
 
 When the caller imports `>+S`, add `--scalar-helpers` with `--formula` to allow `min_u64`, `max_u64`, `add_sat`, `sub_sat`, `ceil_div`, `div_zero`, `mod_zero` and `distance`. The generator reserves bytes for each name, comma and pair of parentheses. Without the flag, calls stay outside the generated subset.
 
+## Pair a short guide with the grammar
+
+Use the same arguments twice. Pass the GBNF to the decoder locally. Send the short output of the second command along with the actual task to the model.
+
+```sh
+python -B scalar-expression-grammar.py --arity 3 --body-only --formula --scalar-helpers --output metric-helpers.gbnf
+python -B scalar-expression-grammar.py --arity 3 --body-only --formula --scalar-helpers --brief
+```
+
+`--brief` prints a single instruction line. The line reflects the argument registers, header, prefix or infix notation and helper availability. The decoder enforces the full operator and depth limits. With depth zero the line omits operator and helper suggestions. Prompt length and arithmetic accuracy are separate measurements.
+
 An accepted expression can still calculate the wrong value or divide by zero. The earlier validation record below covers the original export grammar.
 
 ## Validation scope

@@ -60,7 +60,7 @@ Binary operators associate left. A conditional associates right. The parser allo
 
 Import the [20 standard scalar helpers](SCALAR-LIBRARY.md) with the uppercase module ID `S`. The [batching example](examples/agent-batches.h0) uses `>+S` and `3 {ceil_div(sub_sat(a,b), c)}`. This gives 7 batches for 112 queued, 44 served and a batch size of 10. It gives zero if the remaining work or batch size is zero. The subtraction saturates and the division rounds up without adding `c-1` to a potentially full-width count. Combine modules on the first line, e.g. `>+1S` for I/O and scalar helpers.
 
-For constrained generation use `python -B scalar-expression-grammar.py --formula --body-only --arity 3 --output capacity.gbnf`. This bounded grammar emits a single operand for `h0_propose`. With `>+S`, add `--scalar-helpers` for named operations. See [the grammar guide](SCALAR-GRAMMAR.md) for the subset and limits.
+For constrained generation use `python -B scalar-expression-grammar.py --formula --body-only --arity 3 --output capacity.gbnf`. This bounded grammar emits a single operand for `h0_propose`. With `>+S`, add `--scalar-helpers` for named operations. Replace `--output capacity.gbnf` with `--brief` to print a matching one-line model guide. See [the grammar guide](SCALAR-GRAMMAR.md) for the subset and limits.
 
 ## Exchange only the edits
 

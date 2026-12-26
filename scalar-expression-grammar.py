@@ -14,6 +14,7 @@ import sys
 MAX = '18446744073709551615'
 UNARY = ('N', '~', '!', 'P', '\\l', '\\t')
 BINARY = ('+', '-', '*', '/', '%', '&', '^', '|', '<', '>', 'E', 'D', 'L', 'G', 'S', 'T', 'R', 'A', 'O')
+PAIRS = ('min_u64', 'max_u64', 'sub_sat', 'add_sat', 'ceil_div', 'div_zero', 'mod_zero', 'distance')
 
 
 def quote(text):
@@ -45,8 +46,7 @@ def formula_rules(depth, scalar_helpers=False):
                  '==', '!=', '&', '^', '|', '&&', '||'))}
 
     if scalar_helpers:
-        pairs = ('min_u64', 'max_u64', 'sub_sat', 'add_sat', 'ceil_div', 'div_zero', 'mod_zero', 'distance')
-        rules['pair'] = ' | '.join(map(quote, pairs))
+        rules['pair'] = ' | '.join(map(quote, PAIRS))
 
     def expression(level, budget):
         key = f'formula-{level}-{budget}'
@@ -99,7 +99,7 @@ def formula_rules(depth, scalar_helpers=False):
     return '"{" space ' + start + ' space "}"', [name + ' ::= ' + body for name, body in rules.items()]
 
 
-def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helpers=False):
+def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helpers=False, brief=False):
     if (not name and not body_only) or (name is not None and not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)):
         raise ValueError('name must be an ASCII H0 export identifier')
     if type(arity) is not int or not 1 <= arity <= 8:
@@ -108,6 +108,20 @@ def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helper
         raise ValueError('max-depth must be in 0..8')
     if scalar_helpers and not formula:
         raise ValueError('--scalar-helpers requires --formula and the >+S module in the caller')
+    if brief:
+        registers = ','.join(chr(97 + i) for i in range(arity))
+        header = '' if body_only else str(arity) + name + ' '
+        slot = '{expression}' if formula else 'expression'
+        text = f'Emit {header}{slot} using u64 {registers} or decimals.'
+        if depth and formula:
+            text += ' Use C operators, parentheses and ?: with unsigned wraparound.'
+            if scalar_helpers:
+                text += (' ' + ', '.join(PAIRS) + ' take (x,y). _sat clamps. '
+                         'ceil_div rounds up. Division helpers return 0 for y=0.')
+        elif depth:
+            text += (' Use prefix operators with TAB between operands. E D L G S T A O mean '
+                     '== != <= >= << >> && ||. \\i takes condition, yes, no.')
+        return text + '\n'
     expr, rules = formula_rules(depth, scalar_helpers) if formula else ('expr-' + str(depth), [])
     root = expr if body_only else quote(str(arity) + name + ' ') + ' ' + expr + ' "\\n"?'
     lines = ['# Pure u64 expression subset; source and behavior checks remain required.',
@@ -134,13 +148,14 @@ def main():
     parser.add_argument('--body-only', action='store_true', help='Generate only a body for h0_propose')
     parser.add_argument('--formula', action='store_true', help='Use bounded braced infix expressions')
     parser.add_argument('--scalar-helpers', action='store_true', help='Allow named binary helpers from >+S')
+    parser.add_argument('--brief', action='store_true', help='Emit matching model instructions in place of GBNF')
     parser.add_argument('--arity', required=True, type=int, choices=range(1,9))
     parser.add_argument('--max-depth', type=int, choices=range(9), default=4)
     parser.add_argument('--output', type=Path, help='New file in an existing directory; default stdout')
     args = parser.parse_args()
     try:
         text = grammar(args.name, args.arity, args.max_depth, formula=args.formula, body_only=args.body_only,
-                       scalar_helpers=args.scalar_helpers)
+                       scalar_helpers=args.scalar_helpers, brief=args.brief)
         if args.output is None:
             sys.stdout.write(text)
         else:
