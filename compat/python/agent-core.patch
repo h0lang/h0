@@ -1,0 +1,434 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 5ee8c356913c47e2e68e7f2c33167cac14a57e16..dccc6d0d9542cdab66a57784529bc922be2076c4 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -16,2 +16,7 @@ u64 decimal 0..18446744073709551615 (수), incl 20 digits in range. Prefix + - *
+
++## Formulas
++
++{a > b && c ? (a-b)/c : 0} is one operand. Registers a..z, u64 decimals, parentheses, named scalar calls f(a,b). C precedence from high to low is unary ! ~ -, * / %, + -, << >>, < <= > >=, == !=, &, ^, |, &&, ||, ? :. Last three lazy, ternary right associative. Max 512 ASCII bytes inside braces, parser depth 48. pack lowers to prefix Tape.
++>+S imports std/scalar. Combine with digit IDs in slot order, e.g. >+1S. {ceil_div(sub_sat(a,b), c)} gives remaining batches, with zero for c=0. min_u64, max_u64, add_sat, sub_sat, div_zero, mod_zero, ceil_div and distance each take two scalars.
++
+ ## Modules
+diff --git a/README.md b/README.md
+index 48b5a91a1a238f2296ba346e2e68f174cb86b88e..ae8f984fc9a7b10254095fbacd85b3e823207a2f 100644
+--- a/README.md
++++ b/README.md
+@@ -4,2 +4,4 @@
+
++[에이전트 편집 실측과 사용법](AGENT-LOOP.md)에서 함수 하나만 읽고 교체하는 법, 중위식과 표준 계산 함수, 네이티브 컴파일러의 성능과 적용 범위를 확인할 수 있다. 이 트리에서는 `python -B h0.py agent examples/agent-budget.h0`으로 메모리 편집 세션을 연다. 기존 Tape 표기도 그대로 쓸 수 있다.
++
+ `h0 build`와 `h0 run`은 직접 네이티브 백엔드를 사용한다. 기본 대상은 현재 운영체제의 x64다. Linux 실행 파일은 시스템 호출을 사용하고, Windows 실행 파일은 운영체제 DLL로 연결한다. 외부 라이브러리·동적 로더를 요구하는 Linux X11 데모는 이 빌드 경로에서 거부한다.
+diff --git a/h0.py b/h0.py
+index a079ebbf43808cf54a935c156e9611cc548faae1..5cc2045a84c1d40aadbc10bf3825cbc3d0e69f77 100644
+--- a/h0.py
++++ b/h0.py
+@@ -16,5 +16,2 @@ sys.dont_write_bytecode = True
+
+-from h0_c import emit
+-from h0_elf import object_file, thumb_object
+-from h0_export import emit as export
+ from h0_guard import uses_mutex, uses_parallel_mutex
+@@ -22,14 +19,3 @@ from h0_glyphs import (GLYPHS, INLINE_GLYPHS, MASK_PREFIXES, NUMBER_GLYPHS, comp
+                        compact_dense_bytes, compact_host_headers, glyph_packer, greedy_pack, refine_glyphs)
+-from h0_host import FILE_REPLACE, GUI_OPERATIONS, TCP_OPERATIONS, operation_name, prepare_optional_host_calls
+-from h0_ir import read as read_ir, uses_ownership, version_of
+ from h0_link import STANDARD_ABI, STANDARD_MODULES, internal_symbol, load as load_tape
+-from h0_opt import (adjacent_private_calls, bit_fields_as_shifts, canonical_scalar_selections, compact_boolean_tests,
+-                    compact_counted_guards, compact_prefix_copies, compact_private_calls,
+-                    compact_return_selection, compact_unsigned_ranges, complement_predicates, fold_constants,
+-                    fuse_scalar_temporaries, inline_loop_calls,
+-                    merge_exit_guards, nodes, population_parity, power_of_two_products, reachable_functions, reflected_crc32,
+-                    sign_extension)
+-from h0_python import convert
+-from h0_rust_modules import load as load_rust, relink_standard
+-from h0_rv64 import compile_text, compile_unit
+ from h0_syntax import BYTE_RUN, MAX_REPEAT_LITERAL, H0Error, INTRINSICS, Node, Parser, SourceError, VERSION, pack, to_ir
+@@ -38,6 +24,3 @@ from h0_tape import (COMPOUND, Tape, array_forms, compact_import_slots, element_
+                      packed_word, tape_source)
+-from h0_thumb import compile_text as compile_thumb
+-from h0_thumb import compile_unit as compile_thumb_unit
+ from h0_tokens import ENCODINGS, optimize, token_scorer, tokenizer
+-from h0_x64 import compile_image, linux_import, windows_import, windows_only
+
+@@ -112,2 +95,5 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+           opt="speed", max_stack=None, no_alloc=False):
++    from h0_host import FILE_REPLACE, GUI_OPERATIONS, TCP_OPERATIONS, operation_name, prepare_optional_host_calls
++    from h0_x64 import compile_image, linux_import, windows_only
++
+     functions = tuple(functions)
+@@ -159,2 +145,3 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         if freestanding:
++            from h0_opt import reachable_functions
+             functions = reachable_functions(functions)
+@@ -168,5 +155,9 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         if backend == "rv64":
++            from h0_elf import object_file
++            from h0_rv64 import compile_text, compile_unit
+             program = compile_text(functions, opt=opt)[0] if freestanding else object_file(*compile_unit(functions, opt=opt))
+         elif backend == "thumb":
+-            program = compile_thumb(functions, opt=opt)[0] if freestanding else thumb_object(*compile_thumb_unit(functions, opt=opt))
++            from h0_elf import thumb_object
++            from h0_thumb import compile_text, compile_unit
++            program = compile_text(functions, opt=opt)[0] if freestanding else thumb_object(*compile_unit(functions, opt=opt))
+         else:
+@@ -181,2 +172,4 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         return output
++    from h0_c import emit
++    from h0_ir import uses_ownership
+     command = compiler(cc, cross=target is not None)
+@@ -274,2 +267,8 @@ def tape_options(functions, *, constants=True, private_calls=True, relative_call
+                  emit_group=None):
++    from h0_opt import (adjacent_private_calls, bit_fields_as_shifts, canonical_scalar_selections, compact_boolean_tests,
++                        compact_counted_guards, compact_prefix_copies, compact_private_calls, compact_return_selection,
++                        compact_unsigned_ranges, complement_predicates, fold_constants, fuse_scalar_temporaries,
++                        inline_loop_calls, merge_exit_guards, nodes, population_parity, power_of_two_products,
++                        reachable_functions, sign_extension)
++
+     functions = tuple(functions)
+@@ -471,2 +470,3 @@ def format_source(functions, format, encoding=None, *, ascii_only=False, imports
+     if imports is None:
++        from h0_host import prepare_optional_host_calls
+         functions = prepare_optional_host_calls(functions, imported_only=True)
+@@ -643,2 +643,3 @@ def format_source(functions, format, encoding=None, *, ascii_only=False, imports
+ def factor_standard_crc32(functions, imports, *, ordinals):
++    from h0_opt import reflected_crc32
+     matches = {fn.args[0] for fn in functions if reflected_crc32(fn) == 0xedb88320}
+@@ -667,3 +668,3 @@ def factor_standard_crc32(functions, imports, *, ordinals):
+
+-def check_diagnostics(error, source):
++def diagnostic_record(error, source):
+     diagnostic = {"path": str(source), "message": str(error)}
+@@ -679,3 +680,7 @@ def check_diagnostics(error, source):
+         diagnostic["path"] = os.fsdecode(error.filename)
+-    print(json.dumps([diagnostic], ensure_ascii=False, separators=(",", ":")))
++    return diagnostic
++
++
++def check_diagnostics(error, source):
++    print(json.dumps([diagnostic_record(error, source)], ensure_ascii=False, separators=(",", ":")))
+
+@@ -702,2 +707,3 @@ def bundle_agent_project(source, output, encoding, full):
+ def check_native_bindings(functions):
++    from h0_x64 import linux_import, windows_import
+     for fn in functions:
+@@ -720,2 +726,4 @@ def cli(argv=None):
+     commands = parser.add_subparsers(dest="command", required=True)
++    agent = commands.add_parser("agent", help="edit a Tape draft over JSON Lines without writing or running it")
++    agent.add_argument("source", type=Path, help="Tape entry with one function per line")
+     tape_writers = {"pack", "from-py", "from-rs", "from-ir"}
+@@ -819,2 +827,5 @@ def cli(argv=None):
+         output = getattr(options, "output", None)
++        if name == "agent":
++            from h0_session import serve
++            return serve(options.source, sys.stdin.buffer, sys.stdout, diagnostic_record)
+         if name == "bundle":
+@@ -846,4 +857,4 @@ def cli(argv=None):
+             raise H0Error("output path equals the input path")
+-        importers = {"from-py": convert, "from-ir": read_ir}
+         if name == "from-rs":
++            from h0_rust_modules import load as load_rust
+             functions = load_rust(options.source, inputs, package=options.package, cargo=options.cargo,
+@@ -852,4 +863,7 @@ def cli(argv=None):
+                 raise H0Error("output path equals a Rust crate input path")
+-        elif name in importers:
+-            importer = importers[name]
++        elif name in {"from-py", "from-ir"}:
++            if name == "from-py":
++                from h0_python import convert as importer
++            else:
++                from h0_ir import read as importer
+             data = importer(options.source.read_text(encoding="utf-8-sig"), options.source)
+@@ -926,2 +940,3 @@ def cli(argv=None):
+             if name == "ir":
++                from h0_ir import version_of
+                 version = version_of(functions)
+@@ -929,2 +944,3 @@ def cli(argv=None):
+             if name == "emit-c":
++                from h0_c import emit
+                 if options.exit_code and options.library:
+@@ -932,2 +948,4 @@ def cli(argv=None):
+                 data = emit(functions, options.library, exit_code=options.exit_code)
++            if name in {"to-py", "to-rs"}:
++                from h0_export import emit as export
+             if name == "to-py":
+@@ -969,2 +987,4 @@ def cli(argv=None):
+                 if options.linked:
++                    from h0_host import operation_name
++                    from h0_opt import nodes, reachable_functions
+                     functions = reachable_functions(functions)
+@@ -973,2 +993,3 @@ def cli(argv=None):
+                 elif options.format == "tape":
++                    from h0_rust_modules import relink_standard
+                     functions, imports = relink_standard(functions, ordinals=options.ordinals)
+diff --git a/h0_glyphs.py b/h0_glyphs.py
+index 406187aa448db6d24e0408eb8f3cccd657bb794d..a1f81102d8bc996248d94d126596029d59e223a0 100644
+--- a/h0_glyphs.py
++++ b/h0_glyphs.py
+@@ -401,2 +401,3 @@ def expand(text, *, flat=False):
+     fragments = []
++    formula = False
+     for literal, part in word_parts(text):
+@@ -404,3 +405,8 @@ def expand(text, *, flat=False):
+             pos = len(fragments)
+-            if not literal and char in HOST_CALLS and pos and text[pos - 1] == ":":
++            if not literal and (formula or char == "{"):
++                # A scalar formula is a single Tape operand. Its spaces and
++                # closing parentheses never delimit instructions or blocks.
++                formula = char != "}"
++                fragments.append(char)
++            elif not literal and char in HOST_CALLS and pos and text[pos - 1] == ":":
+                 fragments.append(HOST_CALLS[char])
+diff --git a/h0_guide.py b/h0_guide.py
+index 8e4dab9fe1c2b12d9c7e358361207daf181acd50..4cc6cfbc015109253b9fb46dc8f50123a3f129cd 100644
+--- a/h0_guide.py
++++ b/h0_guide.py
+@@ -16,3 +16,3 @@ GLYPH_SPELLINGS = GLYPHS | {glyph: f":{slot}.{section}" for glyph, (slot, sectio
+ CORE = {"Grammar", "Bytes", "Recipes", "Toolchain"}
+-AUTHOR_SECTIONS = {"Grammar", "Numbers", "Literals", "Bytes", "Mutation", "Examples"}
++AUTHOR_SECTIONS = {"Grammar", "Formulas", "Numbers", "Literals", "Bytes", "Mutation", "Examples"}
+ LITERAL_NOTATION = re.compile(r"\\[mkj]|[" + "".join(NUMBER_GLYPHS) + "]")
+@@ -171,2 +171,4 @@ def render_guide(reference, functions, paths, *, full=False, include_glyphs=True
+                     continue
++                if "{" in part:
++                    wanted.add("Formulas")
+                 numeral_ops.update(NUMBER_GLYPHS.get(match[0], match[0]) for match in LITERAL_NOTATION.finditer(part))
+@@ -197,5 +199,6 @@ def render_guide(reference, functions, paths, *, full=False, include_glyphs=True
+             if module_ids:
+-                entries = " ".join(f"{number}={module.removeprefix('std/')}" for module, number in BUNDLED_IDS.items()
++                entries = " ".join(f"{number.removeprefix('+')}={module.removeprefix('std/')}" for module, number in BUNDLED_IDS.items()
+                                    if number in module_ids)
+-                scoped += f" >digits imports std IDs {entries}. Recipes use slot 0."
++                form = ">+IDs" if "+S" in module_ids else ">digits"
++                scoped += f" {form} imports std IDs {entries}. Recipes use slot 0."
+             cost = len if encode is None else lambda text: len(encode(text))
+diff --git a/h0_link.py b/h0_link.py
+index 79ab2e2d6fc92ecd3fd4ccf7044642b22b1448ca..bd37069ccce2aa745deaa307dbde892f09d4c978 100644
+--- a/h0_link.py
++++ b/h0_link.py
+@@ -9,3 +9,5 @@ from h0_tape import BUNDLED_MODULES, Tape, TapeError, compact_candidate, layout_
+ STANDARD = Path(__file__).resolve().parent / "std"
+-STANDARD_MODULES = frozenset(BUNDLED_MODULES) | {"std/dns", "std/fmt", "std/scan", "std/stream"}
++STANDARD_MODULES = frozenset(BUNDLED_MODULES) | {
++    "std/dns", "std/fmt", "std/scalar", "std/scan", "std/stream",
++}
+
+diff --git a/h0_tape.py b/h0_tape.py
+index 650a407a043a29fbaa1eb61ef32dbb95768e3fed..9a5d8be4d4ec4293171adb7241b88f2a509485f4 100644
+--- a/h0_tape.py
++++ b/h0_tape.py
+@@ -9,3 +9,2 @@ from h0_glyphs import (BYTE_FRAGMENTS, BYTES_OPENER, CHAR_OPENER, GLYPHS, HEADER
+                        STR_OPENER, expand, strip_comment, word_parts)
+-from h0_opt import added_value, callback_targets, flatten_byte_scan, nodes as walk_nodes, population_parity, return_table, reverse_index, sign_extension
+
+@@ -20,2 +19,8 @@ BIN = dict(zip("+-*/%&^|<>EDLGSTAO",
+ UN = {"N": "-", "!": "!", "~": "~"}
++FORMULA_PRECEDENCE = {
++    operator: priority for priority, group in enumerate((
++        ("?",), ("||",), ("&&",), ("|",), ("^",), ("&",), ("==", "!="),
++        ("<", ">", "<=", ">="), ("<<", ">>"), ("+", "-"), ("*", "/", "%"),
++    ), 1) for operator in group
++}
+ INTR = {"P": "pop", "\\l": "clz64", "\\t": "ctz64", "R": "rol", "_": "sar", "\\d": "sdiv", "\\r": "srem",
+@@ -76,3 +81,3 @@ BUNDLED_MODULES = ("std/net", "std/io", "std/http", "std/bytes", "std/fs", "std/
+                    "std/text", "std/vec")
+-BUNDLED_IDS = dict(zip(BUNDLED_MODULES, "0123456789"))
++BUNDLED_IDS = dict(zip(BUNDLED_MODULES, "0123456789")) | {"std/scalar": "+S"}
+ BUNDLED_PATHS = {i: name for name, i in BUNDLED_IDS.items()}
+@@ -144,5 +149,7 @@ def import_preamble(targets):
+     rows = []
+-    for numeric, run in groupby(targets, key=str.isdecimal):
+-        if numeric:
+-            rows.append(">" + "".join(run))
++    for bundled, run in groupby(targets, key=BUNDLED_PATHS.__contains__):
++        if bundled:
++            ids = tuple(run)
++            prefix = ">+" if "+S" in ids else ">"
++            rows.append(prefix + "".join(key.removeprefix("+") for key in ids))
+         else:
+@@ -159,3 +166,8 @@ def compact_import_slots(source, measure, *, flat, allow_local=False):
+         target = line[1:]
+-        if target and all(digit in BUNDLED_PATHS for digit in target):
++        if target.startswith("+") and len(target) > 1:
++            keys = ["+S" if item == "S" else item for item in target[1:]]
++            if any(item not in BUNDLED_PATHS for item in keys):
++                return source
++            targets.extend(keys)
++        elif target and all(digit in BUNDLED_PATHS for digit in target):
+             targets.extend(target)
+@@ -430,3 +442,10 @@ class Tape:
+                         target = code[1:]
+-                        if target.isascii() and target.isdigit():
++                        if target.startswith("+") and len(target) > 1:
++                            for at, key in enumerate(target[1:], col + 2):
++                                pos = self.position(n, at)
++                                module = BUNDLED_PATHS.get("+S" if key == "S" else key)
++                                if module is None:
++                                    self.fail("expected a bundled module ID 0..9 or S", pos)
++                                self.imports.append((module, pos))
++                        elif target.isascii() and target.isdigit():
+                             for i, digit in enumerate(target, col + 1):
+@@ -597,2 +616,14 @@ class Tape:
+             headers = self.headers()
++        # Resolve names once per linked layout. A retry can change symbols
++        # and module slots, so never cache headers across linking passes.
++        self.local_names = {h.name: h for h in reversed(headers)}
++        self.module_names = tuple({h.name: h for h in reversed(group)} for group in modules)
++        self.formula_names = self.local_names
++        for (key, _), group in zip(self.imports, modules):
++            if key == "std/scalar":
++                if self.formula_names is self.local_names:
++                    self.formula_names = self.local_names.copy()
++                for h in group:
++                    if not h.private:
++                        self.formula_names[h.name] = h if h.name not in self.formula_names else None
+         functions = []
+@@ -709,2 +740,79 @@ class Line:
+
++    def formula(self):
++        """Parse one braced operand directly into ordinary Tape expression nodes."""
++        self.index += 1
++        end = self.text.find("}", self.index)
++        if end < 0:
++            self.fail("expected } to close scalar formula")
++        if end - self.index > 512 or not self.text[self.index:end].isascii():
++            self.fail("a scalar formula allows up to 512 ASCII bytes")
++
++        def expect(char):
++            if self.peek() != char:
++                self.fail(f"expected {char} in scalar formula")
++            self.index += 1
++
++        def parse(priority, depth):
++            if not depth:
++                self.fail("scalar formula exceeds the nesting limit")
++            char = self.peek()
++            pos = self.pos + self.index
++            if char == "(":
++                self.index += 1
++                left = parse(1, depth - 1)
++                expect(")")
++            elif char in ("-", "~", "!"):
++                self.index += 1
++                left = Node("un", (char, parse(12, depth - 1)), pos)
++            elif match := EXPORT.match(self.text, self.index):
++                self.index = match.end()
++                name = match[0]
++                if self.peek() == "(":
++                    self.index += 1
++                    header = self.tape.formula_names.get(name)
++                    if header is None:
++                        self.tape.fail(f"expected one visible scalar function {name!r}", pos)
++                    if (header.external or header.spans or header.mutable or header.owners or header.result
++                            or header.tag_result or header.tag_params):
++                        self.tape.fail("formula calls require a plain scalar signature", pos)
++                    args = []
++                    for index in range(header.arity):
++                        if index:
++                            expect(",")
++                        args.append(parse(1, depth - 1))
++                    expect(")")
++                    left = Node("call", (header.symbol, tuple(args)), pos)
++                elif len(name) == 1 and "a" <= name <= "z":
++                    left = Node("var", (name,), pos)
++                else:
++                    self.tape.fail("expected a register or named scalar call", pos)
++            elif "0" <= char <= "9":
++                start = self.index
++                left = Node("num", (self.unsigned_word(pos),), pos)
++                if self.index - start > 20:
++                    self.tape.fail("expected at most 20 decimal digits", pos)
++            else:
++                self.fail("expected a register, decimal, unary operator or ( in scalar formula")
++            while True:
++                op = self.peek()
++                pair = self.text[self.index:self.index + 2]
++                if pair in FORMULA_PRECEDENCE:
++                    op = pair
++                binding = FORMULA_PRECEDENCE.get(op, 0)
++                if binding < priority:
++                    return left
++                at = self.pos + self.index
++                self.index += len(op)
++                if op == "?":
++                    yes = parse(1, depth - 1)
++                    expect(":")
++                    no = parse(1, depth - 1)
++                    return Node("call", ("select", (left, yes, no)), at)
++                right = parse(binding + 1, depth - 1)
++                left = Node("bin", (op, left, right), at)
++
++        value = parse(1, 48)
++        expect("}")
++        return value
++
+     def expr(self):
+@@ -712,2 +820,4 @@ class Line:
+         pos = self.pos + self.index
++        if char == "{":
++            return self.formula()
+         if self.text.startswith(ARRAY_ALLOC, self.index):
+@@ -873,3 +983,3 @@ class Line:
+             self.index = match.end()
+-            header = next((h for h in self.headers if h.name == match[0]), None)
++            header = self.tape.local_names.get(match[0])
+             if header is None:
+@@ -906,3 +1016,3 @@ class Line:
+         else:
+-            header = next((h for h in module if h.name == member), None)
++            header = self.tape.module_names[index].get(member)
+         if not header or header.private or header.external:
+@@ -1259,2 +1369,3 @@ def array_forms(element, payload, *, ascii_only=False):
+ def has_return_table(statements):
++    from h0_opt import return_table
+     return any(node.kind in {"if", "ret"} and return_table(statements, i)
+@@ -1272,2 +1383,3 @@ def section_dependencies(fn, imports, intrinsic):
+     """Identify the layout choices an unchanged function can observe."""
++    from h0_opt import nodes as walk_nodes, population_parity
+     kinds, callees, constants = set(), {}, {}
+@@ -1306,2 +1418,4 @@ def pack(functions, *, fold=True, inline=True, compact_loops=False, compact_fold
+     """Emit Tape with deterministic positional names and optional compact instructions."""
++    from h0_opt import (added_value, callback_targets, flatten_byte_scan, nodes as walk_nodes,
++                        population_parity, return_table, reverse_index, sign_extension)
+     calls = {fn.args[0]: i for i, fn in enumerate(functions)}
+diff --git a/h0_tokens.py b/h0_tokens.py
+index 7376eef3438dd25c3ab6d9ec5942b234866d2aa5..c44938ee9e2ad9e321c18ce40bb82a53e6b1d384 100644
+--- a/h0_tokens.py
++++ b/h0_tokens.py
+@@ -9,3 +9,2 @@ import string
+
+-from h0_opt import bindings
+ from h0_syntax import BULK, H0Error, Node, pack
+@@ -89,2 +88,3 @@ def rename(fn, old, new):
+ def optimize(functions, encoding):
++    from h0_opt import bindings
+     encode = tokenizer(encoding).encode_ordinary
+diff --git a/h0_x64.py b/h0_x64.py
+index 1fbc78a255af06d993c2a81ceb2900bc329433fc..b58def582ddccda0a19d9f9587e5427b691eecce 100644
+--- a/h0_x64.py
++++ b/h0_x64.py
+@@ -5279,4 +5279,22 @@ class Lower:
+         c.mark(blocks)
+-        for lane in range(4):
+-            lanes(lane * 16, 5 if dual and lane & 1 else 2)
++        if count and not low and predicate in {"==", "!="}:
++            # PCMPEQB yields -1 for each match. Fold four vectors in byte
++            # lanes (0..4), then widen just once per 64 bytes using PSADBW.
++            same = predicate == "=="
++            if same:
++                c.regs(b"\x66\x0f\xef", 4, 4, wide=False)
++            else:
++                c.regs(b"\x66\x0f\x6f", 5, 4, wide=False)
++                c.regs(b"\x66\x0f\xfc", 4, 4, wide=False)
++                c.regs(b"\x66\x0f\xfc", 4, 4, wide=False)
++            op = b"\x66\x0f\xf8" if same else b"\x66\x0f\xfc"
++            for offset in range(0, 64, 16):
++                c.mem(b"\xf3\x0f\x6f", 0, RCX, offset, wide=False)
++                c.regs(b"\x66\x0f\x74", 1, 0, wide=False)
++                c.regs(op, 0, 4, wide=False)
++            c.regs(b"\x66\x0f\xf6", 3, 4, wide=False)
++            c.regs(b"\x66\x0f\xd4", 4, 2, wide=False)
++        else:
++            for lane in range(4):
++                lanes(lane * 16, 5 if dual and lane & 1 else 2)
+         c.imm8(RCX, 0, 64)
