@@ -26,6 +26,8 @@ Usage:
   ./h0 guide <file.h0> [--target linux|win|rv64]
   ./h0 index <file.h0> [--named]
   ./h0 extract <file.h0> <selector>
+  ./h0 focus <file.h0> <selector> [--target linux|win|rv64]
+  ./h0 propose <file.h0> <selector> [--target linux|win|rv64] [--out new.h0] < body.txt
   ./h0 callees <file.h0> <ordinal> [--target linux|win|rv64]
   ./h0 callers <file.h0> <ordinal> [--target linux|win|rv64]
   ./h0 expand <file.h0>
@@ -518,6 +520,57 @@ case "$cmd" in
     extract)
         src=$1; sel=$2
         { printf '%s\n' "$sel"; cat "$src"; } | (cd "$ROOT" && "$COMPILER" 24)
+        ;;
+    focus|propose)
+        if [ "$#" -lt 2 ]; then
+            echo "usage: h0 $cmd <file.h0> <selector> [--target linux|win|rv64] [--out new.h0]" >&2
+            exit 2
+        fi
+        src=$1; sel=$2; shift 2
+        case "$sel" in ''|*[!a-zA-Z_0-9]*) echo 'expected a name or ordinal' >&2; exit 2 ;; esac
+        target=linux; out=
+        while [ "$#" -gt 0 ]; do
+            [ "$#" -ge 2 ] && [ -n "$2" ] || exit 2
+            case "$1" in
+                --target) target=$2 ;;
+                --out) [ "$cmd" = propose ] && [ -z "$out" ] || exit 2; out=$2 ;;
+                *) exit 2 ;;
+            esac
+            shift 2
+        done
+        case "$target" in win) tid=0 ;; linux) tid=1 ;; rv64) tid=2 ;; *) exit 2 ;; esac
+        if [ "$cmd" = focus ]; then
+            { printf '%s\n%s\n' "$tid" "$sel"; cat < "$src"; } | (cd "$ROOT" && "$COMPILER" 49)
+        else
+            if [ "$COMPILER" = "$ROOT/bootstrap/seed/h0-linux-x64" ]; then
+                echo 'Run ./h0 self-host to build the compiler with propose support.' >&2
+                exit 2
+            fi
+            # Pin the bytes used for the length field. Never mix a partial
+            # candidate or diagnostics into the caller's destination.
+            PREP_TMP=$(mktemp)
+            trap 'cleanup_prep' EXIT
+            cat < "$src" > "$PREP_TMP"
+            bytes=$(wc -c < "$PREP_TMP")
+            reply_tmp=$(mktemp)
+            trap 'rm -f "$reply_tmp"; cleanup_prep' EXIT
+            if { printf '%s\n%s\n%d\n' "$tid" "$sel" "$bytes"; cat "$PREP_TMP"; printf '\n'; cat; } |
+                (cd "$ROOT" && "$COMPILER" 62) > "$reply_tmp"; then
+                if [ -z "$out" ]; then
+                    cat "$reply_tmp"
+                else
+                    if [ -e "$out" ] || [ -L "$out" ]; then
+                        echo "h0: --out needs a new file" >&2
+                        exit 2
+                    fi
+                    (set -C; cat "$reply_tmp" > "$out")
+                fi
+            else
+                status=$?
+                cat "$reply_tmp" >&2
+                exit "$status"
+            fi
+        fi
         ;;
     callees|callers)
         src=$1; ord=$2; shift 2

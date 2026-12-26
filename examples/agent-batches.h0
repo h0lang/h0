@@ -1,0 +1,3 @@
+>+S
+# a = queued work, b = already served, c = batch size
+3 {ceil_div(sub_sat(a,b), c)}

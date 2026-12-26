@@ -1,0 +1,12 @@
+>+1S
+# a = original request and response tokens, b = patched traffic, c = tool definitions
+# Print combined, lower, net, percent, capacity, saves, blocks as one CSV row.
+# Inputs require a >= b, a and c positive and all three counts below 2^56.
+3 ?O!aO!cO<abG||abcS1	56.2 ?E:!	:combined	abc수.1 ?D:!	\b","1.1 ?E:!	:lower	abc수.1 ?D:!	\b","1.1 ?E:!	:net	abc수.1 ?D:!	\b","1.1 ?E:!	:percent	abc수.1 ?D:!	\b","1.1 ?E:!	:capacity	abc수.1 ?D:!	\b","1.1 ?E:!	:saves	abc수.1 ?D:!	\b","1.1 ?E:!	:blocks	abc수.1 D:!	\b"\n"1
+3combined {a+b+c}
+3lower {min_u64(a,b+c)}
+3net {sub_sat(sub_sat(a,b),c)}
+3percent {100*b/a}
+3capacity {(a-b)/c}
+3saves {a>b+c}
+3blocks {ceil_div(a+b,c)}

@@ -19,4 +19,4 @@
 # Only output undefined symbols that have incoming calls in the fixup table.
 2-rfo_used'a c:9a92 @:9a40( e\B8a+cSd3 ?ETe32b.1 ) 0
 # Check the original declarations, including unused ones, before emitting any code.
-1-rfo_names_ok'a b:9a32 @b( d+9600*c40 ?!&T:9a+d16	39	1 ` e:9a+d32 f&e4294967295 gTe32 hVaf+fg i:rfo_ident	h0 ?DiZh.0 @b( ?Ejc ` k:9a+9632*j40 lTk32 ?Dgl ` m&k4294967295 n:rws_match	hVam+ml ?n.0 ) ) 1
+1-rfo_names_ok'a b:9a32 @b( d+9600*c40 ?!&T:9a+d16	39	1 ` e:9a+d32 f&e4294967295 gTe32 hVaf+fg i:rfo_ident	h0 ?DiZh.0 ?D:154ahc.0 ) 1
