@@ -1,5 +1,7 @@
 # H0 agent edit measurements and preview
 
+For the later [preview with atomic group edits and cached section indexes](packages/agent-edits/README.md), use the archives under `packages/agent-edits/`. The original measurements and packages below are unchanged.
+
 This branch preserves the data for the [H0 edit study](AGENT-LOOP.md), recorded with the compiler source at `49267002037d76e5a2dc03f5b013c4b8222bbd3b`. The source that built the compilers is unchanged from `3eab31f`. [Build digests](measurements/build.json) identify the exact binaries, scripts and outputs. The two released seed binaries under `bootstrap/seed/` are unchanged.
 
 - [Measured data](measurements/README.md) includes packet counts, generated expressions, complete drafts, CSV results and runtime measurements including the WSL2 pipe slowdown.
