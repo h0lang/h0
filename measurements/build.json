@@ -1,0 +1,80 @@
+{
+  "source_base": "9b8afcba9cdad77f997fd457104fab378708ca37",
+  "source_head": "49267002037d76e5a2dc03f5b013c4b8222bbd3b",
+  "compiler_source": "3eab31f0970e706e093ff6d6e1798b2c2ff81941",
+  "cpu": "Intel Core i5-12600KF",
+  "os": [
+    "Windows x64",
+    "WSL2 Linux x64"
+  ],
+  "files": {
+    "build/stage1.h0": {
+      "sha256": "1acfaf9088260b32666479136990442ef9f45edede4a9d338cb1f3cf733442d7",
+      "bytes": 403261
+    },
+    "build/h0-windows-x64.exe": {
+      "sha256": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+      "bytes": 1375232
+    },
+    "build/h0-linux-x64": {
+      "sha256": "71732f9d759cc5a72d5ce8e581358383bdada24e8e995668ec5e6df03aebed77",
+      "bytes": 1396242
+    },
+    "bootstrap/seed/h0-windows-x64.exe": {
+      "sha256": "815eb030864ded4e0b992aae9a566197f09cf50e181d16f77f38ab71f92696e2",
+      "bytes": 1352192
+    },
+    "bootstrap/seed/h0-linux-x64": {
+      "sha256": "569a72b7a4f0b21627e65046e581712e4b5a2cd2e6a4436dec6679be99d64cae",
+      "bytes": 1373161
+    },
+    "scalar-expression-grammar.py": {
+      "sha256": "1b64a072adab94b90ea15ef8df5f0c54e97f99032f9355f8d2e515daf143478b",
+      "bytes": 8311
+    },
+    "mcp-compiler.py": {
+      "sha256": "5fb542b92d9ce4375c26fe9f179781d560596ce70b0ad9d3873ec627e98a6881",
+      "bytes": 25037
+    },
+    "h0_patch.py": {
+      "sha256": "4b64cad5df86ec88fcc1ab00e262b01e3866612141509ba42e5117ed92599b8f",
+      "bytes": 3373
+    },
+    "bench/agent_decode.py": {
+      "sha256": "7abd9e26c4ea71317394d202bdca61dee61422b3ebc31890187bb65f19452c20",
+      "bytes": 9564
+    },
+    "bench/agent_roundtrip.py": {
+      "sha256": "7a3147f4c791a7ee09d5afec2ada136109f972df082cd928435484aaf0e68e2e",
+      "bytes": 13104
+    },
+    "bench/agent_runtime.py": {
+      "sha256": "e4102f2190ff6ebdb664dd083d87e7811ac6c096d76bbb395e97d14291e87f77",
+      "bytes": 8250
+    },
+    "bench/agent_stream.py": {
+      "sha256": "f0909a3b0b7ebd87dc41ac3043177205bc99c1bf1f442ee3f7024353c8aca86f",
+      "bytes": 3141
+    },
+    "bench/agent_usage.py": {
+      "sha256": "4db0062c5684d8329e9d3312875191caeeec9c79f9179e8a49605854fcc2cd6e",
+      "bytes": 2585
+    },
+    "bench/agent_replay.py": {
+      "sha256": "8a5ea9d7dfbf51b41d47cad8c635302d0fd17a0c3c40d44b93deac5d8289d3b8",
+      "bytes": 7114
+    }
+  },
+  "mcp_self_edit": {
+    "original_sha256": "1acfaf9088260b32666479136990442ef9f45edede4a9d338cb1f3cf733442d7",
+    "draft_sha256": "05c7c0363554021700c9314fd742eea04e2b56ae0b0c7a463d17106af81c4d93",
+    "outputs": {
+      "h0-linux-x64": "71732f9d759cc5a72d5ce8e581358383bdada24e8e995668ec5e6df03aebed77",
+      "h0-windows-x64.exe": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9"
+    }
+  },
+  "sse2_block": {
+    "bytes": 209,
+    "sha256": "dda2a49bba1a2ecfd2ea564400237d417dc00c71ef204630b8c76e3372aed799"
+  }
+}

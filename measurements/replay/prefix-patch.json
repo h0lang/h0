@@ -1,0 +1,53 @@
+{
+  "base_source_sha256": "c0198e041b2368de1ba1a35728e6ec8ae4d8c195e779a1da17fd92808f4e8f59",
+  "source_sha256": "29a7f812811598350ee6ddc08c1d5f4e0193c294ffc0d00fd9af83279145d62b",
+  "check": {
+    "valid": true,
+    "target": "windows",
+    "native_exit": 0,
+    "diagnostic": "",
+    "compiler_sha256": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+    "check_only": true,
+    "source_sha256": "29a7f812811598350ee6ddc08c1d5f4e0193c294ffc0d00fd9af83279145d62b",
+    "diagnostic_info": null,
+    "diagnostic_truncated": false
+  },
+  "source": null,
+  "edits": [
+    {
+      "start": 291,
+      "end": 292,
+      "text": "+*a\tb\tc"
+    },
+    {
+      "start": 300,
+      "end": 301,
+      "text": "a"
+    },
+    {
+      "start": 307,
+      "end": 308,
+      "text": "a"
+    },
+    {
+      "start": 318,
+      "end": 319,
+      "text": "*+a\tb\tc"
+    },
+    {
+      "start": 330,
+      "end": 331,
+      "text": "a"
+    },
+    {
+      "start": 339,
+      "end": 339,
+      "text": "\\i+>a\tb\tc\t1\t"
+    },
+    {
+      "start": 349,
+      "end": 349,
+      "text": "\\i+<a\tb\tc\t\\i+<b\tc\t\\i0\t1\t0\t\\i+0\t1\t0\t\\i0\t1\t0\t\\i0\t1\t0\t\\i0\t1\t"
+    }
+  ]
+}

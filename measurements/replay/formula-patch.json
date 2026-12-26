@@ -1,0 +1,53 @@
+{
+  "base_source_sha256": "c0198e041b2368de1ba1a35728e6ec8ae4d8c195e779a1da17fd92808f4e8f59",
+  "source_sha256": "6d21ffd2c6c86ee16490021d8eb9b6bcf0d1baa47f8b9865870f54b69151e545",
+  "check": {
+    "valid": true,
+    "target": "windows",
+    "native_exit": 0,
+    "diagnostic": "",
+    "compiler_sha256": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+    "check_only": true,
+    "source_sha256": "6d21ffd2c6c86ee16490021d8eb9b6bcf0d1baa47f8b9865870f54b69151e545",
+    "diagnostic_info": null,
+    "diagnostic_truncated": false
+  },
+  "source": null,
+  "edits": [
+    {
+      "start": 291,
+      "end": 292,
+      "text": "{(a+b)+c}"
+    },
+    {
+      "start": 300,
+      "end": 301,
+      "text": "{(a < b) ? a : (b + c)}"
+    },
+    {
+      "start": 307,
+      "end": 308,
+      "text": "{(a - b) - c > 0 ? (a - b) - c : 0}"
+    },
+    {
+      "start": 318,
+      "end": 319,
+      "text": "{(100*b)/a}"
+    },
+    {
+      "start": 330,
+      "end": 331,
+      "text": "{(a - b) * (c / (a - b))}"
+    },
+    {
+      "start": 339,
+      "end": 340,
+      "text": "{(a > (b + c)) ? 1 : 0}"
+    },
+    {
+      "start": 349,
+      "end": 350,
+      "text": "{(a+b)*c}"
+    }
+  ]
+}

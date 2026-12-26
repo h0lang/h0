@@ -1,0 +1,32 @@
+{
+  "authored": {
+    "rows": 40,
+    "same_csv": true,
+    "source_sha256": "c45dd1b0204d356d48b5169b3e02076f50eb626d5cd8aadddcac61bdbec75874",
+    "binary_sha256": "4f17d909f4f8189199354f9b9a8cbd2fa3cdf417a9c27ab1d74ea3b927814b48"
+  },
+  "prefix": {
+    "rows": 40,
+    "same_csv": true,
+    "source_sha256": "29a7f812811598350ee6ddc08c1d5f4e0193c294ffc0d00fd9af83279145d62b",
+    "binary_sha256": "2ef21deed417b69515d7c60e1d23de78dcad0ba773770d9774f5f0562f21e290"
+  },
+  "formula": {
+    "rows": 40,
+    "same_csv": true,
+    "source_sha256": "6d21ffd2c6c86ee16490021d8eb9b6bcf0d1baa47f8b9865870f54b69151e545",
+    "binary_sha256": "9c96dce2c8196656d3a90b040764fc6e3ba20272d38b3ef0b7d772fd9391a034"
+  },
+  "helpers": {
+    "rows": 40,
+    "same_csv": true,
+    "source_sha256": "8e3f4ba766b72c9af1974100e1b8f7888a7779cc4568b84df7935dbe24d51dd5",
+    "binary_sha256": "ed3ca36eee5d7e6afe47f1701a6bdaefb401d9f407ede601b20c059440da9684"
+  },
+  "brief": {
+    "rows": 40,
+    "same_csv": true,
+    "source_sha256": "b41ab71bb758628f115177b4fef18e220693da9bcf507f7f3ed8de0a98b193f9",
+    "binary_sha256": "d0bffe86de3170ded081c1dc5e25b0b156132355774ddf803673c57aaf7a963d"
+  }
+}

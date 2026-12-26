@@ -1,0 +1,428 @@
+{
+  "target": "windows",
+  "compiler_sha256": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+  "decoded_sha256": "9c12da401af182ba10a0806f87f9ad5d8a689a7aca2b95159d8ff76f9e94dfcf",
+  "traffic_sha256": "6ef184262445abdcd6935b23c7a49547ca365bbd58e115f36f1cc1b7feefb338",
+  "source_sha256": "c45dd1b0204d356d48b5169b3e02076f50eb626d5cd8aadddcac61bdbec75874",
+  "rows": 40,
+  "distinct_rows": 30,
+  "variants": {
+    "prefix": {
+      "proposals": 7,
+      "changes": [
+        {
+          "name": "combined",
+          "base_source_sha256": "c0198e041b2368de1ba1a35728e6ec8ae4d8c195e779a1da17fd92808f4e8f59",
+          "source_sha256": "6aaf1b5aa71a01c47cbdfdedac8e2936c0345cecb0ce72cd77be2a49ed399e2c",
+          "edits": [
+            {
+              "start": 291,
+              "end": 292,
+              "text": "+*a\tb\tc"
+            }
+          ]
+        },
+        {
+          "name": "lower",
+          "base_source_sha256": "6aaf1b5aa71a01c47cbdfdedac8e2936c0345cecb0ce72cd77be2a49ed399e2c",
+          "source_sha256": "a00a35eec1235b55debb29aaa5036a8634712d5588812974afb196b62c3582ad",
+          "edits": [
+            {
+              "start": 306,
+              "end": 307,
+              "text": "a"
+            }
+          ]
+        },
+        {
+          "name": "net",
+          "base_source_sha256": "a00a35eec1235b55debb29aaa5036a8634712d5588812974afb196b62c3582ad",
+          "source_sha256": "98200eef9639aa7a34f7df01972a871158c119dd9607ad924c5848c7ac69e390",
+          "edits": [
+            {
+              "start": 313,
+              "end": 314,
+              "text": "a"
+            }
+          ]
+        },
+        {
+          "name": "percent",
+          "base_source_sha256": "98200eef9639aa7a34f7df01972a871158c119dd9607ad924c5848c7ac69e390",
+          "source_sha256": "9efd875fce302e1c9456e975bcddb4ed53cb182e20ce45dd8923baaf249fee60",
+          "edits": [
+            {
+              "start": 324,
+              "end": 325,
+              "text": "*+a\tb\tc"
+            }
+          ]
+        },
+        {
+          "name": "capacity",
+          "base_source_sha256": "9efd875fce302e1c9456e975bcddb4ed53cb182e20ce45dd8923baaf249fee60",
+          "source_sha256": "42798440b2def2450f176e6800351cabbe7370da92d6a5484c67b676042c0950",
+          "edits": [
+            {
+              "start": 342,
+              "end": 343,
+              "text": "a"
+            }
+          ]
+        },
+        {
+          "name": "saves",
+          "base_source_sha256": "42798440b2def2450f176e6800351cabbe7370da92d6a5484c67b676042c0950",
+          "source_sha256": "0d95180d6d28ae23e3a7e88d4099dd4ab5fc20f940af8c5900df8f87a332b963",
+          "edits": [
+            {
+              "start": 351,
+              "end": 351,
+              "text": "\\i+>a\tb\tc\t1\t"
+            }
+          ]
+        },
+        {
+          "name": "blocks",
+          "base_source_sha256": "0d95180d6d28ae23e3a7e88d4099dd4ab5fc20f940af8c5900df8f87a332b963",
+          "source_sha256": "29a7f812811598350ee6ddc08c1d5f4e0193c294ffc0d00fd9af83279145d62b",
+          "edits": [
+            {
+              "start": 373,
+              "end": 373,
+              "text": "\\i+<a\tb\tc\t\\i+<b\tc\t\\i0\t1\t0\t\\i+0\t1\t0\t\\i0\t1\t0\t\\i0\t1\t0\t\\i0\t1\t"
+            }
+          ]
+        }
+      ],
+      "draft_sha256": "29a7f812811598350ee6ddc08c1d5f4e0193c294ffc0d00fd9af83279145d62b",
+      "calls": 16,
+      "cumulative_ranges": 7,
+      "binary_sha256": "fe5530e9c80bb0d4134e11cd6fce75c989a0601959a4e222f8886c9e10be8751",
+      "matched_rows": {
+        "combined": 0,
+        "lower": 10,
+        "net": 0,
+        "percent": 0,
+        "capacity": 0,
+        "saves": 30,
+        "blocks": 0
+      },
+      "exact_columns": 0,
+      "same_as_single_expressions": true
+    },
+    "formula": {
+      "proposals": 7,
+      "changes": [
+        {
+          "name": "combined",
+          "base_source_sha256": "c0198e041b2368de1ba1a35728e6ec8ae4d8c195e779a1da17fd92808f4e8f59",
+          "source_sha256": "99376750c43b57b310579ffe8a6ba74ef76b1fe2534071e773d502447bed9fa6",
+          "edits": [
+            {
+              "start": 291,
+              "end": 292,
+              "text": "{(a+b)+c}"
+            }
+          ]
+        },
+        {
+          "name": "lower",
+          "base_source_sha256": "99376750c43b57b310579ffe8a6ba74ef76b1fe2534071e773d502447bed9fa6",
+          "source_sha256": "cd488f29544fffb0f4283da9dc0cc164f3298afb9e5f662acb5a9b3743c8f450",
+          "edits": [
+            {
+              "start": 308,
+              "end": 309,
+              "text": "{(a < b) ? a : (b + c)}"
+            }
+          ]
+        },
+        {
+          "name": "net",
+          "base_source_sha256": "cd488f29544fffb0f4283da9dc0cc164f3298afb9e5f662acb5a9b3743c8f450",
+          "source_sha256": "b5e0d487f5faad920e37c791880593772b12d3941547e6934da7c0b8194cf17d",
+          "edits": [
+            {
+              "start": 337,
+              "end": 338,
+              "text": "{(a - b) - c > 0 ? (a - b) - c : 0}"
+            }
+          ]
+        },
+        {
+          "name": "percent",
+          "base_source_sha256": "b5e0d487f5faad920e37c791880593772b12d3941547e6934da7c0b8194cf17d",
+          "source_sha256": "71ef40392e54e47102d4d60ba636a61a35274dde65689d2728bf52f76512d9f6",
+          "edits": [
+            {
+              "start": 382,
+              "end": 383,
+              "text": "{(100*b)/a}"
+            }
+          ]
+        },
+        {
+          "name": "capacity",
+          "base_source_sha256": "71ef40392e54e47102d4d60ba636a61a35274dde65689d2728bf52f76512d9f6",
+          "source_sha256": "c538b8b161a0fe14794bab7f3ee71c2952c801f7b223e65b1328183334acb283",
+          "edits": [
+            {
+              "start": 404,
+              "end": 405,
+              "text": "{(a - b) * (c / (a - b))}"
+            }
+          ]
+        },
+        {
+          "name": "saves",
+          "base_source_sha256": "c538b8b161a0fe14794bab7f3ee71c2952c801f7b223e65b1328183334acb283",
+          "source_sha256": "a1d4bd81c25ddb93aa75951f3b225e5cd355e5c609b068cd1082518bb870021c",
+          "edits": [
+            {
+              "start": 437,
+              "end": 438,
+              "text": "{(a > (b + c)) ? 1 : 0}"
+            }
+          ]
+        },
+        {
+          "name": "blocks",
+          "base_source_sha256": "a1d4bd81c25ddb93aa75951f3b225e5cd355e5c609b068cd1082518bb870021c",
+          "source_sha256": "6d21ffd2c6c86ee16490021d8eb9b6bcf0d1baa47f8b9865870f54b69151e545",
+          "edits": [
+            {
+              "start": 469,
+              "end": 470,
+              "text": "{(a+b)*c}"
+            }
+          ]
+        }
+      ],
+      "draft_sha256": "6d21ffd2c6c86ee16490021d8eb9b6bcf0d1baa47f8b9865870f54b69151e545",
+      "calls": 16,
+      "cumulative_ranges": 7,
+      "binary_sha256": "c90671181669167044b1aff61fe583bbaf295e621e9ff3db8e8c4ab408aa8b4d",
+      "matched_rows": {
+        "combined": 40,
+        "lower": 30,
+        "net": 30,
+        "percent": 40,
+        "capacity": 0,
+        "saves": 40,
+        "blocks": 0
+      },
+      "exact_columns": 3,
+      "same_as_single_expressions": true
+    },
+    "helpers": {
+      "proposals": 7,
+      "changes": [
+        {
+          "name": "combined",
+          "base_source_sha256": "4017b8fa331c0840f0a2f6fd7d1f13ea8b6e39f1d6a7a27b721555774ab0e6c4",
+          "source_sha256": "5a80c1614717563162512f4cb0cf9e7c47a55cc835e426a2c9f4dfa1b1d4a8d1",
+          "edits": [
+            {
+              "start": 292,
+              "end": 293,
+              "text": "{(a+b)+c}"
+            }
+          ]
+        },
+        {
+          "name": "lower",
+          "base_source_sha256": "5a80c1614717563162512f4cb0cf9e7c47a55cc835e426a2c9f4dfa1b1d4a8d1",
+          "source_sha256": "540a12f6bb3898b0b283759bdd06e4293d10286079abb123ef74cf8b5c4d7324",
+          "edits": [
+            {
+              "start": 309,
+              "end": 310,
+              "text": "{(min_u64(a, b) + c)}"
+            }
+          ]
+        },
+        {
+          "name": "net",
+          "base_source_sha256": "540a12f6bb3898b0b283759bdd06e4293d10286079abb123ef74cf8b5c4d7324",
+          "source_sha256": "731143b9b43b6f988dfd0d4335665584c9f6d42dc8af4cbb697fe47193e48619",
+          "edits": [
+            {
+              "start": 336,
+              "end": 337,
+              "text": "{(a - b) - c < 0 ? 0 : (a - b) - c}"
+            }
+          ]
+        },
+        {
+          "name": "percent",
+          "base_source_sha256": "731143b9b43b6f988dfd0d4335665584c9f6d42dc8af4cbb697fe47193e48619",
+          "source_sha256": "1a6e472d19ff4e078201b9fb0961d2be0043a6b6a914d32504936da9edc33024",
+          "edits": [
+            {
+              "start": 381,
+              "end": 382,
+              "text": "{(100 * b) / a}"
+            }
+          ]
+        },
+        {
+          "name": "capacity",
+          "base_source_sha256": "1a6e472d19ff4e078201b9fb0961d2be0043a6b6a914d32504936da9edc33024",
+          "source_sha256": "6874e3b9d0ab758301364d66243bc3585dfdb2f876991bf60a366984e8d2dfca",
+          "edits": [
+            {
+              "start": 407,
+              "end": 408,
+              "text": "{(a - b) / c}"
+            }
+          ]
+        },
+        {
+          "name": "saves",
+          "base_source_sha256": "6874e3b9d0ab758301364d66243bc3585dfdb2f876991bf60a366984e8d2dfca",
+          "source_sha256": "039634379fa41a4c1382f942198613c0cd4707778c2ebd9311f78757dc4c0d21",
+          "edits": [
+            {
+              "start": 428,
+              "end": 429,
+              "text": "{(a > (b + c)) ? 1 : 0}"
+            }
+          ]
+        },
+        {
+          "name": "blocks",
+          "base_source_sha256": "039634379fa41a4c1382f942198613c0cd4707778c2ebd9311f78757dc4c0d21",
+          "source_sha256": "8e3f4ba766b72c9af1974100e1b8f7888a7779cc4568b84df7935dbe24d51dd5",
+          "edits": [
+            {
+              "start": 460,
+              "end": 461,
+              "text": "{(a+b)/c}"
+            }
+          ]
+        }
+      ],
+      "draft_sha256": "8e3f4ba766b72c9af1974100e1b8f7888a7779cc4568b84df7935dbe24d51dd5",
+      "calls": 16,
+      "cumulative_ranges": 7,
+      "binary_sha256": "5b194e399cf6fee5be61dda6da487abc39c6bab3c347bab24b89b4097881ba12",
+      "matched_rows": {
+        "combined": 40,
+        "lower": 30,
+        "net": 30,
+        "percent": 40,
+        "capacity": 40,
+        "saves": 40,
+        "blocks": 0
+      },
+      "exact_columns": 4,
+      "same_as_single_expressions": true
+    },
+    "brief": {
+      "proposals": 7,
+      "changes": [
+        {
+          "name": "combined",
+          "base_source_sha256": "4017b8fa331c0840f0a2f6fd7d1f13ea8b6e39f1d6a7a27b721555774ab0e6c4",
+          "source_sha256": "98459aecfb024c9ce3766add077b80afbaecd354e6a23609220cbf2695f34b3d",
+          "edits": [
+            {
+              "start": 292,
+              "end": 293,
+              "text": "{a + b + c}"
+            }
+          ]
+        },
+        {
+          "name": "lower",
+          "base_source_sha256": "98459aecfb024c9ce3766add077b80afbaecd354e6a23609220cbf2695f34b3d",
+          "source_sha256": "50c9fb550f1c1e0d506eea176bc63bf9574f0cf3c9cb5bb5ac65ef48770992c7",
+          "edits": [
+            {
+              "start": 311,
+              "end": 312,
+              "text": "{min_u64(a, add_sat(b,c))}"
+            }
+          ]
+        },
+        {
+          "name": "net",
+          "base_source_sha256": "50c9fb550f1c1e0d506eea176bc63bf9574f0cf3c9cb5bb5ac65ef48770992c7",
+          "source_sha256": "4ef10aa29fdf7fec366014215efb7d4e233c158ee8bd27cc48261647166d00a7",
+          "edits": [
+            {
+              "start": 343,
+              "end": 344,
+              "text": "{a - b - c ? 0 : a - b - c}"
+            }
+          ]
+        },
+        {
+          "name": "percent",
+          "base_source_sha256": "4ef10aa29fdf7fec366014215efb7d4e233c158ee8bd27cc48261647166d00a7",
+          "source_sha256": "7a5ba6e97675a40aa1c9c18b4c47386bf37f9777366b32f72f2484d307540a51",
+          "edits": [
+            {
+              "start": 380,
+              "end": 381,
+              "text": "{((100 * b) / a) % 100}"
+            }
+          ]
+        },
+        {
+          "name": "capacity",
+          "base_source_sha256": "7a5ba6e97675a40aa1c9c18b4c47386bf37f9777366b32f72f2484d307540a51",
+          "source_sha256": "6d6c688366a9542035d52d4725cf95231c9336bf60b807d17cd7183e8bac3e67",
+          "edits": [
+            {
+              "start": 414,
+              "end": 415,
+              "text": "{((a - b) / c) + ((a - b) % c) / c}"
+            }
+          ]
+        },
+        {
+          "name": "saves",
+          "base_source_sha256": "6d6c688366a9542035d52d4725cf95231c9336bf60b807d17cd7183e8bac3e67",
+          "source_sha256": "6ffcefb709bfaa517547df72edf78ceef15af1f8c1113ec5eb65f7a4562515c9",
+          "edits": [
+            {
+              "start": 457,
+              "end": 458,
+              "text": "{a > (b + c) ? 1 : 0}"
+            }
+          ]
+        },
+        {
+          "name": "blocks",
+          "base_source_sha256": "6ffcefb709bfaa517547df72edf78ceef15af1f8c1113ec5eb65f7a4562515c9",
+          "source_sha256": "b41ab71bb758628f115177b4fef18e220693da9bcf507f7f3ed8de0a98b193f9",
+          "edits": [
+            {
+              "start": 487,
+              "end": 488,
+              "text": "{(a + b) / c}"
+            }
+          ]
+        }
+      ],
+      "draft_sha256": "b41ab71bb758628f115177b4fef18e220693da9bcf507f7f3ed8de0a98b193f9",
+      "calls": 16,
+      "cumulative_ranges": 7,
+      "binary_sha256": "c697cab1d607efe5fbd325a23f00f6a148945ccecd20465df7b7be8ae02d6cfd",
+      "matched_rows": {
+        "combined": 40,
+        "lower": 40,
+        "net": 10,
+        "percent": 40,
+        "capacity": 40,
+        "saves": 40,
+        "blocks": 0
+      },
+      "exact_columns": 5,
+      "same_as_single_expressions": true
+    }
+  },
+  "reference_binary": "6aaf99f2ee232b355790d04834fd3a64952d99e5fb2f644ba5c4385c3a886988"
+}

@@ -1,0 +1,53 @@
+{
+  "base_source_sha256": "4017b8fa331c0840f0a2f6fd7d1f13ea8b6e39f1d6a7a27b721555774ab0e6c4",
+  "source_sha256": "b41ab71bb758628f115177b4fef18e220693da9bcf507f7f3ed8de0a98b193f9",
+  "check": {
+    "valid": true,
+    "target": "windows",
+    "native_exit": 0,
+    "diagnostic": "",
+    "compiler_sha256": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+    "check_only": true,
+    "source_sha256": "b41ab71bb758628f115177b4fef18e220693da9bcf507f7f3ed8de0a98b193f9",
+    "diagnostic_info": null,
+    "diagnostic_truncated": false
+  },
+  "source": null,
+  "edits": [
+    {
+      "start": 292,
+      "end": 293,
+      "text": "{a + b + c}"
+    },
+    {
+      "start": 301,
+      "end": 302,
+      "text": "{min_u64(a, add_sat(b,c))}"
+    },
+    {
+      "start": 308,
+      "end": 309,
+      "text": "{a - b - c ? 0 : a - b - c}"
+    },
+    {
+      "start": 319,
+      "end": 320,
+      "text": "{((100 * b) / a) % 100}"
+    },
+    {
+      "start": 331,
+      "end": 332,
+      "text": "{((a - b) / c) + ((a - b) % c) / c}"
+    },
+    {
+      "start": 340,
+      "end": 341,
+      "text": "{a > (b + c) ? 1 : 0}"
+    },
+    {
+      "start": 350,
+      "end": 351,
+      "text": "{(a + b) / c}"
+    }
+  ]
+}

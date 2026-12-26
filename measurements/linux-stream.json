@@ -1,0 +1,320 @@
+{
+  "kernel": "5.15.167.4-microsoft-standard-WSL2",
+  "python": "3.14.10",
+  "rounds": 11,
+  "data_sha256": "addd16ce41c67a7cd39666b54f27eeeeff3be3fdb258806e383f20fbd15259c4",
+  "programs": {
+    "before": "933f8efdc24f0096fe20938254c82e807a87885b3e4fd682699d312ebfbd9a3b",
+    "after": "40f02c041dbec4a4acf296ec32bd61aba332cc66eb8d21689ed3d82c201ca819"
+  },
+  "writers": {
+    "communicate": {
+      "medians": {
+        "before": {
+          "ms": 12.88,
+          "cpu_ms": 9.185,
+          "voluntary_switches": 48,
+          "involuntary_switches": 0
+        },
+        "after": {
+          "ms": 24.734,
+          "cpu_ms": 3.137,
+          "voluntary_switches": 1397,
+          "involuntary_switches": 0
+        }
+      },
+      "samples": {
+        "before": [
+          {
+            "ms": 12.525,
+            "cpu_ms": 8.982,
+            "voluntary_switches": 46,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.921,
+            "cpu_ms": 9.21,
+            "voluntary_switches": 48,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.897,
+            "cpu_ms": 9.021,
+            "voluntary_switches": 69,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.831,
+            "cpu_ms": 9.428,
+            "voluntary_switches": 40,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 13.441,
+            "cpu_ms": 9.219,
+            "voluntary_switches": 70,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 13.894,
+            "cpu_ms": 9.501,
+            "voluntary_switches": 79,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 13.187,
+            "cpu_ms": 9.185,
+            "voluntary_switches": 80,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.348,
+            "cpu_ms": 9.072,
+            "voluntary_switches": 36,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.775,
+            "cpu_ms": 9.887,
+            "voluntary_switches": 27,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.88,
+            "cpu_ms": 8.903,
+            "voluntary_switches": 80,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.923,
+            "cpu_ms": 8.779,
+            "voluntary_switches": 30,
+            "involuntary_switches": 0
+          }
+        ],
+        "after": [
+          {
+            "ms": 23.161,
+            "cpu_ms": 3.213,
+            "voluntary_switches": 1304,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 24.946,
+            "cpu_ms": 3.325,
+            "voluntary_switches": 1397,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 24.734,
+            "cpu_ms": 3.212,
+            "voluntary_switches": 1397,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 22.978,
+            "cpu_ms": 3.5,
+            "voluntary_switches": 1262,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 23.22,
+            "cpu_ms": 3.137,
+            "voluntary_switches": 1265,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 24.749,
+            "cpu_ms": 3.017,
+            "voluntary_switches": 1475,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 24.924,
+            "cpu_ms": 3.073,
+            "voluntary_switches": 1481,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 25.036,
+            "cpu_ms": 2.922,
+            "voluntary_switches": 1499,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 20.535,
+            "cpu_ms": 3.07,
+            "voluntary_switches": 1172,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 25.738,
+            "cpu_ms": 3.242,
+            "voluntary_switches": 1483,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 22.169,
+            "cpu_ms": 2.97,
+            "voluntary_switches": 1262,
+            "involuntary_switches": 0
+          }
+        ]
+      }
+    },
+    "blocking": {
+      "medians": {
+        "before": {
+          "ms": 11.882,
+          "cpu_ms": 9.02,
+          "voluntary_switches": 16,
+          "involuntary_switches": 0
+        },
+        "after": {
+          "ms": 8.168,
+          "cpu_ms": 2.298,
+          "voluntary_switches": 141,
+          "involuntary_switches": 0
+        }
+      },
+      "samples": {
+        "before": [
+          {
+            "ms": 11.771,
+            "cpu_ms": 9.16,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.332,
+            "cpu_ms": 8.856,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.987,
+            "cpu_ms": 9.186,
+            "voluntary_switches": 16,
+            "involuntary_switches": 1
+          },
+          {
+            "ms": 12.553,
+            "cpu_ms": 9.357,
+            "voluntary_switches": 17,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.882,
+            "cpu_ms": 8.983,
+            "voluntary_switches": 17,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.931,
+            "cpu_ms": 9.066,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.081,
+            "cpu_ms": 9.02,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 12.179,
+            "cpu_ms": 9.446,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.437,
+            "cpu_ms": 8.917,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.485,
+            "cpu_ms": 8.831,
+            "voluntary_switches": 16,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 11.726,
+            "cpu_ms": 9.015,
+            "voluntary_switches": 17,
+            "involuntary_switches": 0
+          }
+        ],
+        "after": [
+          {
+            "ms": 7.549,
+            "cpu_ms": 2.232,
+            "voluntary_switches": 145,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 8.168,
+            "cpu_ms": 2.586,
+            "voluntary_switches": 131,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 7.894,
+            "cpu_ms": 2.438,
+            "voluntary_switches": 141,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 10.279,
+            "cpu_ms": 3.572,
+            "voluntary_switches": 121,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 9.102,
+            "cpu_ms": 2.548,
+            "voluntary_switches": 141,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 8.412,
+            "cpu_ms": 2.381,
+            "voluntary_switches": 141,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 8.529,
+            "cpu_ms": 2.288,
+            "voluntary_switches": 142,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 7.978,
+            "cpu_ms": 2.122,
+            "voluntary_switches": 144,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 8.243,
+            "cpu_ms": 2.298,
+            "voluntary_switches": 141,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 8.166,
+            "cpu_ms": 2.279,
+            "voluntary_switches": 145,
+            "involuntary_switches": 0
+          },
+          {
+            "ms": 7.505,
+            "cpu_ms": 2.157,
+            "voluntary_switches": 145,
+            "involuntary_switches": 0
+          }
+        ]
+      }
+    }
+  }
+}

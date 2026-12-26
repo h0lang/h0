@@ -1,0 +1,206 @@
+{
+  "before": {
+    "examples/bmp-viewer-win32/main.h0": {
+      "functions": 35,
+      "ir_sha256": "b5aa75671960c5a1a63f014d151e0ba3533fdeff5813a7967ca13292a685b6a6"
+    },
+    "examples/bytes.h0": {
+      "functions": 1,
+      "ir_sha256": "7805d6bb676e11e8d71c58d6955eefe5e6634cc14bd8e63cf278ce6153f3b727"
+    },
+    "examples/calendar/main.h0": {
+      "functions": 18,
+      "ir_sha256": "fc0eadb0512ee9e1061a0be0478c6361505d760917cc1cef768742e42eb3a83a"
+    },
+    "examples/file/main.h0": {
+      "functions": 35,
+      "ir_sha256": "ac0cf9463c81ee600824541596fe1ece6a9718d5ed35a3ad842374f2b0008949"
+    },
+    "examples/gui-win32/main.h0": {
+      "functions": 22,
+      "ir_sha256": "6a7075c479e6bb4fb71e6751acb4f7feed3826f6447425ac64a17a682124e383"
+    },
+    "examples/gui-x11/main.h0": {
+      "functions": 27,
+      "ir_sha256": "3f6f37735c9c58adad57f7313d014685da7819439afc2ce6272f21dd1ab4c442"
+    },
+    "examples/gui/main.h0": {
+      "functions": 58,
+      "ir_sha256": "3be98a715382b44892af39f483b1bfd7f26e3458da23973bfc13d785b6bcf185"
+    },
+    "examples/http/main.h0": {
+      "functions": 68,
+      "ir_sha256": "0ef563815a2950359f0dd1f131c825f873ee3451291b9ed7f5c1cd904828ad25"
+    },
+    "examples/https-winhttp.h0": {
+      "functions": 36,
+      "ir_sha256": "bdf59db96bedb43aa7dd48ad4046e434d1afc4c10569c26e17a2f466c2e0ebed"
+    },
+    "examples/main.h0": {
+      "functions": 1,
+      "ir_sha256": "b02f8198e6bb5c4a6f8dcc420337f2b63fd3c2fbd3494ce6c1669c99978517ef"
+    },
+    "examples/modules/left.h0": {
+      "functions": 1,
+      "ir_sha256": "7da53b360e4c69dfeaa09ffdc5649410b446d88af695555f8ff16c766bb58568"
+    },
+    "examples/modules/main.h0": {
+      "functions": 3,
+      "ir_sha256": "fd9a867b0464fcfa1fb568e60947cffc3e029dde8c8c101a08eb761e16b64883"
+    },
+    "examples/modules/right.h0": {
+      "functions": 1,
+      "ir_sha256": "f56fd63562ced87035ea5399bcdd75bcfc16ccb6563756fe7e94dbf799be20b8"
+    },
+    "examples/mutable.h0": {
+      "functions": 2,
+      "ir_sha256": "4742189b298f217050dcc551d47d00ca6374f96ff50aa5454afe782f8c72a6fa"
+    },
+    "examples/mutex-counters.h0": {
+      "functions": 25,
+      "ir_sha256": "87ab0537330bcd847373df029376c066239b3918e1432a157cb5fa790eff4942"
+    },
+    "examples/mutex-guard.h0": {
+      "functions": 4,
+      "ir_sha256": "e9d9e6c626f1042919fe0ad72a6de81be2dfadbdf674b310c853ab9811af7b02"
+    },
+    "examples/owned.h0": {
+      "functions": 1,
+      "ir_sha256": "b66b3f6334df5115c36034411f24e607b9ddf8590c8a885fb1487af57f75904c"
+    },
+    "examples/process-linux.h0": {
+      "functions": 46,
+      "ir_sha256": "25ceb0540f5e498e5763c185dcea038b2ec849340621741ad656181a027f288d"
+    },
+    "examples/process-windows.h0": {
+      "functions": 60,
+      "ir_sha256": "3ef27b01b1376e6a2e42b7f5806128d32be9213acac43cb80855a88f9b10f145"
+    },
+    "examples/pyramid/main.h0": {
+      "functions": 16,
+      "ir_sha256": "31167d8908573ba6dde3d7982d23ae9e1296731449affb7ef6a858f080263a73"
+    },
+    "examples/result.h0": {
+      "functions": 3,
+      "ir_sha256": "5014d382c245dc9220be018ef385a517301bd0bc5a74ac1f044a5cd85be19785"
+    },
+    "examples/split.h0": {
+      "functions": 2,
+      "ir_sha256": "4ef4f9fa3d9f91397a0cb9bf40991c7786cc9cdb1b4d0d69f405a888a7c28c2a"
+    },
+    "examples/squares.h0": {
+      "functions": 1,
+      "ir_sha256": "1615a4344296b5c698b3e373866a87cd54e9123e9a3b8b748d8c97e4bbe811ca"
+    },
+    "examples/stream/main.h0": {
+      "functions": 35,
+      "ir_sha256": "6fdbf971010384c0bf24b631dfdcd71702c99fba29f11ebf5302e9d8e51c8a1f"
+    },
+    "examples/transfer.h0": {
+      "functions": 4,
+      "ir_sha256": "4128b8759dbab3e174590e95679eac4c82ecd56feb3b9e1af5e9cf7b68dc496d"
+    }
+  },
+  "after": {
+    "examples/bmp-viewer-win32/main.h0": {
+      "functions": 35,
+      "ir_sha256": "b5aa75671960c5a1a63f014d151e0ba3533fdeff5813a7967ca13292a685b6a6"
+    },
+    "examples/bytes.h0": {
+      "functions": 1,
+      "ir_sha256": "7805d6bb676e11e8d71c58d6955eefe5e6634cc14bd8e63cf278ce6153f3b727"
+    },
+    "examples/calendar/main.h0": {
+      "functions": 18,
+      "ir_sha256": "fc0eadb0512ee9e1061a0be0478c6361505d760917cc1cef768742e42eb3a83a"
+    },
+    "examples/file/main.h0": {
+      "functions": 35,
+      "ir_sha256": "ac0cf9463c81ee600824541596fe1ece6a9718d5ed35a3ad842374f2b0008949"
+    },
+    "examples/gui-win32/main.h0": {
+      "functions": 22,
+      "ir_sha256": "6a7075c479e6bb4fb71e6751acb4f7feed3826f6447425ac64a17a682124e383"
+    },
+    "examples/gui-x11/main.h0": {
+      "functions": 27,
+      "ir_sha256": "3f6f37735c9c58adad57f7313d014685da7819439afc2ce6272f21dd1ab4c442"
+    },
+    "examples/gui/main.h0": {
+      "functions": 58,
+      "ir_sha256": "3be98a715382b44892af39f483b1bfd7f26e3458da23973bfc13d785b6bcf185"
+    },
+    "examples/http/main.h0": {
+      "functions": 68,
+      "ir_sha256": "0ef563815a2950359f0dd1f131c825f873ee3451291b9ed7f5c1cd904828ad25"
+    },
+    "examples/https-winhttp.h0": {
+      "functions": 36,
+      "ir_sha256": "bdf59db96bedb43aa7dd48ad4046e434d1afc4c10569c26e17a2f466c2e0ebed"
+    },
+    "examples/main.h0": {
+      "functions": 1,
+      "ir_sha256": "b02f8198e6bb5c4a6f8dcc420337f2b63fd3c2fbd3494ce6c1669c99978517ef"
+    },
+    "examples/modules/left.h0": {
+      "functions": 1,
+      "ir_sha256": "7da53b360e4c69dfeaa09ffdc5649410b446d88af695555f8ff16c766bb58568"
+    },
+    "examples/modules/main.h0": {
+      "functions": 3,
+      "ir_sha256": "fd9a867b0464fcfa1fb568e60947cffc3e029dde8c8c101a08eb761e16b64883"
+    },
+    "examples/modules/right.h0": {
+      "functions": 1,
+      "ir_sha256": "f56fd63562ced87035ea5399bcdd75bcfc16ccb6563756fe7e94dbf799be20b8"
+    },
+    "examples/mutable.h0": {
+      "functions": 2,
+      "ir_sha256": "4742189b298f217050dcc551d47d00ca6374f96ff50aa5454afe782f8c72a6fa"
+    },
+    "examples/mutex-counters.h0": {
+      "functions": 25,
+      "ir_sha256": "87ab0537330bcd847373df029376c066239b3918e1432a157cb5fa790eff4942"
+    },
+    "examples/mutex-guard.h0": {
+      "functions": 4,
+      "ir_sha256": "e9d9e6c626f1042919fe0ad72a6de81be2dfadbdf674b310c853ab9811af7b02"
+    },
+    "examples/owned.h0": {
+      "functions": 1,
+      "ir_sha256": "b66b3f6334df5115c36034411f24e607b9ddf8590c8a885fb1487af57f75904c"
+    },
+    "examples/process-linux.h0": {
+      "functions": 46,
+      "ir_sha256": "25ceb0540f5e498e5763c185dcea038b2ec849340621741ad656181a027f288d"
+    },
+    "examples/process-windows.h0": {
+      "functions": 60,
+      "ir_sha256": "3ef27b01b1376e6a2e42b7f5806128d32be9213acac43cb80855a88f9b10f145"
+    },
+    "examples/pyramid/main.h0": {
+      "functions": 16,
+      "ir_sha256": "31167d8908573ba6dde3d7982d23ae9e1296731449affb7ef6a858f080263a73"
+    },
+    "examples/result.h0": {
+      "functions": 3,
+      "ir_sha256": "5014d382c245dc9220be018ef385a517301bd0bc5a74ac1f044a5cd85be19785"
+    },
+    "examples/split.h0": {
+      "functions": 2,
+      "ir_sha256": "4ef4f9fa3d9f91397a0cb9bf40991c7786cc9cdb1b4d0d69f405a888a7c28c2a"
+    },
+    "examples/squares.h0": {
+      "functions": 1,
+      "ir_sha256": "1615a4344296b5c698b3e373866a87cd54e9123e9a3b8b748d8c97e4bbe811ca"
+    },
+    "examples/stream/main.h0": {
+      "functions": 35,
+      "ir_sha256": "6fdbf971010384c0bf24b631dfdcd71702c99fba29f11ebf5302e9d8e51c8a1f"
+    },
+    "examples/transfer.h0": {
+      "functions": 4,
+      "ir_sha256": "4128b8759dbab3e174590e95679eac4c82ecd56feb3b9e1af5e9cf7b68dc496d"
+    }
+  }
+}

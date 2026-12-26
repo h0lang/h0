@@ -1,0 +1,1814 @@
+diff --git a/AGENT-LOOP.md b/AGENT-LOOP.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..0771cb5eec78c8a531de696c25ca5c205bcc6345
+--- /dev/null
++++ b/AGENT-LOOP.md
+@@ -0,0 +1,184 @@
++# H0가 에이전트의 선택을 받을 조건
++
++**이미 있는 프로그램을 여러 번 고칠 때, 에이전트가 함수 하나만 읽고 짧은 수정안을 보내도 컴파일러가 전체 맥락을 확인하게 만들었다.** 네 프로그램을 똑같이 편집한 결과, 두 번의 MCP 호출에 오간 구조화된 요청·응답은 합계 18,884토큰에서 1,774토큰으로 90.6% 줄었다. 전체 작업 비용이나 모델의 정답률을 이 수치로 추정할 수는 없다.
++
++## 어디에서 유리한가
++
++에이전트가 언어를 선택할 때의 기준을 **동작이 맞는 수정 1건을 끝내는 총비용**으로 잡았다. 실패와 재시도에 쓴 비용도 분자에 포함한다. 비용 산정에는 언어 안내와 도구 정의, 소스 탐색, 추론·생성, 컴파일 진단, 재시도, 실행 결과와 사람의 검토가 들어간다. 동작이 확인된 결과가 없으면 건당 비용은 계산하지 않는다.
++
++- **자주 고치는 작은 함수**에서는 선언, 변수, 호출 관계를 정확하게 가져오는 일이 중요하다. 호스트가 파일을 보관하고 컴파일러가 함수 범위를 찾는다. 이 선택은 작업에 필요한 정보만 제공하라는 [Anthropic의 도구 설계 지침](https://www.anthropic.com/research/writing-tools-for-agents)과 에이전트 인터페이스를 실제 과제에서 평가한 [SWE-agent 연구](https://arxiv.org/abs/2405.15793)를 참고했다.
++- **예산 계산, 수량 배분, 파일 처리 같은 명확한 작업**에서는 모델이 익숙한 수식을 쓸 수 있고, 컴파일러는 그 의미를 기존 Tape 연산으로 처리한다. 텍스트를 더 줄일 때는 Python 도구의 `pack`이 같은 연산을 짧은 표기로 바꾼다.
++- **반복 확인이 많은 작업**에서는 실행 파일을 매번 띄우는 비용과 잘못된 수정을 되돌리는 비용이 누적된다. 컴파일러를 재사용하고 실패한 초안은 버린다. 작업 결과를 에이전트가 확인할 수 있는 환경을 강조한 [OpenAI의 엔지니어링 사례](https://openai.com/index/harness-engineering/)를 설계에 참고했다.
++
++기존 Python 라이브러리나 Rust 크레이트가 문제 대부분을 해결하는 작업에서는 그 생태계를 유지하는 편이 더 저렴할 수 있다. H0를 먼저 적용할 곳은 명확한 입력과 출력이 있는 CLI, 데이터 변환기, 저장소에서 반복 수정하는 함수다. 넓은 채택을 주장하려면 다른 언어와 같은 과제·모델·예산으로 성공률, 보안 요구, 유지보수 시간까지 측정해야 한다.
++
++## 지금 실행해 보기
++
++작업 시작 시 열린 폴더는 Python 도구가 있는 `legacy/local-main-20261202`였다. 공개 저장소 `main`의 `9b8afcba`는 H0로 작성된 별도 컴파일러다. 원래 폴더의 미완성 변경은 그대로 두고 두 구현에 공통 기능을 넣었다. 네이티브 소스는 별도 로컬 브랜치 `codex/h0-agent-loop-20261226`에 있다.
++
++### 네이티브 Windows와 Linux x64
++
++압축을 풀고 `h0.cmd` 또는 `h0`가 있는 디렉터리에서 실행한다. 두 운영체제용 컴파일러와 소스가 함께 들어 있다. 원본 시드 대신 `build/`의 새 컴파일러를 쓰도록 실행기가 구성돼 있다.
++
++```powershell
++.\h0.cmd focus examples\agent-budget.h0 capacity
++'{c && a > b ? (a - b) / c : 0}' | .\h0.cmd propose examples\agent-budget.h0 capacity --out revised.h0
++.\h0.cmd check revised.h0
++.\h0.cmd build revised.h0 -o admit.exe
++.\admit.exe 8192 1024 512 100
++$LASTEXITCODE
++```
++
++Linux에서는 `./h0`로 같은 명령을 사용한다. 본문은 `printf '%s\n' '{c && a > b ? (a - b) / c : 0}' | ./h0 propose examples/agent-budget.h0 capacity --out revised.h0`로 보낸다. 나머지 인수를 동일하게 주면 예산 8,192에서 1,024를 남기고 작업당 512를 사용하므로 **종료 코드 14**가 돌아온다. `--out`은 새 경로에서만 성공한다.
++
++```h0
++>+S
++3 {ceil_div(sub_sat(a,b), c)}
++```
++
++이 예제는 112건 중 44건을 끝냈을 때 10건씩 몇 묶음이 남았는지 계산한다. 결과는 7이다. 이미 다 끝냈거나 묶음 크기가 0이면 0이다. 일반적인 `u64` 뺄셈은 0 아래에서 순환하며 0으로 나누면 중단된다. 여기서는 `sub_sat`이 0에서 멈추고 `ceil_div`가 올림과 분모 0 처리를 맡는다. `>+S`를 쓰면 기존 표준 계산 함수 20개를 직접 가져온다.
++
++중괄호 안에서는 `a`부터 `z`까지의 레지스터, 64비트 부호 없는 정수, 괄호, 단순 스칼라 함수 호출과 C 우선순위를 쓴다. `&&`, `||`, `?:`는 필요한 부분만 계산한다. 중괄호 안쪽 길이는 최대 512 ASCII 바이트이고 구문 분석 깊이는 48이다. 문자열, 뷰, 소유권과 대입은 기존 Tape를 쓴다. 소스만 받은 경우 기존 시드로 새 컴파일러를 먼저 빌드한다.
++
++### Python 도구와 JSON Lines
++
++현재 프로젝트 루트에서 `python -B h0.py agent examples/agent-budget.h0`를 실행한다. 다음 요청을 한 줄씩 보낸다. 두 번째 줄의 `REF` 자리에 첫 번째 응답의 `ref` 값을 넣는다.
++
++```jsonl
++{"op":"focus","selector":"capacity"}
++{"op":"propose","ref":"REF","body":"{c && a > b ? (a - b) / c : 0}","reply":"patch"}
++{"op":"snapshot","patch_only":true}
++```
++
++함수 이름을 모르면 `{"op":"index"}`를 먼저 보낸다. 호스트가 고른 단일 파일의 UTF-8 원본을 메모리에 유지한다. `focus`로 본문과 직접 연결된 함수를 확인한다. `propose`가 전체 소스 검사를 통과하면 그 시점의 초안만 바뀌고 이전 참조는 모두 만료된다. 거절되면 직전 초안과 참조는 보존된다. 임의 파일 저장과 프로그램 실행은 제공하지 않는다.
++
++- `reply="patch"`는 직전 초안을 기준으로, `snapshot`의 `patch_only=true`는 세션 시작 시 원본을 기준으로 바이트 위치와 바꿀 텍스트를 돌려준다. 위치는 0부터 시작하며 끝 위치는 제외한다.
++- 신뢰하는 도구의 구조화된 응답 하나를 UTF-8 JSON으로 저장하면 `python -B h0_patch.py ORIGINAL --out NEW < patch.json`으로 적용할 수 있다. 이 명령의 입력 리디렉션은 POSIX 셸 또는 Windows cmd 기준이다. 원본과 완성본 해시, 검사 상태 및 UTF-8 경계를 확인하고 새 파일만 만든다. 해시는 파일 일치 여부를 확인하며 발신자의 신원을 증명하지 않는다.
++- Python 경로는 최대 512 KiB의 단일 Tape 파일을 받는다. 외부 모듈은 검사할 때 다시 읽으므로 모듈 버전 고정은 호스트가 맡는다. 선언과 본문 사이에 공백이 있고 한 물리적 줄에 한 함수가 있는 소스를 사용한다. Python의 모듈 번호와 전체 기능 범위는 네이티브와 다르다.
++
++### MCP 호스트
++
++네이티브 도구 모음의 `MCP-COMPILER.md`에 연결 방법이 있다. SDK는 Python 3.11 이상과 `requirements-mcp-compiler.txt`가 필요하다. 실행 파일은 사용할 빌드의 해시로 고정할 수 있다.
++
++```sh
++python3 -B mcp-compiler.py --compiler "$PWD/build/h0-linux-x64" \
++  --toolchain-root "$PWD" --document "$PWD/examples/agent-budget.h0" \
++  --document-target linux --worker
++```
++
++호스트가 지정한 UTF-8 파일 하나를 최대 432 KiB까지 읽는다. `h0_index`, `h0_focus`, `h0_propose`, `h0_snapshot`을 제공한다. 변경 대상은 최대 64 KiB의 한 줄짜리 본문이다. 워커는 검사·탐색·교체 요청만 받는다. 초안의 통과 여부와 프로그램 동작의 정확성은 별도로 확인한다. 기존 전체 소스 도구는 `--document` 없이 계속 쓸 수 있다.
++
++## 편집에 오간 토큰
++
++Windows x64에서 MCP Python SDK 2.3.0과 tiktoken 0.12.0을 썼다. 두 방식 모두 **같은 새 컴파일러, 같은 타깃, 같은 호스트 파일, 같은 최종 소스**를 사용했다. 각 프로그램과 방식마다 5번씩 독립 연결해 측정했다. 아래 숫자는 프로그램별 중앙값이고 마지막 줄은 그 합이다. 작업 단위는 정해진 수정 1건이다. 모델이 수정 내용을 선택한 실험은 아래에서 따로 구분한다.
++
++| 프로그램 | 기존 전체 소스 2회 | 함수 조회 후 전체 초안 반환 | 함수 조회 후 패치 반환 |
++|---|---:|---:|---:|
++| 예산 계산 | 638 | 411 | 360 |
++| 단어 빈도 | 3,608 | 1,680 | 632 |
++| 정규식 | 5,520 | 2,046 | 406 |
++| MCP 서버 | 9,118 | 3,248 | 376 |
++| **o200k_base 합계** | **18,884** | **7,385** | **1,774** |
++| cl100k_base 합계 | 19,134 | 7,476 | 1,778 |
++
++기존 방식은 `h0_check_source`와 `h0_replace_and_check`에 파일을 보낸다. 새 방식에서는 호스트가 지정한 파일을 세션 시작 때 읽고 `h0_focus` 다음 `h0_propose`를 쓴다. 두 호출 모두 도구 이름과 인수, 구조화된 응답 1개를 공백 없는 JSON으로 세었다. 본문 교체 후 전체 프로그램을 검사했다. 4개 프로그램 × 5개 전달 방식 × 5회에서 모두 의도한 후보 파일과 바이트가 일치했다. 나머지 두 방식은 마지막에 다시 검사하는 3회 호출로, 전체 스냅숏 합계가 8,279토큰, 누적 패치는 2,660토큰이었다.
++
++호스트의 원본 읽기, MCP 전송 외피, 모델의 지시문·추론, 실행 확인 및 도구 등록 비용은 표에 넣지 않았다. 등록 시 도구명·설명·입력 스키마는 각각 411토큰과 390토큰이다. 호스트가 구조화된 내용 대신 텍스트 응답을 전달하면 19,128 → 2,060토큰이었다. 두 표현을 동시에 전달하면 비용이 더 커진다. 이미 자체 편집 버퍼를 가진 다른 에이전트와의 비교는 포함되지 않았다.
++
++**대형 파일 편집.** 실제 컴파일러 소스 403,261바이트의 `fxOp` 함수에서 한 전위식을 동등한 중위식으로 바꿨다. 원본 본문 자체는 234,367토큰, 함수 조회와 즉시 패치 반환은 737토큰이었다. 추가로 전체 스냅숏을 다시 요청하면 245,592토큰, 누적 패치만 요청하면 250토큰이 더 든다. 기존 전체 소스 인터페이스의 입력 상한은 64 KiB라서 이 사례에는 기존 방식의 비용 절감률을 붙이지 않았다. 패치를 적용해 다시 만든 컴파일러는 양쪽 운영체제용 빌드 모두 바이트가 같았다.
++
++**지연 시간.** 한 MCP 연결에서 첫 편집 이후 20번의 함수 조회·수정 쌍을 측정했다. 호출할 때마다 프로세스를 띄우면 중앙값 23.595ms, 기존 컴파일러 프로세스를 재사용하면 5.633ms로 약 4.19배였다. 최초 연결과 도구 목록 조회는 각각 1.75초와 1.64초가 걸렸다. 매번 재연결하는 짧은 작업에서는 이 시작 비용이 더 크다. 네 프로그램의 첫 수정은 전체 소스와 패치 처리 시간이 비슷했다.
++
++## 모델이 실제로 계산을 맞혔는가
++
++오프라인에서 Qwen2.5-Coder 3B Instruct Q4_K_M이 수식 하나만 생성하게 했다. CPU 4스레드, 온도 0, 시드 42, 생성 상한 96토큰, GBNF 깊이 4를 적용했다. 각 방식으로 같은 7개 집계 과제를 한 번씩 수행했다. 실제 위의 통신량 기록으로 계산한 열 전체가 일치할 때만 과제 하나를 성공으로 셌다. 입력은 4개 프로그램 × 5회 × 2개 토크나이저로 만든 40행이며 서로 다른 숫자 조합은 30개다.
++
++| 생성 형식 | 컴파일 통과 | 40행 모두 일치 | 입력 + 출력 토큰 | 일치한 과제당 토큰 | 프로세스 시간 중앙값 |
++|---|---:|---:|---:|---:|---:|
++| 전위식 | 7/7 | 0/7 | 944 + 79 | 계산 불가 | 3.92초 |
++| 중위식 | 7/7 | 3/7 | 713 + 85 | 266.0 | 3.68초 |
++| 중위식과 계산 함수 설명 | 7/7 | 4/7 | 1,322 + 79 | 350.3 | 4.72초 |
++| 위와 같은 문법과 짧은 안내문 `--brief` | 7/7 | 5/7 | 986 + 97 | 216.6 | 4.71초 |
++
++비용은 실제 GGUF 모델의 토크나이저로 저장된 입력·출력 텍스트를 다시 인코딩했다. 채팅 헤더, 안내문, 실패한 시도를 포함했다. 종료 토큰, 도구 호출, 실행 확인, 모델 내부 계산은 제외했다. 위의 MCP 패킷 수치는 별도 토크나이저를 사용하므로 서로 더하지 않는다. 계산 함수 설명을 짧게 만들었을 때 일곱 과제의 토큰 합계는 1,401에서 1,083으로 22.7% 줄었다.
++
++네이티브 폴더에서 `python -B scalar-expression-grammar.py --arity 3 --body-only --formula --scalar-helpers --brief`를 실행하면 한 줄짜리 안내문이 나온다. 같은 옵션에서 `--brief`를 빼면 로컬 디코더용 GBNF가 나온다. 긴 안내와 짧은 안내에 사용한 GBNF는 바이트 단위로 같았다.
++
++세 번째 방식은 세 값의 합, 비율, 가능한 작업 수, 비용 절감 여부를 맞혔다. 두 값의 합과 비교해 작은 쪽을 구하는 식, 음수 방지, 올림 나눗셈은 틀렸다. 예를 들어 `(a - b) - c < 0`은 부호 없는 연산에서 음수가 될 수 없다. 계산 함수가 있어도 모델이 이를 골라 쓴다는 보장은 없다.
++
++**40행 일치에도 한계가 있다.** 짧은 안내를 받은 모델은 최솟값을 구하는 과제도 맞혔으나 음수 방지와 올림 나눗셈을 여전히 틀렸다. 비율 과제에서 만든 `{((100 * b) / a) % 100}`은 측정한 비율이 모두 58% 미만이라 40행을 통과했다. 두 비용이 같은 `a=b=1`에서는 100을 내야 하는데 0을 낸다. 따라서 5/7은 관측 데이터에서 일치한 수치다. 일반적인 프로그램 정답률로 볼 수 없다.
++
++이 실험은 같은 로컬 모델의 제한된 생성 경로를 비교한 탐색이다. 사전 실험 중 문법을 조정했고, 각 방식의 안내문과 허용 문법도 다르다. 모델이 직접 MCP를 호출하거나 재시도하는 실험, 독립 평가 세트, 외부 언어와의 비교는 포함하지 않았다. 과거 6개 수정 과제를 사용한 [별도 편집 실험](https://hae.so/project-h0/mcp-exact-edit-model-20261209.md)은 모델과 과제가 달라 기준선으로 쓰지 않았다.
++
++## 생성된 수식을 실제 프로그램으로 연결
++
++네이티브 예제 `examples/agent-traffic.h0`는 전체 소스를 주고받은 토큰 수, 패치 방식으로 주고받은 토큰 수, 도구 정의에 쓴 토큰 수를 입력받아 CSV 한 줄을 출력한다. 세 값은 모두 2⁵⁶ 미만이고, 첫째와 셋째는 양수이며 둘째가 첫째를 넘지 않아야 한다. Windows에서 다음과 같이 실행한다.
++
++```powershell
++.\h0.cmd build examples\agent-traffic.h0 -o traffic.exe
++.\traffic.exe 9118 376 390
++# 9884,766,8352,4,22,1,25
++```
++
++이 행에서는 새 요청·응답과 도구 정의를 합해 766토큰이고, 기존 9,118토큰에서 이를 제외한 절감량이 8,352토큰이다. 각 열의 뜻은 패키지의 `AGENT-EDITS.md`에 있다.
++
++별도로 입력 검사와 CSV 출력 부분은 유지하고 계산 함수 일곱 개의 본문만 0으로 둔 문서에서 시작했다. 호스트가 저장된 모델 수식 28개를 하나씩 실제 MCP로 전달했다. 네 세션에서 총 64회 호출했고, 28개 수정이 모두 검사와 패치 복원을 통과했다. 방식마다 개별 패치 7개를 적용한 결과와 누적 패치, 전체 초안의 바이트가 모두 같았다. Windows와 Linux에서 직접 작성한 프로그램과 모델이 만든 네 버전을 실행해 본 결과, 각 버전의 CSV 40행은 두 운영체제에서 같았다. 모델 결과가 원래 프로그램과 일치한 열 수는 앞 표와 같은 0, 3, 4, 5개였다. 이 과정의 입력과 패치, 완성 소스와 출력은 `measurements/replay/`에 있다.
++
++## 컴파일과 실행 속도
++
++같은 i5-12600KF PC에서 Windows x64와 WSL2 Linux x64를 사용했다. 각 버전의 첫 실행을 버리고 순서를 번갈아 11회씩 실행했다. 시간은 시작부터 종료까지의 중앙값이며 단위는 밀리초다. 기준은 변경하지 않은 v0.1.1 시드다. 빌드는 동일 입력에서 최종 바이너리까지 일치하는지, 실행은 실제 출력이 일치하는지 확인했다.
++
++| 작업 | Windows 기존 → 새 버전 | Linux 기존 → 새 버전 |
++|---|---:|---:|
++| 이름으로 호출하는 함수 128개 빌드 | 12.83 → 12.47 | 35.51 → 36.37 |
++| 함수 1,024개 빌드 | 27.11 → 14.31 | 42.91 → 33.21 |
++| 함수 4,095개 빌드 | 209.48 → 19.43 | 202.39 → 36.92 |
++| 실제 정규식 프로그램 빌드 | 27.05 → 27.70 | 52.82 → 50.82 |
++| 실제 MCP 서버 빌드 | 38.81 → 38.12 | 86.20 → 83.98 |
++| H0 컴파일러 자체 빌드 | 360.30 → 336.08 | 446.73 → 422.59 |
++| 메모리에서 바이트를 총 128 MiB 검사 | 126.01 → 14.02 | 114.27 → 4.46 |
++| 약 8 MiB 입력, Python 기본 파이프 | 20.31 → 13.46 | **11.81 → 26.76** |
++| 같은 입력, 한 번의 블로킹 쓰기 | 20.18 → 13.37 | 11.11 → 7.27 |
++| 같은 입력, 파일 리디렉션 | 20.87 → 14.48 | 55.64 → 47.43 |
++
++**함수 탐색.** 16개 이상의 섹션에서는 기존 타입 테이블의 빈 비트를 써서 이름별 후보를 찾고, 실제 이름 바이트를 대조해 충돌과 중복을 판별한다. 위 합성 입력은 각 함수가 이름으로 다음 함수를 호출하며, 표에 표시한 수에 진입점 하나가 더 있다. 이 조건의 큰 입력은 Windows에서 10.78배, Linux에서 5.48배 빨라졌다. 작은 입력은 일부 느려지기도 했다. 별도로 중간 크기 소스에서 섹션 테이블이 작업 공간을 넘던 문제를 고쳐 총 8,192개까지 검사와 탐색을 확인했다. 8,193개는 진단과 함께 거절됐다.
++
++**바이트 집계.** x64에서는 부작용 없는 특정 바이트 일치·불일치 개수 누적을 SSE2로 처리한다. 독립적인 키와 루프 인덱스를 확인할 때만 적용한다. 64바이트 묶음, 16바이트 묶음, 나머지 바이트 순서로 처리한다. 메모리 측정은 64 KiB 버퍼를 다른 검색값으로 2,048번 훑은 것으로, 128 MiB 파일 읽기 성능과는 다르다. Windows 실행 파일은 5,120바이트에서 5,632바이트가 됐다. RV64에는 이 최적화를 적용하지 않았다.
++
++**WSL2에서 확인한 저하.** Python의 `subprocess.run(input=...)`으로 8,388,619바이트를 넘긴 경우 위 표에서 약 2.27배 오래 걸렸다. 같은 입력을 기존과 새 프로그램에 다시 11번씩 보내 자원 사용도 측정했다. 자식 프로세스의 CPU 시간은 9.19 → 3.14ms였지만 자발적 문맥 전환은 중앙값 48회에서 1,397회로 늘었다. 파이프에 한 번의 블로킹 쓰기로 공급했을 때와 파일에서 읽을 때는 저하가 사라졌다. 이 결과는 입력 공급 방식과 스케줄링의 영향을 가리킨다. 워커는 요청 프레임을 한 번에 전송한다. 일반 스트리밍 프로그램에서는 실제 생산자와 함께 재는 것이 중요하다.
++
++**기존 Python 도구.** 백엔드가 필요한 시점에 해당 모듈을 읽고, 함수 호출에는 모듈 연결 시 만든 이름 색인을 재사용한다. 작업 시작 직전 소스와 비교했다. Windows에서 단일 파일 검사 493.95 → 294.67ms, 함수 4,095개와 진입점 검사 1,009.06 → 486.92ms였다. 양쪽 모두 Python 3.10.7, `-B`와 비어 있는 별도 바이트코드 캐시 경로를 썼다. 기존에도 벡터화를 하던 Python 백엔드의 동일 메모리 계산은 21.35 → 19.73ms였다. 앞선 별도 실행은 20.51 → 20.63ms로 차이가 작아, 이 경로에서 일관된 개선 폭을 주장하기 어렵다.
++
++## 호환성 확인
++
++- 원래 시드에서 시작해 Windows와 Linux에서 각각 새 컴파일러를 만들었다. 3세대와 4세대가 일치했고 두 호스트가 만든 PE·ELF도 각각 동일했다. 컴파일러 변경은 `3eab31f`, 짧은 안내문은 `3af9b54`, 실사용 예제까지 포함한 로컬 브랜치의 최종 커밋은 `49267002037d76e5a2dc03f5b013c4b8222bbd3b`이다.
++- 원래 네이티브 예제 108개 × Windows·Linux·RV64의 직접 컴파일 결과 324건을 대조했다. 양쪽에서 196건은 같은 바이너리, 128건은 같은 거절 결과였다. 입력을 별도 처리 없이 직접 전달했으므로 프로젝트별 실행기나 추가 모듈이 필요한 경우도 포함한다. 성공한 196건을 모두 실행했다는 의미는 아니다.
++- MCP 편집 전후의 네 프로그램은 Windows와 Linux에서 실행했다. 정규식 처리, 예산 계산, MCP 초기화와 도구 호출의 결과가 같았다. 단어 빈도 프로그램은 해시 테이블 크기를 바꿔 각 단어의 횟수는 같고 출력 행 순서는 바뀌었다.
++- Python 도구의 기존 예제 25개는 변경 전후에 모두 같은 중간 표현을 만들었다. 예산 계산은 C·Rust·Python 변환본과 네이티브 실행본에서 네 입력의 결과가 14, 0, 0, 12로 일치했다. 새 예산·묶음 예제는 RV64 에뮬레이터에서도 각각 14와 7이었다. Thumb는 객체 생성까지만 확인했다.
++- 한글 주석과 CRLF가 있는 소스에서 두 번의 개별 패치와 누적 패치, 스냅숏이 같은 파일을 만들었다. 실패한 제안 뒤에는 같은 참조로 고칠 수 있었고, 수락된 뒤 이전 참조는 거절됐다. 원본 해시가 달라지거나 출력 파일이 이미 있으면 패치 도구가 저장하지 않았다.
++
++## 재현하기
++
++네이티브 압축 파일 안의 `bench/`에 측정 코드가 있고 `measurements/`에 원본 JSON이 있다. Python 도구 코드는 기존 프로젝트 루트에 있다. 압축을 풀어 받은 사용자는 네이티브 경로로 바로 실행할 수 있다. 다음 예시는 네이티브 도구 모음을 푼 디렉터리에서 실행한다. 출력 폴더 이름은 비어 있는 새 경로를 고른다. 모델 파일은 포함하지 않았다.
++
++```sh
++python3 -B bench/agent_runtime.py --native-root . --rounds 11 --output timing > timing.json
++# Linux
++python3 -B bench/agent_stream.py --runtime-output timing > pipe.json
++# MCP SDK 2.3.0, tiktoken 0.12.0
++mkdir candidates
++python3 -B bench/agent_roundtrip.py --native-root . --compiler-source build/stage1.h0 \
++  --worker --repeat 20 --rounds 5 --candidates candidates > traffic.json
++# Local llama.cpp and GGUF
++python3 -B bench/agent_decode.py --native-root . --traffic traffic.json --output decoded --compare-brief \
++  --completion "$LLAMA_COMPLETION" --model "$MODEL_GGUF" > decoded.json
++python3 -B bench/agent_usage.py --decoded decoded.json --model "$MODEL_GGUF" \
++  --tokenizer "$LLAMA_TOKENIZE" > usage.json
++# 이미 제공한 측정 기록을 사용할 때는 모델 없이 아래 명령만 실행할 수 있다.
++python3 -B bench/agent_replay.py --native-root . --traffic measurements/mcp.json \
++  --decoded measurements/decode.json --output replay > replay.json
++```
++
++`agent_replay.py`는 기본 설정에서 편집과 패치 복원까지만 한다. 신뢰하는 로컬 입력의 계산 결과도 보고 싶으면 새 출력 폴더를 지정하고 `--run-local`을 추가한다. 이 옵션은 호스트가 별도로 프로그램을 빌드하고 실행한다. 모델 생성 결과에는 위에서 설명한 계산 오류가 있으므로 실제 집계에는 직접 작성한 `examples/agent-traffic.h0`를 쓴다.
++
++프로세스 시작 비용과 캐시, 하드웨어·입력 공급 방식에 따라 시간은 달라진다. 참조값은 매번 무작위로 만들어져 패킷 토큰 수도 조금씩 달라진다. `agent_runtime.py`의 선택 인수 `--python-before`와 `--python-after`에 각각 변경 전후의 `h0.py`를 지정하면 Python 비교도 포함된다. 측정 명령은 실제 프로그램을 빌드해 실행하므로 신뢰하는 로컬 코드와 도구로 실행한다.
+diff --git a/AGENTS.md b/AGENTS.md
+index 5ee8c356913c47e2e68e7f2c33167cac14a57e16..dccc6d0d9542cdab66a57784529bc922be2076c4 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -16,2 +16,7 @@ u64 decimal 0..18446744073709551615 (수), incl 20 digits in range. Prefix + - *
+
++## Formulas
++
++{a > b && c ? (a-b)/c : 0} is one operand. Registers a..z, u64 decimals, parentheses, named scalar calls f(a,b). C precedence from high to low is unary ! ~ -, * / %, + -, << >>, < <= > >=, == !=, &, ^, |, &&, ||, ? :. Last three lazy, ternary right associative. Max 512 ASCII bytes inside braces, parser depth 48. pack lowers to prefix Tape.
++>+S imports std/scalar. Combine with digit IDs in slot order, e.g. >+1S. {ceil_div(sub_sat(a,b), c)} gives remaining batches, with zero for c=0. min_u64, max_u64, add_sat, sub_sat, div_zero, mod_zero, ceil_div and distance each take two scalars.
++
+ ## Modules
+diff --git a/README.md b/README.md
+index 48b5a91a1a238f2296ba346e2e68f174cb86b88e..ae8f984fc9a7b10254095fbacd85b3e823207a2f 100644
+--- a/README.md
++++ b/README.md
+@@ -4,2 +4,4 @@
+
++[에이전트 편집 실측과 사용법](AGENT-LOOP.md)에서 함수 하나만 읽고 교체하는 법, 중위식과 표준 계산 함수, 네이티브 컴파일러의 성능과 적용 범위를 확인할 수 있다. 이 트리에서는 `python -B h0.py agent examples/agent-budget.h0`으로 메모리 편집 세션을 연다. 기존 Tape 표기도 그대로 쓸 수 있다.
++
+ `h0 build`와 `h0 run`은 직접 네이티브 백엔드를 사용한다. 기본 대상은 현재 운영체제의 x64다. Linux 실행 파일은 시스템 호출을 사용하고, Windows 실행 파일은 운영체제 DLL로 연결한다. 외부 라이브러리·동적 로더를 요구하는 Linux X11 데모는 이 빌드 경로에서 거부한다.
+diff --git a/bench/agent_decode.py b/bench/agent_decode.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf3b79814e715552bf11b27cd8d2c15caa837ad0
+--- /dev/null
++++ b/bench/agent_decode.py
+@@ -0,0 +1,165 @@
++"""Offline constrained decoding benchmark on measured MCP traffic, without an agent or network.
++
++Each completion supplies only an expression. Run completed, grammar-restricted
++scalar programs on the recorded requests. Report full-column agreement with
++the arithmetic summaries. No generated source is installed in the checkout.
++"""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import platform
++import statistics
++import subprocess
++import sys
++import time
++
++
++# a and b are observed tokens for the same session edit, c is the document
++# tool description cost. These summaries use a >= b > 0 and c > 0.
++METRICS = [
++    ("combined", "Add a, b and c.", lambda a, b, c: a + b + c),
++    ("lower", "Return the smaller of a and the sum of b and c.", lambda a, b, c: min(a, b + c)),
++    ("net", "Subtract b and c from a. If that would be negative, return zero.",
++     lambda a, b, c: max(a - b - c, 0)),
++    ("percent", "Return the integer part of 100 times b divided by a. a is positive.",
++     lambda a, b, c: 100 * b // a),
++    ("capacity", "Starting with a tokens, reserve b. How many complete groups of c tokens fit in the remainder? "
++     "a is at least b and c is positive.", lambda a, b, c: (a - b) // c),
++    ("saves", "Return 1 if a exceeds the sum of b and c, otherwise return 0.",
++     lambda a, b, c: int(a > b + c)),
++    ("blocks", "How many blocks of size c are needed for a plus b tokens? Round up. c is positive.",
++     lambda a, b, c: (a + b + c - 1) // c),
++]
++GUIDES = {
++    "prefix": "Use H0 prefix notation. Binary + - * / % < > E D L G A O mean add, subtract, multiply, divide, "
++              "remainder, less, greater, equal, unequal, <=, >=, and, or. "
++              "Conditional is \\i followed by condition, yes, no. Separate operands with a TAB. Example *+a\tb\tc.",
++    "formula": "Use H0 infix notation with braces, ordinary operators + - * / % < > == != <= >= && ||, "
++               "parentheses and condition ? yes : no. Example {(a+b)*c}.",
++}
++GUIDES["helpers"] = (GUIDES["formula"] +
++                     " You may also call min_u64(x,y), max_u64(x,y), sub_sat(x,y) for unsigned subtraction "
++                     "clamped at zero, add_sat(x,y) for saturating addition, ceil_div(x,y) for division rounded up, "
++                     "div_zero(x,y) for integer division, mod_zero(x,y) for remainder, distance(x,y) for absolute "
++                     "difference. Division and remainder helpers return zero for y=0.")
++PROMPT = ("<|im_start|>system\nComplete a pure unsigned 64-bit integer expression. "
++          "Variables are a, b, c. Division truncates. Emit only the expression body. No explanations."
++          "<|im_end|>\n<|im_start|>user\n{}\n{}<|im_end|>\n<|im_start|>assistant\n")
++
++
++def hash_file(path):
++    digest = hashlib.sha256()
++    with path.open("rb") as stream:
++        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
++            digest.update(chunk)
++    return digest.hexdigest()
++
++
++def decode(args, guide, task, grammar):
++    prompt = PROMPT.format(guide, task)
++    command = [args.completion, "--offline", "--model", args.model, "--device", "none",
++               "--n-gpu-layers", "0", "--no-conversation", "--no-display-prompt", "--no-warmup",
++               "--no-escape", "--color", "off", "--temp", "0", "-s", "42", "-t", "4", "-c", "1024",
++               "--grammar-file", grammar, "-p", prompt, "-n", "96"]
++    start = time.perf_counter()
++    completion = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
++    elapsed = round(time.perf_counter() - start, 3)
++    raw = completion.stdout.decode("utf-8").rstrip("\r\n")
++    marker = " [end of text]"
++    body = raw.removesuffix(marker)
++    result = dict(seconds=elapsed, generated=body, complete=completion.returncode == 0 and raw.endswith(marker))
++    if completion.returncode:
++        raise RuntimeError(f"llama-completion exited with {completion.returncode}")
++    return result
++
++
++def pure_body(body, variant):
++    # In addition to GBNF, admit only a single braced arithmetic operand or
++    # a prefix expression alphabet without calls, imports, loops or host operations.
++    if variant in ("formula", "helpers", "brief"):
++        extra = "abcdefghijklmnopqrstuvwxyz_," if variant in ("helpers", "brief") else ""
++        return (body.startswith("{") and body.endswith("}") and len(body) <= 514
++                and set(body[1:-1]) <= set("abc0123456789 +-*/%&^|<>=!~?:()" + extra))
++    return bool(body) and set(body) <= set("abc0123456789\t+-*/%&^|<>EDLGSTRAON~!P\\ilt")
++
++
++def measure(args):
++    root = args.native_root.resolve(strict=True)
++    output = args.output.resolve()
++    output.mkdir(parents=True, exist_ok=False)
++    win = platform.system() == "Windows"
++    compiler = root / "build" / ("h0-windows-x64.exe" if win else "h0-linux-x64")
++    grammar_tool = root / "scalar-expression-grammar.py"
++    traffic = json.loads(args.traffic.read_bytes())
++    rows = []
++    for case in traffic["edits"]:
++        for first, second in zip(case["stateless"]["records"], case["inline_patch"]["records"], strict=True):
++            for encoder in ("o200k_base", "cl100k_base"):
++                rows.append((first["tokens"][encoder], second["tokens"][encoder],
++                             case["inline_patch"]["schema"][encoder]))
++    if not rows or any(not (a >= b > 0 and c > 0) for a, b, c in rows):
++        raise ValueError("The measurement columns are outside the stated domain")
++    guides = dict(GUIDES)
++    options = [sys.executable, "-B", grammar_tool, "--arity", "3", "--max-depth", "4", "--body-only"]
++    if args.compare_brief:
++        guides["brief"] = subprocess.check_output(
++            [*options, "--formula", "--scalar-helpers", "--brief"]).decode("utf-8").strip()
++    result = dict(model=args.model.name, model_sha256=hash_file(args.model), runtime_sha256=hash_file(args.completion),
++                  compiler_sha256=hash_file(compiler), grammar_sha256=hash_file(grammar_tool),
++                  traffic_sha256=hash_file(args.traffic), rows=len(rows), distinct_rows=len(set(rows)),
++                  prompt=PROMPT, guides=guides, measurements=[])
++    grammars = {}
++    for variant in guides:
++        flags = [] if variant == "prefix" else ["--formula"]
++        if variant in ("helpers", "brief"):
++            flags.append("--scalar-helpers")
++        filename = output / (variant + ".gbnf")
++        subprocess.run([*options, *flags, "--output", filename], check=True)
++        grammars[variant] = filename
++    for index, (name, task, expression) in enumerate(METRICS):
++        reference = [expression(*row) for row in rows]
++        variants = list(guides)
++        offset = index % len(variants)
++        for variant in variants[offset:] + variants[:offset]:
++            record = decode(args, guides[variant], task, grammars[variant])
++            record.update(name=name, task=task, variant=variant, accepted=False, outputs=0,
++                          matched_rows=0, exact_column=False)
++            result["measurements"].append(record)
++            body = record["generated"]
++            if record["complete"] and pure_body(body, variant):
++                modules = ">+1S" if variant in ("helpers", "brief") else ">+1"
++                code = (modules + "\n3 d:metric\tabc ?E:!\td수.1 0\n3metric " + body + "\n").encode()
++                check = subprocess.run([compiler, "5" if win else "6"], cwd=root, input=code,
++                                       capture_output=True, timeout=20)
++                record["accepted"] = check.returncode == 0 and check.stdout == b"ok\n"
++                if record["accepted"]:
++                    image = subprocess.run([compiler, "0" if win else "1"], input=code, cwd=root,
++                                           capture_output=True, timeout=20, check=True).stdout
++                    exe = output / (name + "-" + variant + (".exe" if win else ""))
++                    exe.write_bytes(image)
++                    exe.chmod(0o755)
++                    values = {}
++                    for row in dict.fromkeys(rows):
++                        proc = subprocess.run([exe, *map(str, row)], stdin=subprocess.DEVNULL,
++                                              capture_output=True, timeout=5)
++                        if not proc.returncode and proc.stdout.isdigit():
++                            values[row] = int(proc.stdout)
++                    record["outputs"] = sum(row in values for row in rows)
++                    record["matched_rows"] = sum(values.get(row) == ref for row, ref in zip(rows, reference))
++                    record["exact_column"] = record["matched_rows"] == len(rows)
++            print(name, variant, record["accepted"], record["matched_rows"], file=sys.stderr, flush=True)
++    for variant in guides:
++        data = [item for item in result["measurements"] if item["variant"] == variant]
++        result[variant] = dict(expressions=len(data), accepted=sum(item["accepted"] for item in data),
++                               exact_columns=sum(item["exact_column"] for item in data),
++                               median_process_seconds=statistics.median(item["seconds"] for item in data))
++    return result
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--compare-brief", action="store_true", help="Also measure the generated short helper guide")
++    for key in ("native-root", "output", "traffic", "model", "completion"):
++        parser.add_argument("--" + key, type=Path, required=True)
++    print(json.dumps(measure(parser.parse_args()), ensure_ascii=False, indent=2))
+diff --git a/bench/agent_replay.py b/bench/agent_replay.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..261d0bc5803410b1847128f7183414cc287e8e44
+--- /dev/null
++++ b/bench/agent_replay.py
+@@ -0,0 +1,131 @@
++"""Replay recorded scalar completions as checked edits of a multi-function CSV tool.
++
++The default mode only reconstructs patches. --run-local also compiles and runs
++the programs. Use it only with trusted local captures and a trusted toolchain.
++"""
++import argparse
++import asyncio
++import json
++import os
++from pathlib import Path
++import subprocess
++
++from agent_decode import METRICS, hash_file, pure_body
++from agent_roundtrip import apply, connect, digest
++
++
++NAMES = tuple(name for name, _, _ in METRICS)
++
++
++def counts(traffic):
++    for case in traffic["edits"]:
++        for full, patch in zip(case["stateless"]["records"], case["inline_patch"]["records"], strict=True):
++            for key in ("o200k_base", "cl100k_base"):
++                yield full["tokens"][key], patch["tokens"][key], case["inline_patch"]["schema"][key]
++
++
++def draft(source, helpers):
++    # Keep the real application entry, argument guards and CSV formatting.
++    # Omit all seven hand-authored arithmetic bodies in the initial document.
++    entry = next(line for line in source.splitlines() if line.startswith("3 "))
++    imports = ">+1S" if helpers else ">+1"
++    return ("\n".join([imports, entry, *(f"3{name} 0" for name in NAMES)]) + "\n").encode()
++
++
++def execute(root, compiler, folder, label, source, rows):
++    win = os.name == "nt"
++    binary = subprocess.run([compiler, "0" if win else "1"], cwd=root, input=source, capture_output=True,
++                            check=True, timeout=30).stdout
++    path = folder / (label + (".exe" if win else ""))
++    path.write_bytes(binary)
++    path.chmod(0o755)
++    actual = {}
++    for row in dict.fromkeys(rows):
++        proc = subprocess.run([path, *map(str, row)], stdin=subprocess.DEVNULL,
++                              capture_output=True, timeout=5, cwd=folder)
++        if proc.returncode or proc.stderr:
++            raise RuntimeError(f"Could not produce the CSV for {label}")
++        fields = proc.stdout.rstrip(b"\r\n").split(b",")
++        if len(fields) != len(NAMES) or not all(value.isdigit() for value in fields):
++            raise ValueError(f"Malformed CSV in {label}")
++        actual[row] = list(map(int, fields))
++    values = [actual[row] for row in rows]
++    (folder / (label + ".csv")).write_text(
++        "a,b,c," + ",".join(NAMES) + "\n" +
++        "".join(",".join(map(str, [*row, *v])) + "\n" for row, v in zip(rows, values)),
++        encoding="utf-8", newline="\n")
++    return values, digest(binary)
++
++
++async def replay(args):
++    root = args.native_root.resolve(strict=True)
++    folder = args.output.resolve()
++    capture = json.loads(args.decoded.read_bytes())
++    if capture["traffic_sha256"] != hash_file(args.traffic):
++        raise ValueError("Supply the same raw traffic used for generation")
++    rows = list(counts(json.loads(args.traffic.read_bytes())))
++    if not rows or any(not (0 < b <= a < 2**56 and 0 < c < 2**56) for a, b, c in rows):
++        raise ValueError("Traffic outside the application domain")
++    baseline = (root / "examples/agent-traffic.h0").read_bytes()
++    target = "windows" if os.name == "nt" else "linux"
++    compiler = root / "build" / ("h0-windows-x64.exe" if target == "windows" else "h0-linux-x64")
++    folder.mkdir(parents=True, exist_ok=False)
++    result = dict(target=target, compiler_sha256=hash_file(compiler), decoded_sha256=hash_file(args.decoded),
++                  traffic_sha256=hash_file(args.traffic), source_sha256=digest(baseline), rows=len(rows),
++                  distinct_rows=len(set(rows)), variants={})
++    if args.run_local:
++        original, result["reference_binary"] = execute(root, compiler, folder, "authored", baseline, rows)
++        if original != [[op(*row) for _, _, op in METRICS] for row in rows]:
++            raise ValueError("Authored program does not reproduce the traffic summaries")
++    for variant in ("prefix", "formula", "helpers", "brief"):
++        outputs = [r for r in capture["measurements"] if r["variant"] == variant]
++        if not outputs:
++            continue
++        if tuple(r["name"] for r in outputs) != NAMES:
++            raise ValueError("Unexpected metric order or count")
++        start = draft(baseline.decode("utf-8"), variant in ("helpers", "brief"))
++        path = folder / (variant + "-initial.h0")
++        path.write_bytes(start)
++        current = start
++        changes = []
++        async with connect(root, compiler, path, target, [], True) as (client, _):
++            for row in outputs:
++                name = row["name"]
++                body = row["generated"]
++                if not row["complete"] or not row["accepted"] or not pure_body(body, variant):
++                    raise ValueError(f"Incomplete source for {variant}/{name}")
++                state = await client.invoke("h0_focus", selector=name)
++                if state["source_sha256"] != digest(current) or state["section"] != f"3{name} 0":
++                    raise ValueError("Unexpected focused section")
++                accepted = await client.invoke("h0_propose", ref=state["ref"], body=body, reply="patch")
++                if not accepted["accepted"]:
++                    raise ValueError(accepted["diagnostic"])
++                current = apply(current, accepted)
++                changes.append(dict(name=name, base_source_sha256=accepted["base_source_sha256"],
++                                    source_sha256=digest(current), edits=accepted["edits"]))
++            patch = await client.invoke("h0_snapshot", patch_only=True)
++            full = await client.invoke("h0_snapshot")
++            if not (apply(start, patch) == current == full["source"].encode("utf-8")
++                    and full["check"]["valid"] and full["check"]["source_sha256"] == digest(current)
++                    and path.read_bytes() == start):
++                raise ValueError("Final snapshot differs from the host reconstruction")
++        (folder / (variant + ".h0")).write_bytes(current)
++        (folder / (variant + "-patch.json")).write_text(json.dumps(patch, indent=2), encoding="utf-8")
++        record = dict(proposals=len(changes), changes=changes, draft_sha256=digest(current),
++                      calls=len(client.calls), cumulative_ranges=len(patch["edits"]))
++        if args.run_local:
++            values, record["binary_sha256"] = execute(root, compiler, folder, variant, current, rows)
++            agreement = {name: sum(a[i] == b[i] for a, b in zip(original, values)) for i, name in enumerate(NAMES)}
++            record["matched_rows"] = agreement
++            record["exact_columns"] = sum(v == len(rows) for v in agreement.values())
++            record["same_as_single_expressions"] = all(agreement[o["name"]] == o["matched_rows"] for o in outputs)
++        result["variants"][variant] = record
++    return result
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("native-root", "traffic", "decoded", "output"):
++        parser.add_argument("--" + name, type=Path, required=True)
++    parser.add_argument("--run-local", action="store_true", help="Compile and run only trusted local records")
++    print(json.dumps(asyncio.run(replay(parser.parse_args())), indent=2))
+diff --git a/bench/agent_roundtrip.py b/bench/agent_roundtrip.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..704123b3d1fad0cd043e3a4785955121a350ffb1
+--- /dev/null
++++ b/bench/agent_roundtrip.py
+@@ -0,0 +1,225 @@
++"""Measure real MCP edits on the same native compiler. No model, grading or network."""
++import argparse
++import asyncio
++from contextlib import asynccontextmanager
++import hashlib
++from importlib.metadata import version
++import json
++import os
++from pathlib import Path
++import platform
++import statistics
++import sys
++import time
++
++from mcp import Client
++from mcp.client.stdio import StdioServerParameters, stdio_client
++import tiktoken
++
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
++from h0_patch import apply
++
++
++# (program, selector, unique old substring, replacement). The document
++# operation gets the containing body. Neither client has to generate code.
++EDITS = (
++    ("agent-budget", "capacity", "c != 0", "c"),
++    ("word-frequency", "wfg", "1024", "2048"),
++    ("regex", "regex_hex", "?AGa48La57.-a48 a|a32 ?AGa97La102.-a87 16",
++     "b{a|32} {a>=48&&a<=57?a-48:b>=97&&b<=102?b-87:16}"),
++    ("mcp-server", "mcp_cat", "@Zb( Xa+cdBbd ) 0", "?Zb( Kac KeZb ]fb ) 0"),
++)
++
++
++def digest(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++class Meter:
++    def __init__(self, client, encoders):
++        self.client = client
++        self.encoders = encoders
++        self.calls = []
++
++    def measure(self, value):
++        packet = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
++        return {encoder.name: len(encoder.encode_ordinary(packet)) for encoder in self.encoders}
++
++    async def invoke(self, name, **kwargs):
++        start = time.perf_counter()
++        result = await self.client.call_tool(name, kwargs)
++        ms = 1000 * (time.perf_counter() - start)
++        if result.is_error or result.structured_content is None:
++            raise RuntimeError(f"Tool did not complete: {name}")
++        self.calls.append(dict(name=name, ms=round(ms, 3),
++                               request=self.measure(dict(name=name, arguments=kwargs)),
++                               reply=self.measure(result.structured_content),
++                               text_reply={enc.name: sum(len(enc.encode_ordinary(t.text)) for t in result.content
++                                                        if t.type == "text") for enc in self.encoders}))
++        return result.structured_content
++
++    def totals(self, calls, reply="reply"):
++        return {enc.name: sum(c[side][enc.name] for c in calls for side in ("request", reply))
++                for enc in self.encoders}
++
++
++@asynccontextmanager
++async def connect(root, compiler, source, target, encoders, worker):
++    args = ["-B", str(root / "mcp-compiler.py"), "--compiler", str(compiler), "--toolchain-root", str(root),
++            "--compiler-sha256", digest(compiler.read_bytes())]
++    if source:
++        args.extend(["--document", str(source), "--document-target", target])
++    if worker:
++        args.append("--worker")
++    keep = ("TEMP", "TMP", "TMPDIR", "PYTHONPATH", "PYTHONPYCACHEPREFIX", "XDG_CACHE_HOME")
++    env = {k: os.environ[k] for k in keep if k in os.environ}
++    env.update(PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
++    params = StdioServerParameters(command=sys.executable, args=args, env=env, cwd=str(root))
++    async with Client(stdio_client(params), mode="auto", cache=None, read_timeout_seconds=30) as client:
++        meter = Meter(client, encoders)
++        tools = (await client.list_tools()).tools
++        definitions = [dict(name=t.name, description=t.description, inputSchema=t.input_schema) for t in tools]
++        yield meter, meter.measure(definitions)
++
++
++async def warm_edits(root, compiler, target, encoders, pairs):
++    path = root / "examples" / "agent-budget.h0"
++    original = path.read_bytes()
++    variants = ("{c && a > b ? (a - b) / c : 0}", "{a <= b || !c ? 0 : (a - b) / c}")
++    report = {}
++    for worker in (False, True):
++        start = time.perf_counter()
++        async with connect(root, compiler, path, target, encoders, worker) as (meter, _):
++            startup = 1000 * (time.perf_counter() - start)
++            samples = []
++            for iteration in range(pairs + 1):
++                section = await meter.invoke("h0_focus", selector="capacity")
++                body = variants[iteration % 2]
++                result = await meter.invoke("h0_propose", ref=section["ref"], body=body)
++                if not result["accepted"] or result["base_source_sha256"] != section["source_sha256"]:
++                    raise ValueError("The compiler did not accept a fresh edit")
++                samples.append(round(sum(c["ms"] for c in meter.calls[-2:]), 3))
++            final = await meter.invoke("h0_snapshot")
++            if not (final["check"]["valid"] and final["check"]["source_sha256"]
++                    == result["source_sha256"] == digest(final["source"].encode())
++                    and final["base_source_sha256"] == digest(original) == digest(path.read_bytes())):
++                raise ValueError("Repeated edits did not match the final snapshot")
++            report["worker" if worker else "per_call"] = dict(
++                connect_and_list_ms=round(startup, 3), first_pair_ms=samples[0], samples_ms=samples[1:],
++                median_pair_ms=round(statistics.median(samples[1:]), 3), final_sha256=result["source_sha256"])
++    return report
++
++
++async def compiler_edit(root, compiler, path, target, encoders, worker, output):
++    # The compiler bundle itself is a realistic large document. Exchange
++    # one prefix expression for its equivalent infix spelling in fxOp.
++    original = path.read_bytes()
++    async with connect(root, compiler, path, target, encoders, worker) as (meter, schema):
++        focus = await meter.invoke("h0_focus", selector="fxOp")
++        before = focus["section"].partition(" ")[2]
++        after = before.replace("|S1\t8c", "{(1 << 8) | c}")
++        if before == after or original.count(before.encode()) != 1:
++            raise ValueError("Compilation example changed")
++        result = await meter.invoke("h0_propose", ref=focus["ref"], body=after, reply="patch")
++        if not result["accepted"]:
++            raise ValueError(result["diagnostic"])
++        patch = await meter.invoke("h0_snapshot", patch_only=True)
++        full = await meter.invoke("h0_snapshot")
++        rebuilt = apply(original, patch)
++        if not (rebuilt == apply(original, result) == original.replace(before.encode(), after.encode())
++                == full["source"].encode()
++                and full["check"]["valid"] and full["check"]["source_sha256"] == digest(rebuilt)
++                and result["source_sha256"] == digest(rebuilt) and path.read_bytes() == original):
++            raise ValueError("Compiler draft, patch or full snapshot diverged")
++        if output:
++            with (output / "compiler-draft.h0").open("xb") as dst:
++                dst.write(rebuilt)
++            with (output / "compiler-patch.json").open("x", encoding="utf-8") as dst:
++                json.dump(patch, dst, ensure_ascii=False)
++        return dict(original_bytes=len(original), source_sha256=digest(original), draft_sha256=digest(rebuilt),
++                    original_tokens={e.name: len(e.encode_ordinary(original.decode())) for e in encoders},
++                    schema=schema, calls=meter.calls, patch_snapshot=meter.totals(meter.calls[2:3]),
++                    full_snapshot=meter.totals(meter.calls[3:]), inline_patch=meter.totals(meter.calls[:2]),
++                    patch_flow=meter.totals(meter.calls[:3]),
++                    full_flow=meter.totals(meter.calls[:2] + meter.calls[3:]))
++
++
++async def measure(args):
++    root = args.native_root.resolve(strict=True)
++    compiler = root / "build" / ("h0-windows-x64.exe" if os.name == "nt" else "h0-linux-x64")
++    encoders = [tiktoken.get_encoding(name) for name in ("o200k_base", "cl100k_base")]
++    report = dict(compiler=digest(compiler.read_bytes()), target=args.target, python=platform.python_version(),
++                  worker=args.worker, rounds=args.rounds, adapter_sha256=digest((root / "mcp-compiler.py").read_bytes()),
++                  host=platform.system(), mcp=version("mcp"), tiktoken=version("tiktoken"), edits=[])
++    if args.repeat:
++        report["repeated"] = await warm_edits(root, compiler, args.target, encoders, args.repeat)
++    if args.compiler_source:
++        report["compiler_edit"] = await compiler_edit(root, compiler, args.compiler_source, args.target,
++                                                      encoders, args.worker, args.candidates)
++    for name, selector, old, new in EDITS:
++        path = root / "examples" / (name + ".h0")
++        original = path.read_bytes()
++        source = original.decode("utf-8")
++        if source.count(old) != 1:
++            raise ValueError(f"The edit anchor changed in {name}")
++        expected = source.replace(old, new)
++        data = dict(program=name, selector=selector, source_sha256=digest(original),
++                    candidate_sha256=digest(expected.encode()))
++        for mode in ("stateless", "document", "inline_patch", "snapshot", "patch"):
++            records = []
++            for _ in range(args.rounds):
++                doc = path if mode != "stateless" else None
++                async with connect(root, compiler, doc, args.target, encoders, args.worker) as (meter, schema):
++                    if doc:
++                        ctx = await meter.invoke("h0_focus", selector=selector)
++                        body = ctx["section"].partition(" ")[2].replace(old, new)
++                        flags = {"reply": "source"} if mode == "document" else (
++                            {"reply": "patch"} if mode == "inline_patch" else {})
++                        change = await meter.invoke("h0_propose", ref=ctx["ref"], body=body, **flags)
++                        if not change["accepted"]:
++                            raise ValueError(change["diagnostic"])
++                        if mode == "inline_patch":
++                            out = dict(change, source=apply(original, change).decode())
++                        elif mode == "patch":
++                            out = await meter.invoke("h0_snapshot", patch_only=True)
++                            out["source"] = apply(original, out).decode()
++                        else:
++                            out = change if mode == "document" else await meter.invoke("h0_snapshot")
++                    else:
++                        check = await meter.invoke("h0_check_source", source=source, target=args.target)
++                        out = await meter.invoke("h0_replace_and_check", source=source, target=args.target,
++                                                 expected_source_sha256=check["source_sha256"], old=old, new=new)
++                    if mode not in ("document", "inline_patch") and not (out["check"]["valid"]
++                                                   and out["check"]["source_sha256"] == out["source_sha256"]):
++                        raise ValueError(f"Invalid or stale check for {name}")
++                    if not (out["source"] == expected and out["source_sha256"] == data["candidate_sha256"]
++                            and out["base_source_sha256"] == data["source_sha256"] == digest(path.read_bytes())):
++                        raise ValueError(f"Unmatched source, check or result for {name}")
++                    records.append(dict(tokens=meter.totals(meter.calls), calls=meter.calls,
++                                        text_tokens=meter.totals(meter.calls, "text_reply"),
++                                        ms=sum(c["ms"] for c in meter.calls)))
++            data[mode] = dict(schema=schema, median_ms=statistics.median(r["ms"] for r in records),
++                              median_text_tokens={e.name: statistics.median(r["text_tokens"][e.name] for r in records)
++                                                  for e in encoders},
++                              median_tokens={e.name: statistics.median(r["tokens"][e.name] for r in records)
++                                             for e in encoders}, records=records)
++        if args.candidates:
++            with (args.candidates / path.name).open("xb") as file:
++                file.write(expected.encode())
++        report["edits"].append(data)
++    return report
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--native-root", required=True, type=Path, help="Self-hosted native H0 checkout")
++    parser.add_argument("--candidates", type=Path, help="Existing directory for new candidate files")
++    parser.add_argument("--rounds", type=int, default=1)
++    parser.add_argument("--worker", action="store_true", help="Reuse the native compiler for both clients")
++    parser.add_argument("--compiler-source", type=Path, help="Also edit build/stage1.h0 and reconstruct its patch")
++    parser.add_argument("--repeat", type=int, default=0, help="Also compare warm document edits in one connection")
++    parser.add_argument("--target", choices=("windows", "linux"), default="windows" if os.name == "nt" else "linux")
++    args = parser.parse_args()
++    if args.rounds < 1 or args.repeat < 0:
++        parser.error("--rounds must be positive and --repeat nonnegative")
++    print(json.dumps(asyncio.run(measure(args)), indent=2))
+diff --git a/bench/agent_runtime.py b/bench/agent_runtime.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..80ba3e8efed82a8ca7f8c4ff31b701994d0e2c1c
+--- /dev/null
++++ b/bench/agent_runtime.py
+@@ -0,0 +1,174 @@
++"""Alternate baseline and candidate H0 processes. Measure wall time, not model quality."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import platform
++import statistics
++import subprocess
++import sys
++import time
++
++
++def digest(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def invoke(args, stdin, cwd):
++    proc = subprocess.run(args, input=stdin, capture_output=True, cwd=cwd, timeout=90)
++    if proc.returncode:
++        raise RuntimeError((proc.args, proc.returncode, proc.stderr[:120], proc.stdout[:120]))
++    return proc.stdout
++
++
++def compare(rounds, tasks, expected=None):
++    # Discard one warmup per version and alternate which goes first.
++    times = {label: [] for label in tasks}
++    order = list(tasks)
++    for trial in range(rounds + 1):
++        for name in order:
++            start = time.perf_counter_ns()
++            answer = tasks[name]()
++            duration = (time.perf_counter_ns() - start) / 1e6
++            if expected is None:
++                expected = answer
++            if answer != expected:
++                raise ValueError(f"Unexpected output in {name}: {digest(answer)}")
++            if trial:
++                times[name].append(round(duration, 3))
++        order.reverse()
++    medians = {name: statistics.median(values) for name, values in times.items()}
++    return dict(answer_sha256=digest(expected), samples_ms=times, median_ms=medians,
++                speedup=round(medians["before"] / medians["after"], 3))
++
++
++def labels(size):
++    calls = (f"1step{i} :step{i+1}\ta\n" for i in range(size - 1))
++    return ("0 :step0\t3\n" + "".join(calls) + f"1step{size-1} +a1\n").encode()
++
++
++def measured_run(args):
++    root = args.native_root.resolve(strict=True)
++    output = args.output.resolve()
++    output.mkdir(parents=True, exist_ok=False)
++    win = os.name == "nt"
++    mode = "0" if win else "1"
++    name = "h0-windows-x64.exe" if win else "h0-linux-x64"
++    tools = {"before": root / "bootstrap" / "seed" / name, "after": root / "build" / name}
++    report = dict(host=platform.system(), machine=platform.machine(), python=platform.python_version(),
++                  rounds=args.rounds, compilers={k: digest(v.read_bytes()) for k, v in tools.items()},
++                  compile={}, execution={})
++    # Plus one unnamed entry. The baseline traps at 4097 total sections.
++    for size in (128, 1024, 4095):
++        code = labels(size)
++        tasks = {k: (lambda exe=v: invoke([exe, mode], code, root)) for k, v in tools.items()}
++        report["compile"][f"{size}_named_functions"] = compare(args.rounds, tasks)
++
++    # Compare identical, unmodified applications and the actual bundled
++    # compiler. The source bundle is optional in a source-only checkout.
++    for relative in ("examples/regex.h0", "examples/mcp-server.h0", "build/stage1.h0"):
++        path = root / relative
++        if not path.is_file() and relative.startswith("build/"):
++            continue
++        code = path.read_bytes()
++        tasks = {k: (lambda exe=v: invoke([exe, mode], code, root)) for k, v in tools.items()}
++        result = compare(args.rounds, tasks)
++        result.update(source_bytes=len(code), source_sha256=digest(code))
++        report["compile"][relative] = result
++
++    def program(label, binaries, data, answer):
++        paths = {}
++        for key, contents in binaries.items():
++            path = output / (label + "-" + key + (".exe" if win else ""))
++            path.write_bytes(contents)
++            path.chmod(0o755)
++            paths[key] = path
++        tasks = {k: (lambda exe=v: invoke([exe], data, output)) for k, v in paths.items()}
++        result = compare(args.rounds, tasks, answer)
++        result.update(program_bytes={k: len(v) for k, v in binaries.items()}, stdin_bytes=len(data),
++                      stdout=answer.decode("ascii"))
++        report["execution"][label] = result
++        return paths
++
++    # The search key changes on each sweep. Include process startup, fill and output.
++    loop = "0 aM65536 @Za Xabb b0 @2048 +b:countByte\ta&c255 "
++    counter = "2countByte'a c0 @Za +cEBadb c\n"
++    memory = (">+1\n" + loop + "?E:!\tb수.1 0\n" + counter).encode()
++    streaming = (root / "examples" / "count-lf.h0").read_bytes()
++    (output / "memory.h0").write_bytes(memory)
++    unit = b'{"status":"ok","count":25}\n'
++    payload = (unit * ((8 << 20) // len(unit))) + b'{"status":"end"}'
++    def compile_pair(code):
++        return {k: invoke([v, mode], code, root) for k, v in tools.items()}
++
++    program("memory_128MiB", compile_pair(memory), b"", b"524288")
++    answer = b"%d\n" % payload.count(b"\n")
++    paths = program("stdin_8MiB", compile_pair(streaming), payload, answer)
++    # Separate a Python communicate() pipe from a blocking writer and
++    # redirected file input. In particular the producer can dominate on WSL.
++    log = output / "events.jsonl"
++    log.write_bytes(payload)
++
++    def from_file(exe, stream):
++        stream.seek(0)
++        return subprocess.check_output([exe], stdin=stream, cwd=output, timeout=90)
++
++    def blocking(exe):
++        # count-lf emits only a single short line after stdin reaches EOF.
++        with subprocess.Popen([exe], cwd=output, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
++            child.stdin.write(payload)
++            child.stdin.close()
++            child.stdin = None
++            data, _ = child.communicate(timeout=90)
++            if child.returncode:
++                raise RuntimeError((exe.name, child.returncode))
++            return data
++
++    def stream_measure(label, reader):
++        tasks = {k: (lambda exe=v: reader(exe)) for k, v in paths.items()}
++        result = compare(args.rounds, tasks, answer)
++        result.update(stdin_bytes=len(payload), stdout=answer.decode("ascii"))
++        report["execution"][label] = result
++
++    stream_measure("blocking_pipe_8MiB", blocking)
++    with log.open("rb") as stream:
++        stream_measure("redirect_8MiB", lambda exe: from_file(exe, stream))
++    if hasattr(os, "memfd_create"):
++        with os.fdopen(os.memfd_create("h0-stream"), "w+b") as stream:
++            stream.write(payload)
++            stream_measure("memfd_8MiB", lambda exe: from_file(exe, stream))
++    if args.python_before and args.python_after:
++        py = {"before": args.python_before.resolve(), "after": args.python_after.resolve()}
++        source = output / "memory-python.h0"
++        source.write_bytes((loop + "b\n" + counter).encode())
++        checks = {k: (lambda compiler=p: invoke([sys.executable, "-B", compiler, "check", source],
++                                               b"", compiler.parent)) for k, p in py.items()}
++        report["compile"]["python_check_single_file"] = compare(args.rounds, checks)
++        large = output / "names-python.h0"
++        large.write_bytes(labels(4095))
++        names = {k: (lambda compiler=p: invoke([sys.executable, "-B", compiler, "check", large],
++                                              b"", compiler.parent)) for k, p in py.items()}
++        report["compile"]["python_check_4095"] = compare(args.rounds, names)
++        built = {}
++        for k, p in py.items():
++            binary = output / ("python-" + k + (".exe" if win else ""))
++            target = [] if win else ["--target", "linux-x64"]
++            invoke([sys.executable, "-B", p, "build", source, "--backend", "x64", "-o", binary,
++                    *target], b"", p.parent)
++            built[k] = binary.read_bytes()
++        program("python_memory_128MiB", built, b"", b"524288\n")
++    return report
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--native-root", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True, help="Fresh directory for benchmark executables")
++    parser.add_argument("--rounds", type=int, default=9)
++    parser.add_argument("--python-before", type=Path, help="Optional reference legacy h0.py")
++    parser.add_argument("--python-after", type=Path, help="Optional candidate legacy h0.py")
++    args = parser.parse_args()
++    if args.rounds < 1 or bool(args.python_before) != bool(args.python_after):
++        parser.error("Use positive rounds and either both Python compiler paths or neither.")
++    print(json.dumps(measured_run(args), indent=2))
+diff --git a/bench/agent_stream.py b/bench/agent_stream.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a38dbb4b56ca19eadbfdec57b104b8c24ae37d6
+--- /dev/null
++++ b/bench/agent_stream.py
+@@ -0,0 +1,75 @@
++"""Measure child CPU and voluntary context switches in the Linux pipe workload.
++
++Use the directory already built by agent_runtime.py. This is the same pair of
++count-lf executables, event stream and stdout contract in both writer modes.
++"""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import platform
++import resource
++import statistics
++import subprocess
++import time
++
++
++def digest(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def stream(executable, events, writer):
++    start = resource.getrusage(resource.RUSAGE_CHILDREN)
++    clock = time.perf_counter_ns()
++    if writer == "communicate":
++        data = subprocess.run([executable], input=events, capture_output=True, check=True, timeout=90).stdout
++    else:
++        with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
++            child.stdin.write(events)
++            child.stdin.close()
++            child.stdin = None
++            data, _ = child.communicate(timeout=90)
++            if child.returncode:
++                raise RuntimeError((executable.name, child.returncode))
++    elapsed = (time.perf_counter_ns() - clock) / 1e6
++    end = resource.getrusage(resource.RUSAGE_CHILDREN)
++    cpu = (end.ru_utime + end.ru_stime) - (start.ru_utime + start.ru_stime)
++    return data, dict(ms=round(elapsed, 3), cpu_ms=round(cpu * 1000, 3),
++                      voluntary_switches=end.ru_nvcsw - start.ru_nvcsw,
++                      involuntary_switches=end.ru_nivcsw - start.ru_nivcsw)
++
++
++def report(args):
++    folder = args.runtime_output.resolve(strict=True)
++    events = (folder / "events.jsonl").read_bytes()
++    result = dict(kernel=platform.release(), python=platform.python_version(),
++                  rounds=args.rounds, data_sha256=digest(events), programs={}, writers={})
++    expected = b"%d\n" % events.count(b"\n")
++    programs = {name: folder / ("stdin_8MiB-" + name) for name in ("before", "after")}
++    for name, path in programs.items():
++        result["programs"][name] = digest(path.read_bytes())
++    for writer in ("communicate", "blocking"):
++        samples = {name: [] for name in programs}
++        order = list(programs)
++        for iteration in range(args.rounds + 1):
++            for name in order:
++                output, measurement = stream(programs[name], events, writer)
++                if output != expected:
++                    raise ValueError(f"Unexpected stream output for {name}")
++                if iteration:
++                    samples[name].append(measurement)
++            order.reverse()
++        medians = {key: {k: statistics.median(row[k] for row in rows) for k in rows[0]}
++                   for key, rows in samples.items()}
++        result["writers"][writer] = dict(medians=medians, samples=samples)
++    return result
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--runtime-output", type=Path, required=True)
++    parser.add_argument("--rounds", type=int, default=11)
++    args = parser.parse_args()
++    if args.rounds < 1:
++        parser.error("Use at least one round")
++    print(json.dumps(report(args), indent=2))
+diff --git a/bench/agent_usage.py b/bench/agent_usage.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6fef04c1bdce892f5c393e9417cf4b74aafad918
+--- /dev/null
++++ b/bench/agent_usage.py
+@@ -0,0 +1,50 @@
++"""Re-encode recorded prompts and completions with their own local GGUF vocabulary."""
++import argparse
++import json
++from pathlib import Path
++import subprocess
++
++from agent_decode import hash_file
++
++
++def encoded_length(tokenizer, model, text, generated=False):
++    args = [tokenizer, "--offline", "-m", model, "--ids", "--no-escape", "-p", text]
++    if generated:
++        args.extend(["--no-bos", "--no-parse-special"])
++    raw = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=True)
++    ids = json.loads(raw.stdout)
++    if not isinstance(ids, list) or not all(type(item) is int for item in ids):
++        raise ValueError("Expected a list of token IDs")
++    return len(ids)
++
++
++def usage(args):
++    run = json.loads(args.decoded.read_bytes())
++    if hash_file(args.model) != run["model_sha256"]:
++        raise ValueError("The model does not match the recorded run")
++    records = []
++    for row in run["measurements"]:
++        variant = row["variant"]
++        prompt = run["prompt"].format(run["guides"][variant], row["task"])
++        records.append(dict(name=row["name"], variant=variant, exact_column=row["exact_column"],
++                            prompt_tokens=encoded_length(args.tokenizer, args.model, prompt),
++                            response_tokens=encoded_length(args.tokenizer, args.model, row["generated"], True)))
++    totals = {}
++    for variant in run["guides"]:
++        subset = [record for record in records if record["variant"] == variant]
++        sent = sum(record["prompt_tokens"] for record in subset)
++        received = sum(record["response_tokens"] for record in subset)
++        exact = sum(record["exact_column"] for record in subset)
++        totals[variant] = dict(attempts=len(subset), exact=exact, prompt=sent, response=received,
++                               total=sent + received, tokens_per_success=(sent + received) / exact if exact else None)
++    return dict(model=run["model"], model_sha256=run["model_sha256"], tokenizer_sha256=hash_file(args.tokenizer),
++                decoded_sha256=hash_file(args.decoded), totals=totals, records=records,
++                scope="Re-tokenized text only. Includes chat headers, instructions and failed attempts. "
++                      "Excludes stop tokens, compiler tools, network, grading and model internals.")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("decoded", "model", "tokenizer"):
++        parser.add_argument("--" + name, required=True, type=Path)
++    print(json.dumps(usage(parser.parse_args()), indent=2))
+diff --git a/examples/agent-batches.h0 b/examples/agent-batches.h0
+new file mode 100644
+index 0000000000000000000000000000000000000000..922cb60a3d01f496eecdb30fec874ce7d0c1d29e
+--- /dev/null
++++ b/examples/agent-batches.h0
+@@ -0,0 +1,3 @@
++>+S
++# a = queued work, b = already served, c = batch size
++3 {ceil_div(sub_sat(a,b), c)}
+diff --git a/examples/agent-budget.h0 b/examples/agent-budget.h0
+new file mode 100644
+index 0000000000000000000000000000000000000000..02eeafdff18ee232122d6af3366fb2ee82bc2200
+--- /dev/null
++++ b/examples/agent-budget.h0
+@@ -0,0 +1,4 @@
++# a = available tokens, b = reserved tokens, c = tokens per job, d = queued jobs
++4 :admit	abcd
++4admit e:capacity	abc {e < d ? e : d}
++3capacity {a > b && c != 0 ? (a - b) / c : 0}
+diff --git a/h0.py b/h0.py
+index a079ebbf43808cf54a935c156e9611cc548faae1..5cc2045a84c1d40aadbc10bf3825cbc3d0e69f77 100644
+--- a/h0.py
++++ b/h0.py
+@@ -16,5 +16,2 @@ sys.dont_write_bytecode = True
+
+-from h0_c import emit
+-from h0_elf import object_file, thumb_object
+-from h0_export import emit as export
+ from h0_guard import uses_mutex, uses_parallel_mutex
+@@ -22,14 +19,3 @@ from h0_glyphs import (GLYPHS, INLINE_GLYPHS, MASK_PREFIXES, NUMBER_GLYPHS, comp
+                        compact_dense_bytes, compact_host_headers, glyph_packer, greedy_pack, refine_glyphs)
+-from h0_host import FILE_REPLACE, GUI_OPERATIONS, TCP_OPERATIONS, operation_name, prepare_optional_host_calls
+-from h0_ir import read as read_ir, uses_ownership, version_of
+ from h0_link import STANDARD_ABI, STANDARD_MODULES, internal_symbol, load as load_tape
+-from h0_opt import (adjacent_private_calls, bit_fields_as_shifts, canonical_scalar_selections, compact_boolean_tests,
+-                    compact_counted_guards, compact_prefix_copies, compact_private_calls,
+-                    compact_return_selection, compact_unsigned_ranges, complement_predicates, fold_constants,
+-                    fuse_scalar_temporaries, inline_loop_calls,
+-                    merge_exit_guards, nodes, population_parity, power_of_two_products, reachable_functions, reflected_crc32,
+-                    sign_extension)
+-from h0_python import convert
+-from h0_rust_modules import load as load_rust, relink_standard
+-from h0_rv64 import compile_text, compile_unit
+ from h0_syntax import BYTE_RUN, MAX_REPEAT_LITERAL, H0Error, INTRINSICS, Node, Parser, SourceError, VERSION, pack, to_ir
+@@ -38,6 +24,3 @@ from h0_tape import (COMPOUND, Tape, array_forms, compact_import_slots, element_
+                      packed_word, tape_source)
+-from h0_thumb import compile_text as compile_thumb
+-from h0_thumb import compile_unit as compile_thumb_unit
+ from h0_tokens import ENCODINGS, optimize, token_scorer, tokenizer
+-from h0_x64 import compile_image, linux_import, windows_import, windows_only
+
+@@ -112,2 +95,5 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+           opt="speed", max_stack=None, no_alloc=False):
++    from h0_host import FILE_REPLACE, GUI_OPERATIONS, TCP_OPERATIONS, operation_name, prepare_optional_host_calls
++    from h0_x64 import compile_image, linux_import, windows_only
++
+     functions = tuple(functions)
+@@ -159,2 +145,3 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         if freestanding:
++            from h0_opt import reachable_functions
+             functions = reachable_functions(functions)
+@@ -168,5 +155,9 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         if backend == "rv64":
++            from h0_elf import object_file
++            from h0_rv64 import compile_text, compile_unit
+             program = compile_text(functions, opt=opt)[0] if freestanding else object_file(*compile_unit(functions, opt=opt))
+         elif backend == "thumb":
+-            program = compile_thumb(functions, opt=opt)[0] if freestanding else thumb_object(*compile_thumb_unit(functions, opt=opt))
++            from h0_elf import thumb_object
++            from h0_thumb import compile_text, compile_unit
++            program = compile_text(functions, opt=opt)[0] if freestanding else thumb_object(*compile_unit(functions, opt=opt))
+         else:
+@@ -181,2 +172,4 @@ def build(functions, output, *, cc=None, native=False, library=False, link=(), l
+         return output
++    from h0_c import emit
++    from h0_ir import uses_ownership
+     command = compiler(cc, cross=target is not None)
+@@ -274,2 +267,8 @@ def tape_options(functions, *, constants=True, private_calls=True, relative_call
+                  emit_group=None):
++    from h0_opt import (adjacent_private_calls, bit_fields_as_shifts, canonical_scalar_selections, compact_boolean_tests,
++                        compact_counted_guards, compact_prefix_copies, compact_private_calls, compact_return_selection,
++                        compact_unsigned_ranges, complement_predicates, fold_constants, fuse_scalar_temporaries,
++                        inline_loop_calls, merge_exit_guards, nodes, population_parity, power_of_two_products,
++                        reachable_functions, sign_extension)
++
+     functions = tuple(functions)
+@@ -471,2 +470,3 @@ def format_source(functions, format, encoding=None, *, ascii_only=False, imports
+     if imports is None:
++        from h0_host import prepare_optional_host_calls
+         functions = prepare_optional_host_calls(functions, imported_only=True)
+@@ -643,2 +643,3 @@ def format_source(functions, format, encoding=None, *, ascii_only=False, imports
+ def factor_standard_crc32(functions, imports, *, ordinals):
++    from h0_opt import reflected_crc32
+     matches = {fn.args[0] for fn in functions if reflected_crc32(fn) == 0xedb88320}
+@@ -667,3 +668,3 @@ def factor_standard_crc32(functions, imports, *, ordinals):
+
+-def check_diagnostics(error, source):
++def diagnostic_record(error, source):
+     diagnostic = {"path": str(source), "message": str(error)}
+@@ -679,3 +680,7 @@ def check_diagnostics(error, source):
+         diagnostic["path"] = os.fsdecode(error.filename)
+-    print(json.dumps([diagnostic], ensure_ascii=False, separators=(",", ":")))
++    return diagnostic
++
++
++def check_diagnostics(error, source):
++    print(json.dumps([diagnostic_record(error, source)], ensure_ascii=False, separators=(",", ":")))
+
+@@ -702,2 +707,3 @@ def bundle_agent_project(source, output, encoding, full):
+ def check_native_bindings(functions):
++    from h0_x64 import linux_import, windows_import
+     for fn in functions:
+@@ -720,2 +726,4 @@ def cli(argv=None):
+     commands = parser.add_subparsers(dest="command", required=True)
++    agent = commands.add_parser("agent", help="edit a Tape draft over JSON Lines without writing or running it")
++    agent.add_argument("source", type=Path, help="Tape entry with one function per line")
+     tape_writers = {"pack", "from-py", "from-rs", "from-ir"}
+@@ -819,2 +827,5 @@ def cli(argv=None):
+         output = getattr(options, "output", None)
++        if name == "agent":
++            from h0_session import serve
++            return serve(options.source, sys.stdin.buffer, sys.stdout, diagnostic_record)
+         if name == "bundle":
+@@ -846,4 +857,4 @@ def cli(argv=None):
+             raise H0Error("output path equals the input path")
+-        importers = {"from-py": convert, "from-ir": read_ir}
+         if name == "from-rs":
++            from h0_rust_modules import load as load_rust
+             functions = load_rust(options.source, inputs, package=options.package, cargo=options.cargo,
+@@ -852,4 +863,7 @@ def cli(argv=None):
+                 raise H0Error("output path equals a Rust crate input path")
+-        elif name in importers:
+-            importer = importers[name]
++        elif name in {"from-py", "from-ir"}:
++            if name == "from-py":
++                from h0_python import convert as importer
++            else:
++                from h0_ir import read as importer
+             data = importer(options.source.read_text(encoding="utf-8-sig"), options.source)
+@@ -926,2 +940,3 @@ def cli(argv=None):
+             if name == "ir":
++                from h0_ir import version_of
+                 version = version_of(functions)
+@@ -929,2 +944,3 @@ def cli(argv=None):
+             if name == "emit-c":
++                from h0_c import emit
+                 if options.exit_code and options.library:
+@@ -932,2 +948,4 @@ def cli(argv=None):
+                 data = emit(functions, options.library, exit_code=options.exit_code)
++            if name in {"to-py", "to-rs"}:
++                from h0_export import emit as export
+             if name == "to-py":
+@@ -969,2 +987,4 @@ def cli(argv=None):
+                 if options.linked:
++                    from h0_host import operation_name
++                    from h0_opt import nodes, reachable_functions
+                     functions = reachable_functions(functions)
+@@ -973,2 +993,3 @@ def cli(argv=None):
+                 elif options.format == "tape":
++                    from h0_rust_modules import relink_standard
+                     functions, imports = relink_standard(functions, ordinals=options.ordinals)
+diff --git a/h0_glyphs.py b/h0_glyphs.py
+index 406187aa448db6d24e0408eb8f3cccd657bb794d..a1f81102d8bc996248d94d126596029d59e223a0 100644
+--- a/h0_glyphs.py
++++ b/h0_glyphs.py
+@@ -401,2 +401,3 @@ def expand(text, *, flat=False):
+     fragments = []
++    formula = False
+     for literal, part in word_parts(text):
+@@ -404,3 +405,8 @@ def expand(text, *, flat=False):
+             pos = len(fragments)
+-            if not literal and char in HOST_CALLS and pos and text[pos - 1] == ":":
++            if not literal and (formula or char == "{"):
++                # A scalar formula is a single Tape operand. Its spaces and
++                # closing parentheses never delimit instructions or blocks.
++                formula = char != "}"
++                fragments.append(char)
++            elif not literal and char in HOST_CALLS and pos and text[pos - 1] == ":":
+                 fragments.append(HOST_CALLS[char])
+diff --git a/h0_guide.py b/h0_guide.py
+index 8e4dab9fe1c2b12d9c7e358361207daf181acd50..4cc6cfbc015109253b9fb46dc8f50123a3f129cd 100644
+--- a/h0_guide.py
++++ b/h0_guide.py
+@@ -16,3 +16,3 @@ GLYPH_SPELLINGS = GLYPHS | {glyph: f":{slot}.{section}" for glyph, (slot, sectio
+ CORE = {"Grammar", "Bytes", "Recipes", "Toolchain"}
+-AUTHOR_SECTIONS = {"Grammar", "Numbers", "Literals", "Bytes", "Mutation", "Examples"}
++AUTHOR_SECTIONS = {"Grammar", "Formulas", "Numbers", "Literals", "Bytes", "Mutation", "Examples"}
+ LITERAL_NOTATION = re.compile(r"\\[mkj]|[" + "".join(NUMBER_GLYPHS) + "]")
+@@ -171,2 +171,4 @@ def render_guide(reference, functions, paths, *, full=False, include_glyphs=True
+                     continue
++                if "{" in part:
++                    wanted.add("Formulas")
+                 numeral_ops.update(NUMBER_GLYPHS.get(match[0], match[0]) for match in LITERAL_NOTATION.finditer(part))
+@@ -197,5 +199,6 @@ def render_guide(reference, functions, paths, *, full=False, include_glyphs=True
+             if module_ids:
+-                entries = " ".join(f"{number}={module.removeprefix('std/')}" for module, number in BUNDLED_IDS.items()
++                entries = " ".join(f"{number.removeprefix('+')}={module.removeprefix('std/')}" for module, number in BUNDLED_IDS.items()
+                                    if number in module_ids)
+-                scoped += f" >digits imports std IDs {entries}. Recipes use slot 0."
++                form = ">+IDs" if "+S" in module_ids else ">digits"
++                scoped += f" {form} imports std IDs {entries}. Recipes use slot 0."
+             cost = len if encode is None else lambda text: len(encode(text))
+diff --git a/h0_link.py b/h0_link.py
+index 79ab2e2d6fc92ecd3fd4ccf7044642b22b1448ca..bd37069ccce2aa745deaa307dbde892f09d4c978 100644
+--- a/h0_link.py
++++ b/h0_link.py
+@@ -9,3 +9,5 @@ from h0_tape import BUNDLED_MODULES, Tape, TapeError, compact_candidate, layout_
+ STANDARD = Path(__file__).resolve().parent / "std"
+-STANDARD_MODULES = frozenset(BUNDLED_MODULES) | {"std/dns", "std/fmt", "std/scan", "std/stream"}
++STANDARD_MODULES = frozenset(BUNDLED_MODULES) | {
++    "std/dns", "std/fmt", "std/scalar", "std/scan", "std/stream",
++}
+
+diff --git a/h0_patch.py b/h0_patch.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..11a475585ac35096b8425218370c2590536104f3
+--- /dev/null
++++ b/h0_patch.py
+@@ -0,0 +1,79 @@
++"""Apply a checked H0 proposal or patch-only snapshot to a new file. Read its JSON on stdin."""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import sys
++
++
++def ranges(base, candidate):
++    """One minimal UTF-8 edit per changed physical line, based on the original bytes."""
++    offset = 0
++    edits = []
++    for before, after in zip(base.split(b"\n"), candidate.split(b"\n"), strict=True):
++        if before != after:
++            old, new = before.decode("utf-8"), after.decode("utf-8")
++            left, tail = 0, 0
++            limit = min(len(old), len(new))
++            while left < limit and old[left] == new[left]:
++                left += 1
++            while left + tail < limit and old[-1-tail] == new[-1-tail]:
++                tail += 1
++            edits.append(dict(start=offset + len(old[:left].encode("utf-8")),
++                              end=offset + len(old[:len(old)-tail].encode("utf-8")),
++                              text=new[left:len(new)-tail]))
++        offset += len(before) + 1
++    return edits
++
++
++def apply(base, packet):
++    """Reject stale bases, rejected checks, overlapping runs and a mismatched result."""
++    if not isinstance(packet, dict) or sha256(base).hexdigest() != packet.get("base_source_sha256"):
++        raise ValueError("The base file does not match the original document")
++    check = packet.get("check")
++    target = packet.get("source_sha256")
++    edits = packet.get("edits")
++    if "check" in packet:
++        valid = (isinstance(check, dict) and check.get("valid") is True and check.get("check_only") is True
++                 and check.get("source_sha256") == target)
++    else:
++        valid = packet.get("accepted") is True and packet.get("check_only") is True
++    if not valid or not isinstance(edits, list):
++        raise ValueError("Expected an accepted proposal or checked snapshot with edits")
++    result = bytearray()
++    cursor = 0
++    for item in edits:
++        if not isinstance(item, dict):
++            raise ValueError("Invalid edit")
++        start, end, text = (item.get(k) for k in ("start", "end", "text"))
++        if (type(start) is not int or type(end) is not int or not isinstance(text, str)
++                or not cursor <= start <= end <= len(base) or "\n" in text or "\r" in text):
++            raise ValueError("Invalid byte range or replacement")
++        for index in (start, end):
++            if index < len(base) and base[index] & 0xC0 == 0x80:
++                raise ValueError("Edit would split UTF-8")
++        result.extend(base[cursor:start])
++        result.extend(text.encode("utf-8"))
++        cursor = end
++    result.extend(base[cursor:])
++    if sha256(result).hexdigest() != target:
++        raise ValueError("Candidate bytes do not match the checked document")
++    result.decode("utf-8")
++    return bytes(result)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("original", type=Path)
++    parser.add_argument("--out", type=Path, required=True, help="New file to create")
++    args = parser.parse_args()
++    try:
++        result = apply(args.original.read_bytes(), json.loads(sys.stdin.buffer.read().decode("utf-8")))
++        with args.out.open("xb") as destination:
++            destination.write(result)
++    except (OSError, ValueError) as error:
++        parser.error(str(error))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/h0_session.py b/h0_session.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3f31f84b4a3b457a30cc722c30967539cb30076
+--- /dev/null
++++ b/h0_session.py
+@@ -0,0 +1,196 @@
++"""A process-local Tape draft. The host chooses the entry path once at launch."""
++from dataclasses import dataclass
++from hashlib import sha256
++import json
++import secrets
++
++from h0_glyphs import strip_comment
++from h0_link import load
++from h0_syntax import H0Error
++from h0_tape import Tape, tape_source
++
++
++MAX_SOURCE = 512 * 1024
++MAX_REQUEST = 4 * 1024 * 1024
++
++
++@dataclass(frozen=True)
++class Section:
++    ordinal: int
++    name: str
++    row: int
++    header: str
++    start: int
++    end: int
++
++    def summary(self):
++        return {"ordinal": self.ordinal, "name": self.name, "line": self.row,
++                "header": self.header, "editable": self.start < self.end}
++
++
++class Draft:
++    def __init__(self, path, source):
++        encoded = source.encode("utf-8")
++        if len(encoded) > MAX_SOURCE:
++            raise ValueError("Tape draft exceeds 512 KiB")
++        self.source = source
++        self.digest = sha256(encoded).hexdigest()
++        self.path = path
++        self.code = source.removeprefix("\ufeff")
++        self.lines = self.code.splitlines(keepends=True)
++        if not tape_source(self.code):
++            raise ValueError("Expected Tape source")
++        tape = Tape(self.code, path, flat=True)
++        self.sections = []
++        for i, (header, parts) in enumerate(zip(tape.headers(), tape.sections, strict=True)):
++            row, column, _ = parts[0]
++            if i and self.sections[-1].row == row:
++                raise ValueError("Use one section per physical line")
++            raw = self.lines[row - 1]
++            mapping = tape.columns.get(row)
++            first = mapping[column] if mapping else column
++            end = len(strip_comment(raw).rstrip())
++            start = end
++            if header.lines and not header.external:
++                _, pos, _ = header.lines[0]
++                at = mapping[pos] if mapping else pos
++                if at > first and raw[at - 1] == " ":
++                    start = at
++            self.sections.append(Section(i, header.name, row, raw[first:start].rstrip(), start, end))
++        self.links = set()
++
++    def check(self, *, links=False):
++        # Use the ordinary linker and validator, including imported modules.
++        unit = load(self.path, self.code)
++        local = [fn for fn in unit if not (fn.pos >> 64)]
++        if [(fn.args[0], fn.pos >> 32) for fn in local] != [(s.name, s.row) for s in self.sections]:
++            raise ValueError("Use explicit headers with one section per physical line")
++        if links:
++            from h0_opt import nodes
++            names = {fn.args[0] for fn in local}
++            self.links = {(fn.args[0], n.args[0]) for fn in local for n in nodes(fn)
++                          if n.kind == "call" and n.args[0] in names}
++
++    def select(self, selector):
++        if type(selector) is int and 0 <= selector < len(self.sections):
++            return self.sections[selector]
++        if isinstance(selector, str):
++            for s in self.sections:
++                if s.name == selector or str(s.ordinal) == selector:
++                    return s
++        raise ValueError("Expected a name or ordinal from index")
++
++    def replace(self, section, body):
++        if not isinstance(body, str) or not body.strip() or body != body.strip():
++            raise ValueError("Provide a nonempty body without outer whitespace")
++        if body.splitlines() != [body] or strip_comment(body) != body:
++            raise ValueError("Provide one physical body line without trailing comments")
++        lines = self.lines.copy()
++        row = lines[section.row - 1]
++        lines[section.row - 1] = row[:section.start] + body + row[section.end:]
++        prefix = self.source[:len(self.source) - len(self.code)]
++        candidate = Draft(self.path, prefix + "".join(lines))
++        if candidate.digest == self.digest:
++            raise ValueError("Unchanged body")
++        if (len(candidate.sections) != len(self.sections)
++                or candidate.sections[section.ordinal].header != section.header
++                or candidate.sections[section.ordinal].start != section.start):
++            raise ValueError("Change only the selected body")
++        candidate.check(links=True)
++        return candidate
++
++
++class Session:
++    def __init__(self, path, diagnostic):
++        with path.open("rb") as entry:
++            data = entry.read(MAX_SOURCE + 1)
++        self.original = data
++        self.draft = Draft(path, data.decode("utf-8"))
++        self.origin = self.draft.digest
++        self.refs = {}
++        self.diagnostic = diagnostic
++        self.problem = self.validate(links=True)
++
++    def validate(self, *, links=False):
++        try:
++            self.draft.check(links=links)
++        except (H0Error, OSError, ValueError, RecursionError) as exc:
++            return self.diagnostic(exc, self.draft.path)
++        return None
++
++    def request(self, packet):
++        if not isinstance(packet, dict):
++            raise ValueError("Expected a JSON object")
++        op = packet.get("op")
++        draft = self.draft
++        reply = {"source_sha256": draft.digest}
++        if op == "index":
++            offset = packet.get("offset", 0)
++            if type(offset) is not int or offset < 0:
++                raise ValueError("Expected a nonnegative offset")
++            return dict(reply, count=len(draft.sections), diagnostic=self.problem,
++                        sections=[s.summary() for s in draft.sections[offset:offset + 32]])
++        if op == "focus":
++            section = draft.select(packet.get("selector"))
++            if section.start >= section.end:
++                raise ValueError("Expected an explicit header, a space and a body")
++            key = secrets.token_hex(8)
++            if len(self.refs) >= 32:
++                self.refs.pop(next(iter(self.refs)))
++            self.refs[key] = section
++            name = section.name
++            neighbors = [s.summary() for s in draft.sections if s.name != name and (
++                (name, s.name) in draft.links or (s.name, name) in draft.links)]
++            return dict(reply, ref=key, **section.summary(), diagnostic=self.problem,
++                        body=draft.lines[section.row - 1][section.start:section.end],
++                        neighbors=neighbors[:24], omitted_neighbors=max(0, len(neighbors) - 24))
++        if op == "propose":
++            ref = packet.get("ref")
++            if not isinstance(ref, str) or ref not in self.refs:
++                return dict(reply, accepted=False, status="stale_ref")
++            result = packet.get("reply", "receipt")
++            if result not in ("receipt", "source", "patch"):
++                raise ValueError("Expected receipt, source or patch")
++            try:
++                updated = draft.replace(self.refs[ref], packet.get("body"))
++            except (H0Error, OSError, ValueError, RecursionError) as exc:
++                return dict(reply, accepted=False, diagnostic=self.diagnostic(exc, draft.path))
++            edits = None
++            if result == "patch":
++                from h0_patch import ranges
++                edits = ranges(draft.source.encode("utf-8"), updated.source.encode("utf-8"))
++            self.draft, self.problem = updated, None
++            self.refs.clear()
++            return dict(base_source_sha256=draft.digest, source_sha256=updated.digest,
++                        accepted=True, check_only=True, edits=edits,
++                        source=updated.source if result == "source" else None)
++        if op == "snapshot":
++            patch = packet.get("patch_only", False)
++            if type(patch) is not bool:
++                raise ValueError("Expected boolean patch_only")
++            self.problem = self.validate()
++            if patch:
++                from h0_patch import ranges
++                edits = ranges(self.original, draft.source.encode("utf-8")) if self.problem is None else None
++                return dict(reply, base_source_sha256=self.origin, edits=edits, source=None,
++                            check=dict(valid=self.problem is None, source_sha256=draft.digest, check_only=True,
++                                       diagnostic=self.problem))
++            return dict(reply, base_source_sha256=self.origin, source=draft.source,
++                        valid=self.problem is None, diagnostic=self.problem)
++        raise ValueError("Expected index, focus, propose or snapshot")
++
++
++def serve(path, reader, writer, diagnostic):
++    session = Session((path / "main.h0" if path.is_dir() else path).resolve(), diagnostic)
++    while line := reader.readline(MAX_REQUEST + 1):
++        try:
++            if len(line) > MAX_REQUEST:
++                while line and not line.endswith(b"\n"):
++                    line = reader.readline(MAX_REQUEST + 1)
++                raise ValueError("Request exceeds 4 MiB")
++            reply = session.request(json.loads(line.decode("utf-8")))
++        except (ValueError, RecursionError) as exc:
++            reply = dict(status="invalid_request", diagnostic=diagnostic(exc, path))
++        writer.write(json.dumps(reply, ensure_ascii=False, separators=(",", ":")) + "\n")
++        writer.flush()
++    return 0
+diff --git a/h0_tape.py b/h0_tape.py
+index 650a407a043a29fbaa1eb61ef32dbb95768e3fed..9a5d8be4d4ec4293171adb7241b88f2a509485f4 100644
+--- a/h0_tape.py
++++ b/h0_tape.py
+@@ -9,3 +9,2 @@ from h0_glyphs import (BYTE_FRAGMENTS, BYTES_OPENER, CHAR_OPENER, GLYPHS, HEADER
+                        STR_OPENER, expand, strip_comment, word_parts)
+-from h0_opt import added_value, callback_targets, flatten_byte_scan, nodes as walk_nodes, population_parity, return_table, reverse_index, sign_extension
+
+@@ -20,2 +19,8 @@ BIN = dict(zip("+-*/%&^|<>EDLGSTAO",
+ UN = {"N": "-", "!": "!", "~": "~"}
++FORMULA_PRECEDENCE = {
++    operator: priority for priority, group in enumerate((
++        ("?",), ("||",), ("&&",), ("|",), ("^",), ("&",), ("==", "!="),
++        ("<", ">", "<=", ">="), ("<<", ">>"), ("+", "-"), ("*", "/", "%"),
++    ), 1) for operator in group
++}
+ INTR = {"P": "pop", "\\l": "clz64", "\\t": "ctz64", "R": "rol", "_": "sar", "\\d": "sdiv", "\\r": "srem",
+@@ -76,3 +81,3 @@ BUNDLED_MODULES = ("std/net", "std/io", "std/http", "std/bytes", "std/fs", "std/
+                    "std/text", "std/vec")
+-BUNDLED_IDS = dict(zip(BUNDLED_MODULES, "0123456789"))
++BUNDLED_IDS = dict(zip(BUNDLED_MODULES, "0123456789")) | {"std/scalar": "+S"}
+ BUNDLED_PATHS = {i: name for name, i in BUNDLED_IDS.items()}
+@@ -144,5 +149,7 @@ def import_preamble(targets):
+     rows = []
+-    for numeric, run in groupby(targets, key=str.isdecimal):
+-        if numeric:
+-            rows.append(">" + "".join(run))
++    for bundled, run in groupby(targets, key=BUNDLED_PATHS.__contains__):
++        if bundled:
++            ids = tuple(run)
++            prefix = ">+" if "+S" in ids else ">"
++            rows.append(prefix + "".join(key.removeprefix("+") for key in ids))
+         else:
+@@ -159,3 +166,8 @@ def compact_import_slots(source, measure, *, flat, allow_local=False):
+         target = line[1:]
+-        if target and all(digit in BUNDLED_PATHS for digit in target):
++        if target.startswith("+") and len(target) > 1:
++            keys = ["+S" if item == "S" else item for item in target[1:]]
++            if any(item not in BUNDLED_PATHS for item in keys):
++                return source
++            targets.extend(keys)
++        elif target and all(digit in BUNDLED_PATHS for digit in target):
+             targets.extend(target)
+@@ -430,3 +442,10 @@ class Tape:
+                         target = code[1:]
+-                        if target.isascii() and target.isdigit():
++                        if target.startswith("+") and len(target) > 1:
++                            for at, key in enumerate(target[1:], col + 2):
++                                pos = self.position(n, at)
++                                module = BUNDLED_PATHS.get("+S" if key == "S" else key)
++                                if module is None:
++                                    self.fail("expected a bundled module ID 0..9 or S", pos)
++                                self.imports.append((module, pos))
++                        elif target.isascii() and target.isdigit():
+                             for i, digit in enumerate(target, col + 1):
+@@ -597,2 +616,14 @@ class Tape:
+             headers = self.headers()
++        # Resolve names once per linked layout. A retry can change symbols
++        # and module slots, so never cache headers across linking passes.
++        self.local_names = {h.name: h for h in reversed(headers)}
++        self.module_names = tuple({h.name: h for h in reversed(group)} for group in modules)
++        self.formula_names = self.local_names
++        for (key, _), group in zip(self.imports, modules):
++            if key == "std/scalar":
++                if self.formula_names is self.local_names:
++                    self.formula_names = self.local_names.copy()
++                for h in group:
++                    if not h.private:
++                        self.formula_names[h.name] = h if h.name not in self.formula_names else None
+         functions = []
+@@ -709,2 +740,79 @@ class Line:
+
++    def formula(self):
++        """Parse one braced operand directly into ordinary Tape expression nodes."""
++        self.index += 1
++        end = self.text.find("}", self.index)
++        if end < 0:
++            self.fail("expected } to close scalar formula")
++        if end - self.index > 512 or not self.text[self.index:end].isascii():
++            self.fail("a scalar formula allows up to 512 ASCII bytes")
++
++        def expect(char):
++            if self.peek() != char:
++                self.fail(f"expected {char} in scalar formula")
++            self.index += 1
++
++        def parse(priority, depth):
++            if not depth:
++                self.fail("scalar formula exceeds the nesting limit")
++            char = self.peek()
++            pos = self.pos + self.index
++            if char == "(":
++                self.index += 1
++                left = parse(1, depth - 1)
++                expect(")")
++            elif char in ("-", "~", "!"):
++                self.index += 1
++                left = Node("un", (char, parse(12, depth - 1)), pos)
++            elif match := EXPORT.match(self.text, self.index):
++                self.index = match.end()
++                name = match[0]
++                if self.peek() == "(":
++                    self.index += 1
++                    header = self.tape.formula_names.get(name)
++                    if header is None:
++                        self.tape.fail(f"expected one visible scalar function {name!r}", pos)
++                    if (header.external or header.spans or header.mutable or header.owners or header.result
++                            or header.tag_result or header.tag_params):
++                        self.tape.fail("formula calls require a plain scalar signature", pos)
++                    args = []
++                    for index in range(header.arity):
++                        if index:
++                            expect(",")
++                        args.append(parse(1, depth - 1))
++                    expect(")")
++                    left = Node("call", (header.symbol, tuple(args)), pos)
++                elif len(name) == 1 and "a" <= name <= "z":
++                    left = Node("var", (name,), pos)
++                else:
++                    self.tape.fail("expected a register or named scalar call", pos)
++            elif "0" <= char <= "9":
++                start = self.index
++                left = Node("num", (self.unsigned_word(pos),), pos)
++                if self.index - start > 20:
++                    self.tape.fail("expected at most 20 decimal digits", pos)
++            else:
++                self.fail("expected a register, decimal, unary operator or ( in scalar formula")
++            while True:
++                op = self.peek()
++                pair = self.text[self.index:self.index + 2]
++                if pair in FORMULA_PRECEDENCE:
++                    op = pair
++                binding = FORMULA_PRECEDENCE.get(op, 0)
++                if binding < priority:
++                    return left
++                at = self.pos + self.index
++                self.index += len(op)
++                if op == "?":
++                    yes = parse(1, depth - 1)
++                    expect(":")
++                    no = parse(1, depth - 1)
++                    return Node("call", ("select", (left, yes, no)), at)
++                right = parse(binding + 1, depth - 1)
++                left = Node("bin", (op, left, right), at)
++
++        value = parse(1, 48)
++        expect("}")
++        return value
++
+     def expr(self):
+@@ -712,2 +820,4 @@ class Line:
+         pos = self.pos + self.index
++        if char == "{":
++            return self.formula()
+         if self.text.startswith(ARRAY_ALLOC, self.index):
+@@ -873,3 +983,3 @@ class Line:
+             self.index = match.end()
+-            header = next((h for h in self.headers if h.name == match[0]), None)
++            header = self.tape.local_names.get(match[0])
+             if header is None:
+@@ -906,3 +1016,3 @@ class Line:
+         else:
+-            header = next((h for h in module if h.name == member), None)
++            header = self.tape.module_names[index].get(member)
+         if not header or header.private or header.external:
+@@ -1259,2 +1369,3 @@ def array_forms(element, payload, *, ascii_only=False):
+ def has_return_table(statements):
++    from h0_opt import return_table
+     return any(node.kind in {"if", "ret"} and return_table(statements, i)
+@@ -1272,2 +1383,3 @@ def section_dependencies(fn, imports, intrinsic):
+     """Identify the layout choices an unchanged function can observe."""
++    from h0_opt import nodes as walk_nodes, population_parity
+     kinds, callees, constants = set(), {}, {}
+@@ -1306,2 +1418,4 @@ def pack(functions, *, fold=True, inline=True, compact_loops=False, compact_fold
+     """Emit Tape with deterministic positional names and optional compact instructions."""
++    from h0_opt import (added_value, callback_targets, flatten_byte_scan, nodes as walk_nodes,
++                        population_parity, return_table, reverse_index, sign_extension)
+     calls = {fn.args[0]: i for i, fn in enumerate(functions)}
+diff --git a/h0_tokens.py b/h0_tokens.py
+index 7376eef3438dd25c3ab6d9ec5942b234866d2aa5..c44938ee9e2ad9e321c18ce40bb82a53e6b1d384 100644
+--- a/h0_tokens.py
++++ b/h0_tokens.py
+@@ -9,3 +9,2 @@ import string
+
+-from h0_opt import bindings
+ from h0_syntax import BULK, H0Error, Node, pack
+@@ -89,2 +88,3 @@ def rename(fn, old, new):
+ def optimize(functions, encoding):
++    from h0_opt import bindings
+     encode = tokenizer(encoding).encode_ordinary
+diff --git a/h0_x64.py b/h0_x64.py
+index 1fbc78a255af06d993c2a81ceb2900bc329433fc..b58def582ddccda0a19d9f9587e5427b691eecce 100644
+--- a/h0_x64.py
++++ b/h0_x64.py
+@@ -5279,4 +5279,22 @@ class Lower:
+         c.mark(blocks)
+-        for lane in range(4):
+-            lanes(lane * 16, 5 if dual and lane & 1 else 2)
++        if count and not low and predicate in {"==", "!="}:
++            # PCMPEQB yields -1 for each match. Fold four vectors in byte
++            # lanes (0..4), then widen just once per 64 bytes using PSADBW.
++            same = predicate == "=="
++            if same:
++                c.regs(b"\x66\x0f\xef", 4, 4, wide=False)
++            else:
++                c.regs(b"\x66\x0f\x6f", 5, 4, wide=False)
++                c.regs(b"\x66\x0f\xfc", 4, 4, wide=False)
++                c.regs(b"\x66\x0f\xfc", 4, 4, wide=False)
++            op = b"\x66\x0f\xf8" if same else b"\x66\x0f\xfc"
++            for offset in range(0, 64, 16):
++                c.mem(b"\xf3\x0f\x6f", 0, RCX, offset, wide=False)
++                c.regs(b"\x66\x0f\x74", 1, 0, wide=False)
++                c.regs(op, 0, 4, wide=False)
++            c.regs(b"\x66\x0f\xf6", 3, 4, wide=False)
++            c.regs(b"\x66\x0f\xd4", 4, 2, wide=False)
++        else:
++            for lane in range(4):
++                lanes(lane * 16, 5 if dual and lane & 1 else 2)
+         c.imm8(RCX, 0, 64)
+diff --git a/std/scalar.h0 b/std/scalar.h0
+new file mode 100644
+index 0000000000000000000000000000000000000000..a363141141b201c0b299f442f6a95ff771f0b4ef
+--- /dev/null
++++ b/std/scalar.h0
+@@ -0,0 +1,22 @@
++# Pure u64 helpers. Arithmetic wraps unless a saturating contract is named.
++# clamp_u64 requires ordered bounds; zero-divisor helpers return zero.
++2add_wrap +ab
++2sub_wrap -ab
++2mul_wrap *ab
++2min_u64 ?<ab.a b
++2max_u64 ?>ab.a b
++2distance ?<ab.-ba -ab
++2add_sat c+ab ?<ca.18446744073709551615 c
++2sub_sat ?<ab.0 -ab
++2div_zero ?!b.0 /ab
++2mod_zero ?!b.0 %ab
++2rotate_left |SabTa-64b
++2rotate_right |TabSa-64b
++1mask_low ?Ga64.18446744073709551615 -S1a1
++1is_power_two ?!a.0 !&a-a1
++1ones Pa
++1parity &Pa1
++3clamp_u64 ?<ab.b ?>ac.c a
++2midpoint +&abT^ab1
++1clear_lowest &a-a1
++2ceil_div ?!b.0 +/ab!E%ab0

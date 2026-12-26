@@ -1,0 +1,2 @@
+# Keep the byte-identical measurement files linked by SHA-256.
+*.json -text whitespace=cr-at-eol

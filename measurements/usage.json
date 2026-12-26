@@ -1,0 +1,239 @@
+{
+  "model": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "tokenizer_sha256": "73512f294d667133663fa7f7acd8cb5535dabba3033761d5c05999438069cc77",
+  "decoded_sha256": "9c12da401af182ba10a0806f87f9ad5d8a689a7aca2b95159d8ff76f9e94dfcf",
+  "totals": {
+    "prefix": {
+      "attempts": 7,
+      "exact": 0,
+      "prompt": 944,
+      "response": 79,
+      "total": 1023,
+      "tokens_per_success": null
+    },
+    "formula": {
+      "attempts": 7,
+      "exact": 3,
+      "prompt": 713,
+      "response": 85,
+      "total": 798,
+      "tokens_per_success": 266.0
+    },
+    "helpers": {
+      "attempts": 7,
+      "exact": 4,
+      "prompt": 1322,
+      "response": 79,
+      "total": 1401,
+      "tokens_per_success": 350.25
+    },
+    "brief": {
+      "attempts": 7,
+      "exact": 5,
+      "prompt": 986,
+      "response": 97,
+      "total": 1083,
+      "tokens_per_success": 216.6
+    }
+  },
+  "records": [
+    {
+      "name": "combined",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 124,
+      "response_tokens": 5
+    },
+    {
+      "name": "combined",
+      "variant": "formula",
+      "exact_column": true,
+      "prompt_tokens": 91,
+      "response_tokens": 6
+    },
+    {
+      "name": "combined",
+      "variant": "helpers",
+      "exact_column": true,
+      "prompt_tokens": 178,
+      "response_tokens": 6
+    },
+    {
+      "name": "combined",
+      "variant": "brief",
+      "exact_column": true,
+      "prompt_tokens": 130,
+      "response_tokens": 7
+    },
+    {
+      "name": "lower",
+      "variant": "formula",
+      "exact_column": false,
+      "prompt_tokens": 97,
+      "response_tokens": 13
+    },
+    {
+      "name": "lower",
+      "variant": "helpers",
+      "exact_column": false,
+      "prompt_tokens": 184,
+      "response_tokens": 12
+    },
+    {
+      "name": "lower",
+      "variant": "brief",
+      "exact_column": true,
+      "prompt_tokens": 136,
+      "response_tokens": 13
+    },
+    {
+      "name": "lower",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 130,
+      "response_tokens": 1
+    },
+    {
+      "name": "net",
+      "variant": "helpers",
+      "exact_column": false,
+      "prompt_tokens": 188,
+      "response_tokens": 22
+    },
+    {
+      "name": "net",
+      "variant": "brief",
+      "exact_column": false,
+      "prompt_tokens": 140,
+      "response_tokens": 16
+    },
+    {
+      "name": "net",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 134,
+      "response_tokens": 1
+    },
+    {
+      "name": "net",
+      "variant": "formula",
+      "exact_column": false,
+      "prompt_tokens": 101,
+      "response_tokens": 22
+    },
+    {
+      "name": "percent",
+      "variant": "brief",
+      "exact_column": true,
+      "prompt_tokens": 142,
+      "response_tokens": 17
+    },
+    {
+      "name": "percent",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 136,
+      "response_tokens": 5
+    },
+    {
+      "name": "percent",
+      "variant": "formula",
+      "exact_column": true,
+      "prompt_tokens": 103,
+      "response_tokens": 8
+    },
+    {
+      "name": "percent",
+      "variant": "helpers",
+      "exact_column": true,
+      "prompt_tokens": 190,
+      "response_tokens": 10
+    },
+    {
+      "name": "capacity",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 147,
+      "response_tokens": 1
+    },
+    {
+      "name": "capacity",
+      "variant": "formula",
+      "exact_column": false,
+      "prompt_tokens": 114,
+      "response_tokens": 15
+    },
+    {
+      "name": "capacity",
+      "variant": "helpers",
+      "exact_column": true,
+      "prompt_tokens": 201,
+      "response_tokens": 8
+    },
+    {
+      "name": "capacity",
+      "variant": "brief",
+      "exact_column": true,
+      "prompt_tokens": 153,
+      "response_tokens": 21
+    },
+    {
+      "name": "saves",
+      "variant": "formula",
+      "exact_column": true,
+      "prompt_tokens": 102,
+      "response_tokens": 15
+    },
+    {
+      "name": "saves",
+      "variant": "helpers",
+      "exact_column": true,
+      "prompt_tokens": 189,
+      "response_tokens": 15
+    },
+    {
+      "name": "saves",
+      "variant": "brief",
+      "exact_column": true,
+      "prompt_tokens": 141,
+      "response_tokens": 15
+    },
+    {
+      "name": "saves",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 135,
+      "response_tokens": 11
+    },
+    {
+      "name": "blocks",
+      "variant": "helpers",
+      "exact_column": false,
+      "prompt_tokens": 192,
+      "response_tokens": 6
+    },
+    {
+      "name": "blocks",
+      "variant": "brief",
+      "exact_column": false,
+      "prompt_tokens": 144,
+      "response_tokens": 8
+    },
+    {
+      "name": "blocks",
+      "variant": "prefix",
+      "exact_column": false,
+      "prompt_tokens": 138,
+      "response_tokens": 55
+    },
+    {
+      "name": "blocks",
+      "variant": "formula",
+      "exact_column": false,
+      "prompt_tokens": 105,
+      "response_tokens": 6
+    }
+  ],
+  "scope": "Re-tokenized text only. Includes chat headers, instructions and failed attempts. Excludes stop tokens, compiler tools, network, grading and model internals."
+}
