@@ -64,13 +64,15 @@ class Meter:
 
 
 @asynccontextmanager
-async def connect(root, compiler, source, target, encoders, worker):
+async def connect(root, compiler, source, target, encoders, worker, *, batch_edits=False):
     args = ["-B", str(root / "mcp-compiler.py"), "--compiler", str(compiler), "--toolchain-root", str(root),
             "--compiler-sha256", digest(compiler.read_bytes())]
     if source:
         args.extend(["--document", str(source), "--document-target", target])
     if worker:
         args.append("--worker")
+    if batch_edits:
+        args.append("--batch-edits")
     keep = ("TEMP", "TMP", "TMPDIR", "PYTHONPATH", "PYTHONPYCACHEPREFIX", "XDG_CACHE_HOME")
     env = {k: os.environ[k] for k in keep if k in os.environ}
     env.update(PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")

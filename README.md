@@ -7,7 +7,9 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 
-## Edit one function
+## Edit a function and its callers
+
+The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent change a signature and its callers in one checked draft. Use `--batch-edits` with a local document to enable them.
 
 [Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.
 

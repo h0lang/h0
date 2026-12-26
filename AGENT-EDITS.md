@@ -75,6 +75,8 @@ python -B h0_patch.py examples/agent-budget.h0 --out checked.h0 < change.json
 
 The standalone Python helper uses the standard library. It checks the base hash, ordered UTF-8 byte ranges, successful check status and reconstructed hash before opening a new path for exclusive creation. It cannot authenticate an untrusted sender or verify program intent. Get the packet from the configured local compiler. No MCP method writes the source or the patch to disk.
 
+For a signature change that also affects callers, enable [group editing](MCP-COMPILER.md#edit-a-group-atomically). Select up to 32 complete sections with `h0_focus_many` and submit them together with `h0_propose_many`. A rejected transaction leaves the draft unchanged. A successful patch works with the same command above.
+
 ## Analyze an edit
 
 [agent-traffic.h0](examples/agent-traffic.h0) prints a CSV row. Supply the previous packet cost `a`, the new packet cost `b` and the new tool definition cost `c`, all in tokens. The arguments must satisfy `0 <= b <= a`, `a > 0`, `c > 0` and each must be below 2^56. These bounds keep the intermediate sums and the percentage within u64.

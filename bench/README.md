@@ -16,6 +16,31 @@ python -B bench/agent_replay.py --native-root . \
 
 Replay opens four MCP sessions with the traffic program's entry and seven zero-valued functions. The host applies the recorded bodies in order and compares the seven patches with a cumulative patch and the full snapshot. Adding `--run-local` with a fresh output directory also compiles and runs the programs. The checker itself never runs them. Some recorded expressions are wrong. Use [the authored application](../examples/agent-traffic.h0) for calculations.
 
+## Compare individual and grouped edits
+
+Use the captures fetched above and a rebuilt compiler. The following commands replay existing proposals through actual MCP stdio sessions. They do not launch a model or execute the submitted H0 programs. Use a trusted local checkout of the previous adapter for the page comparison.
+
+```sh
+python -B bench/agent_batch.py --native-root . --rounds 7 \
+  --decoded ../h0-agent-capture/measurements/decode.json \
+  --replay ../h0-agent-capture/measurements/replay.json \
+  --output grouped-inputs > batch.json
+git worktree add --detach ../h0-before-groups 10a33751ed90195691af2fa4597d1fa858d643ea
+python -B bench/agent_pages.py --native-root . --before-root ../h0-before-groups \
+  --rounds 5 > pages.json
+```
+
+Each of four local model variants supplied seven recorded expressions for the same CSV application. Every pair of sessions uses the same initial document, target, worker and desired final bytes. Individual changes request focus with context and return a patch for each body. Grouped changes request all seven sections without neighbor metadata and return one patch for seven complete sections. Both clients verify each patch, recheck the snapshot, compare the draft with the pinned replay hash and restore the initial document between rounds. The input file stays unchanged.
+
+| System | Calls | o200k_base tokens | cl100k_base tokens | Warm call time, ms |
+| --- | ---: | ---: | ---: | ---: |
+| [Windows x64](results/batch-windows.json) | 56 → 8 | 9,441 → 2,545 | 9,336 → 2,521 | 635.489 → 59.639 |
+| [WSL2 Linux x64](results/batch-linux.json) | 56 → 8 | 9,413 → 2,535 | 9,282 → 2,507 | 1,895.159 → 185.974 |
+
+On an i5-12600KF, the two sessions run alternately for seven measured rounds after an initial edit. Each cell sums the four variant medians. Time is the sum of SDK call durations within an edit. Initial edits are recorded separately and include worker launch. Tokens count compact tool names, arguments and one structured reply. Server setup, final verification, restoration, tool registration, model work and behavior checks are outside the table. The optional tools increase the input schema cost from 390 to 627 o200k_base tokens per registration. The benefit depends on already knowing which sections to edit. Incorrect expressions from the capture remain incorrect.
+
+The page comparison uses the same current compiler executable with both adapters. Walking all 38 pages of the bundled 403,261-byte compiler returned identical rows for 1,204 sections. After the initial walk, five alternating traversals had medians of [629.568 → 51.946 ms on Windows](results/pages-windows.json) and [717.122 → 73.242 ms on WSL2](results/pages-linux.json). The unchanged draft reuses its compiler index. These are complete local MCP page walks. The files record versions, hashes and the first traversal separately.
+
 ## Measure a new run
 
 ```sh

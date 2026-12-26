@@ -27,6 +27,36 @@ Configure one adapter process per client and startup path. The adapter reads at 
 
 An ordinary rejection sets `accepted` to false and leaves the draft and reference intact. A stale or absent reference requires another focus request. Only the newest 32 references remain live. A private function uses its bare label. A successful proposal with `reply=patch` returns `edits` against the **immediately preceding draft**. A successful snapshot with `patch_only=true` returns `edits` against the **original startup document**. Each range is zero-based, UTF-8, end-exclusive and measured before any edit in that reply. Apply the ranges in reverse order or stream forward through the unmodified base. Verify both hashes. The [standalone helper](h0_patch.py) accepts either kind of structured reply. See [the walkthrough](AGENT-EDITS.md).
 
+## Edit a group atomically
+
+Add `--batch-edits` to the document command to opt into document interface 0.5.0. This enables two more tools and permits changes to complete sections, including declarations. Leave the option off to keep the original four document tools and body-only editing. Both configurations share a native section index across pages of the same draft.
+
+For example, move the queue limit into `capacity` in [agent-budget.h0](examples/agent-budget.h0). Changing either function alone would leave an argument-count mismatch. Send these arguments to `h0_focus_many`.
+
+```json
+{"selectors":["admit","capacity"]}
+```
+
+Use its single `ref` with `h0_propose_many`. The keys must match the selected names or ordinals. The values include the headers. JSON `\t` stands for one literal TAB.
+
+```json
+{
+  "ref": "<copy group ref>",
+  "sections": {
+    "admit": "4admit :capacity\tabcd",
+    "capacity": "4capacity e{a > b && c != 0 ? (a-b)/c : 0} {e < d ? e : d}"
+  },
+  "reply": "patch"
+}
+```
+
+Save the structured reply and follow [the patch workflow](AGENT-EDITS.md#exchange-only-the-edits). The resulting program accepts four inputs as before. The example returns exit code 14 for `8192 1024 512 100`, or 12 with a queue limit of 12.
+
+- Use 1 to 32 distinct sections by unique name or zero-based decimal ordinal without leading zeros. An ordinal and its name select the same section. The selected lines and replacements each have a combined 64 KiB ceiling. The resulting draft must fit 432 KiB.
+- The compiler supplies the spans. Each selection and replacement must occupy one line. A group can change signatures. It must preserve indexed names, order, boundaries and every unselected byte. Replacing a section with two sections is rejected even if the result compiles.
+- The adapter checks the entire candidate once for the configured target, then compares the new section index to the requested ranges. Only then does it replace the draft and invalidate all single and group references. Validation errors and compiler rejections leave the prior draft and references available. Group and single references cannot be interchanged.
+- A group returns the selected source with one shared reference. For call relationships, glyphs or diagnostics on the original function, use `h0_focus`. Accepted group replies support the same `receipt`, `patch` and `source` choices as a single edit. One physical line can contain multiple sections, so the number of patch ranges can be smaller than the group size.
+
 ## Configure a stateless client
 
 Pass the seed executable itself and the existing toolchain root containing `std/`, using absolute host paths:

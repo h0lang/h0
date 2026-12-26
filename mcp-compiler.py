@@ -26,6 +26,7 @@ MAX_FRAME_BYTES = 512 * 1024
 MAX_DIAGNOSTIC_CHARS = 8192
 ADAPTER_VERSION = '0.3.0'
 DOCUMENT_VERSION = '0.4.0'
+BATCH_VERSION = '0.5.0'
 
 # Recognize only the native single-sentence diagnostic format. Unsupported
 # formats remain available as raw text. Positions are copied, never rebased.
@@ -291,6 +292,29 @@ class Focus:
 
 
 @dataclass(frozen=True)
+class GroupFocus:
+    source_sha256: str
+    target: Target
+    ref: str
+    sections: dict[str, str]
+
+
+@dataclass(frozen=True)
+class SectionSpan:
+    ordinal: int
+    start: int
+    end: int
+    name: str
+
+
+@dataclass(frozen=True)
+class SectionTable:
+    rows: list[str]
+    spans: list[SectionSpan]
+    lookup: dict[str, SectionSpan | None]
+
+
+@dataclass(frozen=True)
 class Proposal:
     accepted: bool
     base_source_sha256: str
@@ -322,6 +346,20 @@ class NativeDocument:
         self.origin = self.digest = hashlib.sha256(source).hexdigest()
         self.lock = threading.Lock()
         self.refs = {}
+        self._table = None
+
+    def _remember(self, selection):
+        ref = secrets.token_hex(8)
+        if len(self.refs) >= 32:
+            self.refs.pop(next(iter(self.refs)))
+        self.refs[ref] = (self.digest, selection)
+        return ref
+
+    def _selection(self, ref, kind, tool):
+        record = self.refs.get(ref)
+        if not record or record[0] != self.digest or not isinstance(record[1], kind):
+            raise ValueError(f'Stale or unknown ref. Call {tool} on the current draft.')
+        return record[1]
 
     def _read(self, mode, frame):
         run = self.checker._invoke(mode, frame)
@@ -334,10 +372,7 @@ class NativeDocument:
 
     def index(self, offset):
         with self.lock:
-            text, error, _ = self._read('23', self.tape)
-            if error:
-                raise NativeCheckError(error)
-            rows = text.rstrip('\n').split('\n')
+            rows = self._current_table().rows
             return SectionIndex(self.digest, len(rows), rows[offset:offset + 32])
 
     def focus(self, selector):
@@ -366,10 +401,7 @@ class NativeDocument:
                 section = fields[4]
             if not section.endswith('\n') or len(section) < 2:
                 raise NativeCheckError('Expected one native section')
-            ref = secrets.token_hex(8)
-            if len(self.refs) >= 32:
-                self.refs.pop(next(iter(self.refs)))
-            self.refs[ref] = (self.digest, selector)
+            ref = self._remember(selector)
             return Focus(self.digest, self.target, ref, section[:-1], neighbors[:24],
                          max(0, len(neighbors) - 24), glyphs, error, truncated)
 
@@ -377,29 +409,118 @@ class NativeDocument:
         with self.lock:
             if reply not in ('receipt', 'source', 'patch'):
                 raise ValueError('Use receipt, source or patch')
-            record = self.refs.get(ref)
-            if not record or record[0] != self.digest:
-                raise ValueError('Stale or unknown ref. Call h0_focus on the current draft.')
-            before, selector = record
+            selector = self._selection(ref, str, 'h0_focus')
             replacement = source_bytes(body)
             if not replacement or b'\r' in replacement or b'\n' in replacement:
                 raise ValueError('Use one nonempty body line')
             frame = self.prefix + f'{selector}\n{len(self.tape)}\n'.encode('ascii')
             source, error, truncated = self._read('62', frame + self.tape + b'\n' + replacement)
-            edits = None
-            if not error:
-                candidate = source_bytes(source, MAX_DOCUMENT_BYTES)
-                if candidate == self.tape:
-                    raise NativeCheckError('Expected a changed document')
-                if reply == 'patch':
-                    from h0_patch import ranges
-                    edits = [ByteEdit(**entry) for entry in ranges(self.tape, candidate)]
-                self.tape = candidate
-                self.digest = hashlib.sha256(candidate).hexdigest()
-                self.refs.clear()
-            return Proposal(not error, before, self.digest, self.target, error, truncated,
-                            parse_diagnostic(error.partition('\n')[0]) if error and not truncated else None,
-                            self.checker.compiler_sha256, source if reply == 'source' and not error else None, edits)
+            if error:
+                return self._rejected(error, truncated)
+            return self._accept(source_bytes(source, MAX_DOCUMENT_BYTES), reply)
+
+    def _rejected(self, error, truncated):
+        return Proposal(False, self.digest, self.digest, self.target, error, truncated,
+                        None if truncated else parse_diagnostic(error.partition('\n')[0]),
+                        self.checker.compiler_sha256, None, None)
+
+    def _accept(self, candidate, reply, table=None):
+        if candidate == self.tape:
+            raise NativeCheckError('Expected a changed document')
+        edits = None
+        if reply == 'patch':
+            from h0_patch import ranges
+            edits = [ByteEdit(**entry) for entry in ranges(self.tape, candidate)]
+        digest = hashlib.sha256(candidate).hexdigest()
+        result = Proposal(True, self.digest, digest, self.target, '', False, None,
+                          self.checker.compiler_sha256, candidate.decode('utf-8') if reply == 'source' else None, edits)
+        self.tape, self.digest, self._table = candidate, digest, table
+        self.refs.clear()
+        return result
+
+    def _current_table(self):
+        # Under the document lock, only _accept can change the source or its index.
+        if self._table is None:
+            self._table = self._read_table(self.tape)
+        return self._table
+
+    def _read_table(self, tape):
+        """Use the native index even for sections separated by ;; or containing quoted spaces."""
+        text, error, _ = self._read('23', tape)
+        if error:
+            raise NativeCheckError(error)
+        rows = text.rstrip('\n').split('\n')
+        spans, lookup = [], {}
+        cursor = 0
+        for row in rows:
+            ordinal, start, end, name = row.split(' ')
+            span = SectionSpan(int(ordinal), int(start), int(end), name)
+            if span.ordinal != len(spans) or not cursor <= span.start < span.end <= len(tape):
+                raise NativeCheckError('Unexpected native section bounds')
+            spans.append(span)
+            lookup[ordinal] = span
+            if name != '-':
+                lookup[name] = None if name in lookup else span
+            cursor = span.end
+        return SectionTable(rows, spans, lookup)
+
+    def focus_many(self, selectors):
+        with self.lock:
+            if not 1 <= len(selectors) <= 32 or len(set(selectors)) != len(selectors):
+                raise ValueError('Select 1 to 32 distinct names or ordinals')
+            lookup = self._current_table().lookup
+            selection, sections = {}, {}
+            size = 0
+            for key in selectors:
+                span = lookup.get(key)
+                if not span or span in selection.values():
+                    raise ValueError('Select each section once by unambiguous name or canonical ordinal')
+                section = self.tape[span.start:span.end]
+                size += len(section)
+                if size > MAX_SOURCE_BYTES or b'\n' in section or b'\r' in section:
+                    raise ValueError('Select single-line sections totaling at most 64 KiB')
+                selection[key] = span
+                sections[key] = section.decode('utf-8')
+            return GroupFocus(self.digest, self.target, self._remember(selection), sections)
+
+    def propose_many(self, ref, sections, reply='receipt'):
+        """One native target check on the final draft. No intermediate state is visible."""
+        with self.lock:
+            selection = self._selection(ref, dict, 'h0_focus_many')
+            if reply not in ('receipt', 'source', 'patch') or sections.keys() != selection.keys():
+                raise ValueError('Supply all focused sections and use receipt, source or patch')
+            replacements = {}
+            size = 0
+            for key, span in selection.items():
+                value = source_bytes(sections[key])
+                size += len(value)
+                if not value or b'\n' in value or b'\r' in value or size > MAX_SOURCE_BYTES:
+                    raise ValueError('Use nonempty single-line sections totaling at most 64 KiB')
+                replacements[span.ordinal] = value
+
+            # Offsets in a group always refer to the same original bytes.
+            parts, expected = [], []
+            cursor = shift = 0
+            for span in self._current_table().spans:
+                start = span.start + shift
+                if span.ordinal in replacements:
+                    value = replacements[span.ordinal]
+                    parts.extend((self.tape[cursor:span.start], value))
+                    cursor = span.end
+                    shift += len(value) - (span.end - span.start)
+                expected.append(SectionSpan(span.ordinal, start, span.end + shift, span.name))
+            parts.append(self.tape[cursor:])
+            candidate = b''.join(parts)
+            if len(candidate) > MAX_DOCUMENT_BYTES:
+                raise ValueError('Draft exceeds the document limit')
+            check = self.checker._check_bytes(candidate, self.target)
+            if not check.valid:
+                return self._rejected(check.diagnostic, check.diagnostic_truncated)
+            # A valid program may still have inserted, swallowed or renamed sections.
+            table = self._read_table(candidate)
+            if table.spans != expected:
+                raise ValueError('Keep every section name, ordinal and boundary intact')
+            return self._accept(candidate, reply, table)
 
     def snapshot(self, patch_only=False):
         with self.lock:
@@ -412,13 +533,13 @@ class NativeDocument:
             return DocumentSnapshot(self.origin, self.digest, check, source, edits)
 
 
-def make_document_server(document):
+def make_document_server(document, *, batch_edits=False):
     from mcp.server import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import ToolAnnotations
     from pydantic import Field
 
-    server = MCPServer('h0-document', version=DOCUMENT_VERSION, log_level='WARNING',
+    server = MCPServer('h0-document', version=BATCH_VERSION if batch_edits else DOCUMENT_VERSION, log_level='WARNING',
                        instructions='One startup document. Focus a section, propose its body, then snapshot. '
                                     'Checks do not prove behavior. No disk writes or program execution.')
     read = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
@@ -454,6 +575,22 @@ def make_document_server(document):
     def h0_snapshot(patch_only: bool = False) -> DocumentSnapshot:
         """Recheck the draft. Use patch_only=true for UTF-8 [start,end) edits against the original, or get full source."""
         return call(document.snapshot, patch_only)
+
+    if batch_edits:
+        @server.tool(annotations=read, structured_output=True)
+        def h0_focus_many(selectors: Annotated[list[str], Field(min_length=1, max_length=32)]) -> GroupFocus:
+            """Read complete sections by distinct name or ordinal. Returns one ref for the group. Limit 64 KiB."""
+            return call(document.focus_many, selectors)
+
+        @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                                idempotent_hint=False, open_world_hint=False),
+                     structured_output=True)
+        def h0_propose_many(ref: Annotated[str, Field(min_length=16, max_length=16)],
+                            sections: Annotated[dict[str, str], Field(min_length=1, max_length=32)],
+                            reply: Literal['receipt', 'source', 'patch'] = 'receipt') -> Proposal:
+            """Replace all h0_focus_many keys with complete one-line sections including headers, up to 64 KiB.
+            Keep names and ordinals. One target check accepts all or none. Retry a rejection with the same ref."""
+            return call(document.propose_many, ref, sections, reply)
 
     return server
 
@@ -518,18 +655,22 @@ def main():
     parser.add_argument('--timeout-seconds', type=float, default=10)
     parser.add_argument('--document', type=Path, help='Serve one local UTF-8 document in memory (requires rebuilt H0)')
     parser.add_argument('--document-target', choices=MODES, help='Check draft proposals for this target')
+    parser.add_argument('--batch-edits', action='store_true',
+                        help='Allow checked replacement of groups of complete document sections, including headers')
     parser.add_argument('--worker', action='store_true',
                         help='Reuse one native check process per server (requires rebuilt H0)')
     args = parser.parse_args()
     if args.document_target and not args.document:
         parser.error('--document-target requires --document')
+    if args.batch_edits and not args.document:
+        parser.error('--batch-edits requires --document')
     try:
         checker = NativeChecker(args.compiler, args.toolchain_root, args.compiler_sha256, args.timeout_seconds,
                                 worker=args.worker)
         document = NativeDocument(checker, args.document, args.document_target) if args.document else None
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    server = make_document_server(document) if document else make_server(checker)
+    server = make_document_server(document, batch_edits=args.batch_edits) if document else make_server(checker)
     try:
         server.run(transport='stdio')
     finally:
