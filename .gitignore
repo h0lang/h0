@@ -2,5 +2,6 @@
 __pycache__/
 *.py
 !h0_patch.py
+!compat/python/h0_session.py
 *.py[cod]
 !bench/agent_*.py
