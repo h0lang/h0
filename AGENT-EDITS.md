@@ -75,6 +75,18 @@ python -B h0_patch.py examples/agent-budget.h0 --out checked.h0 < change.json
 
 The standalone Python helper uses the standard library. It checks the base hash, ordered UTF-8 byte ranges, successful check status and reconstructed hash before opening a new path for exclusive creation. It cannot authenticate an untrusted sender or verify program intent. Get the packet from the configured local compiler. No MCP method writes the source or the patch to disk.
 
+## Analyze an edit
+
+[agent-traffic.h0](examples/agent-traffic.h0) prints a CSV row. Supply the previous packet cost `a`, the new packet cost `b` and the new tool definition cost `c`, all in tokens. The arguments must satisfy `0 <= b <= a`, `a > 0`, `c > 0` and each must be below 2^56. These bounds keep the intermediate sums and the percentage within u64.
+
+```sh
+./h0 build examples/agent-traffic.h0 -o traffic
+./traffic 9118 376 390
+# 9884,766,8352,4,22,1,25
+```
+
+The seven columns are `a+b+c`, `min(a,b+c)`, savings after accounting for tool definitions with a zero floor, the integer percentage of old packet cost retained, the number of full groups of size `c` paid for by the packet reduction, whether the savings exceed the tool definition cost and the number of groups of size `c` needed for `a+b` rounded up. These are arithmetic summaries of given counts, with no inference about provider billing.
+
 ## Native protocols
 
 | Mode | Input | Result |
