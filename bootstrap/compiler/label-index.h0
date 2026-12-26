@@ -1,0 +1,9 @@
+# The formal word already has 8 type nibbles and the string-return bit.
+# Use bits 33..47 for a bucket head and 48..63 for a link in a separate
+# chain. Both hold ordinal + 1 (1..8192), zero ends a chain. Header parsing
+# clears all words on every pass before the index is built, including DCE.
+# One bucket per section, no change to the stage1 source or workspace limits.
+3-labelBucket'ab dZb @Zb( d+*d257Bbe ) +4:talformaloff	a%^dTd16c
+2-labelIndex"a @b( d:9a+9632*c40 eTd32 ?!e ` f&d4294967295 g:labelBucket	aVaf+feb h\B2ag \Q2a+6:talformaloff	acTh1 \Q2ag|&h1S+c1	1 ) 0
+# Hashes only narrow the search. Compare exact bytes and scan for duplicates.
+2-labelFind'ab c:labelBucket	ab:9a32 dT\B2ac1 e수 Wd( -d1 f:9a+9632*d40 ?AETf32Zb:166a&f4294967295b( ?De수.~1 ed ) d\B2a+6:talformaloff	ad ) e

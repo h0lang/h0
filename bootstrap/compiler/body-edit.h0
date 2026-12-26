@@ -1,0 +1,9 @@
+# Mode 62: target LF selector LF sourceByteCount LF source LF body [CR] [LF].
+# The source scanner supplies the boundary between declaration and body.
+# Map that offset through glyph expansion and flattening exactly like the
+# enclosing section. Bit 3 requests this extension to the selector record.
+6-bodyMark'abc"d gM24 h:270abfg i:158c&h4294967295 \Q8d24|\B8d24S+ei4 0
+1-bodyPlain'a ?!Za.0 @Za( ?OEBab10EBab13.0 ) 1
+1-bodyEdit'a b:301a0 ?Eb수.:bodyError c&b4294967295 ?>c2.:bodyError dTb32 e:296ad ?GeZa.:bodyError f:301a+e1 ?Ef수.:bodyError gTf32 h+g&f4294967295 ?OGhZaDBah10.:bodyError i\va+h1 jZi ?AjEBi-j1	10( -j1 j:mx	ij ) :bodyApply	VadeVi0jVaghc
+4-bodyApply'abc ?!:bodyPlain	b.:bodyError eM32 f:es	cae ?f.f g\B8e0 h\B8e8 i\B8e24 ?OOOLigGih>hZc!:bodyPlain	Vcgh.:bodyError ?DBc-i1	32.:bodyError ?AEZb-hi:166cib.:bodyError j+iZb kM+j-Zch Y:92ck0i0 Y:92bk0Zbi Y:92ckhZcj lM32 f:es	kal ?f.f ?OOOD\B8l0gD\B8l8jD\B8l16\B8e16D\B8l24i.:bodyError m+d5 f:176km ?f.:358kfm :121k
+0-bodyError Y:121\b"error E137: expected one changed body in a single-line section with a space after its header.\n" 3

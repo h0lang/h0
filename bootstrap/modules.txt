@@ -174,3 +174,8 @@ bootstrap/compiler/rv64-checked-word-read.h0
 bootstrap/compiler/rv64-elf-object.h0
 bootstrap/compiler/rv64-elf-foreign.h0
 bootstrap/compiler/import-bundle.h0
+bootstrap/compiler/label-index.h0
+bootstrap/compiler/formula.h0
+bootstrap/compiler/body-edit.h0
+bootstrap/compiler/count-byte.h0
+bootstrap/compiler/agent-pipe.h0
