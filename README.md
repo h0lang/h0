@@ -6,6 +6,19 @@
 [![Website](https://img.shields.io/badge/website-h0lang.com-ff4e7f)](https://h0lang.com)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
+## Try the x64 preview
+
+[Windows ZIP](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.zip) · [Linux tar.gz](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.tar.gz) · [SHA256SUMS](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/SHA256SUMS) · [한국어 시작 가이드](https://github.com/h0lang/h0/blob/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/START.ko.md)
+
+Both archives contain the [pinned source](https://github.com/h0lang/h0/tree/b31e665772568d5e2efc0928d7d6f395358f7812), two matching compilers and 14 ready-to-run programs per host. Verify the [archive digest](https://github.com/h0lang/h0/tree/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale) before unpacking. This is a preview. The versioned releases below are unchanged.
+
+From the extracted `h0` folder, give a local MCP client the absolute path to `bin/windows/batch-tools.exe` or `bin/linux/batch-tools`. Call `rounds` with `{"items":[{"tasks":17,"workers":4},{"tasks":81,"workers":9}]}` for `{"value":[5,9]}`.
+
+With Python 3.11+ you can also [edit and build the queue example](PROJECT.md#work-an-example) in three MCP calls. Use `python3` if needed. Omit `--run` to skip executing the example programs.
+
+```sh
+python -S -B examples/agent-plan/demo.py --out build/queue-demo --run
+```
 
 ## Start with the current compiler
 
