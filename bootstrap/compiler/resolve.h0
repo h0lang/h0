@@ -1,0 +1,8 @@
+# Modes 68 through 70 emit the target input just before compilation.
+# Use the same dependency closure, ordering and host selection as modes
+# 0 through 2. The no-import case returns the original bytes unchanged.
+2-importSource'a c:257a ?Ec수.:179b $44:fsfind	aTc40 ?&$44	68719476736 |c1024 ?A!cAGb68Lb70.:121a ?!c.:42ab d:258&c1099511627775OOOOOOEb68Eb0Eb5Eb8Eb9E&b255	33E&b255	36 eTc40 c&b255 ?AGc33Lc38	1	1 c-c\iGc36	31	28 cb ?AGb68Lb70 c-b68 ?GZa16384( fM1048576 .:import_bundle	abcdef$44 ) fM131072 :import_bundle	abcdef$44
+# Keep the larger fixed allocations out of the normal input and flatten
+# functions. A dynamic owner is limited to 512 KiB in a single frame.
+1-compileResolved bM1048576 c:43b0a \iEc126	2c
+3-flattenLarge'a dM2097152 :lo	abcd

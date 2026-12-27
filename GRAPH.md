@@ -71,6 +71,8 @@ has one mode byte, a little-endian u32 byte length, then the frame. A
 reply ends in FF, one binary status byte and LF. Mode 67 takes no paths.
 Modes 64–66 use the trusted toolchain's standard library when imported.
 For the worker, use valid UTF-8 and one outstanding request at a time.
+Modes 68–70 [resolve standard imports](RESOLVE.md) through the same text
+protocol. Binary compilation is available only outside the worker.
 
 See [the reproduction guide](bench/README.md) for a comparison using
 the previous native worker on the full self-host source.
