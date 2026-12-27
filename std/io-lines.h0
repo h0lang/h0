@@ -1,0 +1,7 @@
+# Read one LF-delimited record from an ir/ip input buffer. Keep unread
+# bytes for the next call. A CR immediately before LF is removed. The
+# output capacity counts bytes before LF including any CR. Return length
+# plus one, 0 at EOF, Max on I/O/state error, Max-1 after draining an
+# oversized record. Accept a final record without LF.
+2iLine"ab c0 d0 W1( e:ip	a1 ?Ee수.e ?!e( ?d.-수	1 ?!c.0 .+c1 ) f+16\B8a8 g:ilEnd	Va0fe h-ge i<gf ?>h-Zbc d1 ?A!dh( Kbc Kkh ]lVaeg +ch ) j:ic	a+hi ?j.수 ?i( ?d.-수	1 ?AcEBb-c1	13 -c1 .+c1 ) ) 0
+2-ilEnd'a W<bZa	2 ?EBab10' +b1 b

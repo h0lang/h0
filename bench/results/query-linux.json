@@ -1,0 +1,72 @@
+{
+  "host": "Linux x86_64",
+  "query_sha256": "ca8095f0d33832ce336eb755a0dd31caac0193e951ab960c68412c9bb6609791",
+  "documents": 256,
+  "fields_per_doc": 32,
+  "rounds": 5,
+  "method": "One process per stream including pipe I/O. One warmup, alternate order.",
+  "short": {
+    "separate": {
+      "input_bytes": 4200384,
+      "output_bytes": 75692,
+      "input_sha256": "29009f86054f10011640664deff74f67059025221827990b1ec822028e1ec88e",
+      "output_sha256": "199b08833670b73b6a645222a76756635ea91d2eea97a4964dec780811b5a2c0",
+      "milliseconds": [
+        59.253,
+        69.564,
+        57.69,
+        70.102,
+        49.874
+      ],
+      "median_ms": 59.253
+    },
+    "grouped": {
+      "input_bytes": 270654,
+      "output_bytes": 77228,
+      "input_sha256": "1d0386a94b8c226e791f2ebb45a222b7f01bcde9da58f956dfa76570a2232131",
+      "output_sha256": "1902bd12ad0e295b4cb02af9016c73fb26aa69bab2ba40b2398e93dac06eb6e3",
+      "milliseconds": [
+        34.257,
+        29.06,
+        15.526,
+        19.9,
+        13.692
+      ],
+      "median_ms": 19.9
+    },
+    "input_ratio": 15.519,
+    "speedup": 2.978
+  },
+  "context": {
+    "separate": {
+      "input_bytes": 81795008,
+      "output_bytes": 75692,
+      "input_sha256": "829f74a1be839b2b70c7d1aee98b611fecf9a595b92e63946eb7c2827e8e2e0f",
+      "output_sha256": "199b08833670b73b6a645222a76756635ea91d2eea97a4964dec780811b5a2c0",
+      "milliseconds": [
+        248.641,
+        203.825,
+        199.353,
+        217.05,
+        183.674
+      ],
+      "median_ms": 203.825
+    },
+    "grouped": {
+      "input_bytes": 2695486,
+      "output_bytes": 77228,
+      "input_sha256": "74a3838ea2d7fb9d722c8ccbc029dfdf5e815ee0c23ec8b77cf5b5e22f057eb9",
+      "output_sha256": "1902bd12ad0e295b4cb02af9016c73fb26aa69bab2ba40b2398e93dac06eb6e3",
+      "milliseconds": [
+        16.752,
+        18.027,
+        15.405,
+        17.581,
+        15.141
+      ],
+      "median_ms": 16.752
+    },
+    "input_ratio": 30.345,
+    "speedup": 12.167
+  }
+}

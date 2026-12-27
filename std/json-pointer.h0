@@ -1,0 +1,27 @@
+# JSON Pointer (plain UTF-8 syntax). Use the original bytes and a successful
+# j0 index for exactly those bytes. Missing != null. No pointer-sized stack
+# scratch, key normalization, recursion or numeric conversion of object keys.
+# jP -> node or Max. jS -> start<<32 | end or Max. jR -> Result<node,code>.
+4jP'abd e:jWalk	abcd ?Ge4294967296.수 e
+4jS'abd e:jP	abcd ?Ee수.e :j5	be
+4jR'abd; e:jWalk	abcd ?Ge4294967296.FNe Ie
+# Read a string at a pointer. j1's zero-sized output measures decoded bytes.
+5jText'abd"e f:jS	abcd ?Ef수.f :j1	VaTf32&f4294967295e
+# Replace an existing value at a root-relative pointer. Output and scratch
+# are separate. Finish lookup, bounds and replacement validation first.
+6jSet'abcd"ef g:jS	ab0c ?Eg수.g hTg32 i&g4294967295 j-Za-ih ?O>jZe>Zd-Zej.수 k:j0	df ?Ek수.k Y:jcopy	ae0h0 Y:jcopy	de0Zdh Y:jcopy	aeiZa+hZd +jZd
+# Negative internal values encode bad syntax (1), absent (2), duplicate
+# selected key (3), invalid array syntax (4), bad index layout (5).
+4-jWalk'abd ?!:jPointer	d.N1 e:jNode	abc ?!e.N5 f0 W<fZd( +f1 gf h0 WA<gZdDBdg47( ?EBdg126 h1 +g1 ) i\B4b+12Sc4 jN2 ?Ei7 j:jMember	abceVdfgh ?Ei6( k:jIndex	Vdfg ?Gk4294967296.k j:j3	bck ?Ej수.N2 ) ?Gj4294967296.j k:jNode	abj ?O!k>ke.N5 cj ek fg ) c
+1-jPointer'a ?!Za.1 ?ODBa0	47!:u3	a.0 b1 W<bZa( ?EBab126( +b1 ?OGbZa>Bab49.0 ?<Bab48.0 ) +b1 ) 1
+# j0 nodes are preorder. Their third word skips the whole subtree.
+3-jNode'ab ?Gc/Zb16.0 d\B4b8 ?OGcd>d/Zb16.0 eSc4 f\B4be g\B4b+e4 h\B4b+e8 i\B4b+e12 ?OOOOOGfg>gZaLhc>hd!i>i7.0 h
+1-jIndex'a ?!Za.N4 ?AEZa1EBa0	45.N2 ?A>Za1EBa0	48.N4 b0 @Za( d-Bac48 ?>d9.N4 ?<b4294967296 b+*b10d ) ?Gb4294967296.N2 b
+6-jMember'abe g+c1 hN2 W<gd( i+g1 ?Gid.N5 jSg4 ?OD\B4b+j12	5D\B4b+j8i.N5 k\B4bj l\B4b+j4 ?OGkl>lZa.N5 m0 ?f	1	1 m:jEscKey	Vakle m:jk	Vakle ?m( ?DhN2.N3 hi ) n\B4b+Si4	8 ?OLni>nd.N5 gn ) h
+# Only take this path when the pointer token contains ~. Decode one escape
+# exactly once, independently from JSON string escapes in the document.
+2-jEscKey'ab ?O<Za2DBa0	34.0 c1 d0 W<cZa( eBac ?Ee34.AE+c1ZaEdZb ?GdZb.0 fBbd ?Ef126( +d1 ?GdZb.0 f\iEBbd48	126	47 ) ?AA<e128Ge32De92( ?Def.0 +c1 +d1 ` ) g:jp	ac ?Eg수.0 h+d1 ?Gf128( i:u4	bd ?Ei수.0 hTi21 f&i2097151 ) ?D&g2097151f.0 cTg21 dh ) 0
+# Project paths in array d onto node c of the same indexed envelope.
+# e is reusable UTF-8 scratch. Build [[status,value],...] in f. Max means
+# the selector, index or output space was invalid. Discard f on failure.
+6jMany'ab"ef ?O<Zf2!:jNode	abc.수 g:jNode	abd ?O!gD\B4b+Sd4	12	6.수 h+d1 i1 Xf0	91 W<hg( j:jNode	abh ?OODj+h1D\B4b+Sh4	12	5!Ze.수 k:j5	bh l:j1	VaTk32&k4294967295e mN8 ?Dl수 m:jWalk	abcVe0l n0 o0 p4 ?Gm4294967296 nNm ?!n( q:j5	bm oTq32 p-&q4294967295o ) q>h+d1 ?>++5pq-Zfi.수 ?q( Xfi44 +i1 ) Xfi91 Xf+i1+48n Xf+i2	44 +i3 ?n	1	1 \Q4fi\s"null" Y:jcopy	afo+opi +ip Xfi93 +i1 +h1 ) Xfi93 +i1
