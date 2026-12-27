@@ -14,7 +14,7 @@ import tarfile
 import zipfile
 
 
-SOURCE = "5eb6b335eb1d2038987c60c78264d80a9b5245f1"
+SOURCE = "1b6c73c789be37f606a5c377ae0741b1301a9915"
 STEM = "h0-agent-scale-x64"
 STAMP = datetime(2026, 12, 27, tzinfo=timezone.utc)
 BUILD = {
@@ -141,8 +141,9 @@ def assemble(root, output):
             raise ValueError("Different Windows CLI output for " + name)
     add("VERSION.json", encode(dict(source=SOURCE, tree=git("rev-parse", SOURCE + "^{tree}").decode().strip(),
                                     build=BUILD, products=results)))
-    for name in ("START.ko.md", "demo/data-tools.jsonl", "demo/batch-tools.jsonl",
-                 "demo/query.jsonl", "demo/events.jsonl"):
+    for name in ("START.ko.md", "demo/agent-echo.jsonl", "demo/agent-mcp.jsonl",
+                 "demo/data-tools.jsonl", "demo/budget-tools.jsonl", "demo/batch-tools.jsonl",
+                 "demo/generated-tools.jsonl", "demo/query.jsonl", "demo/events.jsonl"):
         data = (Path(__file__).parent / name).read_bytes().replace(b"\r\n", b"\n")
         if name == "START.ko.md":
             # Link to the pinned public source on GitHub and the same

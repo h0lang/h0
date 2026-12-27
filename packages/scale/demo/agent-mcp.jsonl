@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"h0-preview","version":"1.0"},"capabilities":{}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"context_budget","arguments":{"limit":8192,"used":1024,"reserve":512,"chunk":256}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"json_select","arguments":{"document":{"\uc0c1\ud0dc/\uc694\uc57d":[null,{"message":"\ud55c\uae00 \ud83d\udcdd","jobs":[17,81]}],"used":1024},"path":"/\uc0c1\ud0dc~1\uc694\uc57d/1/message"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"json_project","arguments":{"document":{"\uc0c1\ud0dc/\uc694\uc57d":[null,{"message":"\ud55c\uae00 \ud83d\udcdd","jobs":[17,81]}],"used":1024},"paths":["/\uc0c1\ud0dc~1\uc694\uc57d/1/jobs/1","/missing","/\uc0c1\ud0dc~1\uc694\uc57d/0"]}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"json_replace","arguments":{"document":{"\uc0c1\ud0dc/\uc694\uc57d":[null,{"message":"\ud55c\uae00 \ud83d\udcdd","jobs":[17,81]}],"used":1024},"path":"/used","value":1294}}}
