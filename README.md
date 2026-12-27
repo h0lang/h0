@@ -25,6 +25,8 @@ The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent
 
 [JSON Pointer and JSONL](JSON-POINTER.md) covers a live line reader, nested lookups, grouped field projection and checked replacement. See [the standalone agent process](examples/agent-query.h0).
 
+[Delimited branches](BRANCHES.md) let an editor change either arm without recalculating statement counts. The [usage aggregator](examples/agent-usage.h0) reads JSONL, skips incomplete rows and checks both totals for overflow.
+
 [Tail transfers](TAIL.md) explains which recursive and mutually recursive calls reuse stack space. [Call capacity](CAPACITY.md) covers the 98,304-site linker and graph.
 
 [Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.

@@ -1,0 +1,7 @@
+# Limit the operand reader to the header. A split takes a mutable register
+# before its scalar offset. Prefer a complete prefix expression, then the
+# normal token boundary (including calls and forwarded arguments).
+4-controlHeader'a e+b1 ?Ed75( e:xww	ae ?<eZa( fBae ?AGf97Lf122 +e1 ?Ef36 e++e1:xql	a+e1 ) ) f:xcdh	ae ?!f f:xcda	ac \if	f	c
+# End at this body's own closing parenthesis. A nested statement consumes
+# both its arms and counts only once. Preserve the last statement's exit flag.
+5-controlBody'a"bc W1( f:17ab ?GfZa( :11b64	36 .1 ) ?EBaf41( :15b+f1 .0 ) g:10abc0-d1e ?g.1 ) 1

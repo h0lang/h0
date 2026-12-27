@@ -2,5 +2,5 @@
 # One JSON array per line. [pointer,doc] reads, [pointer,doc,value]
 # replaces, [[pointers],doc] projects. Reply [status,result] and flush.
 0 aM65552 bM1048576 cM524288 dM65536 eM2097152 W1( f:iLine	ab ?Ef수.2 ?!f.0 g7 ?Df-수	1 g:query	Vb0-f1cde ?Eg수.2 ?g( ?D:!	\b"["1.2 ?E:!	g수.2 ?D:!	\b",null]\n"7.2 ) ?:fl.2 ) 0
-4-query'a"bcd e:j0	ab ?OEe수D\B4b12	6.6 f:j3	b0	0 g:j3	b0	1 h:j3	b0	2 ?OEg수D:j3	b0	3	수.6 i\B4b+12Sf4 ?Ei6( ?Dh수.6 ?>-\B4b+Sf4	8f257.8 j:jMany	abgfcd ?Ej수.8 ?D:wr	\b"[0,"3.수 ?D:wr	Vd0jj.수 ?D:wr	\b"]\n"2.수 .0 ) ?Di5.6 j:j5	bf k:j1	VaTj32&j4294967295c ?Ek수.8 C:jR	abgVc0k	1	1 .:render	abglh .l 6
-5-render'ab f:j5	bd gTf32 h&f4294967295 ?D:wr	\b"[0,"3.수 ?Ee수( ?D:wr	Vagh-hg.수 ) ?De수( i:j5	bc jTi32 k&i4294967295 l:j5	be mTl32 n&l4294967295 ?D:wr	Vajg-gj.수 ?D:wr	Vamn-nm.수 ?D:wr	Vahk-kh.수 ) ?D:wr	\b"]\n"2.수 0
+4-query'a"bcd e:j0	ab ?OEe수D\B4b12	6.6 f:j3	b0	0 g:j3	b0	1 h:j3	b0	2 ?OEg수D:j3	b0	3	수.6 i\B4b+12Sf4 ?Ei6( ?Dh수.6 ?>-\B4b+Sf4	8f257.8 j:jMany	abgfcd ?Ej수.8 ?D:wr	\b"[0,"3.수 ?D:wr	Vd0jj.수 ?D:wr	\b"]\n"2.수 .0 ) ?Di5.6 j:j5	bf k:j1	VaTj32&j4294967295c ?Ek수.8 C:jR	abgVc0k( .:render	abglh )( .l )
+5-render'ab f:j5	bd gTf32 h&f4294967295 ?D:wr	\b"[0,"3.수 ?Ee수( ?D:wr	Vagh-hg.수 )( i:j5	bc jTi32 k&i4294967295 l:j5	be mTl32 n&l4294967295 ?D:wr	Vajg-gj.수 ?D:wr	Vamn-nm.수 ?D:wr	Vahk-kh.수 ) ?D:wr	\b"]\n"2.수 0

@@ -184,3 +184,4 @@ bootstrap/compiler/scan.h0
 bootstrap/compiler/wire-view.h0
 bootstrap/compiler/call-capacity.h0
 bootstrap/compiler/tail-jump.h0
+bootstrap/compiler/control-body.h0
