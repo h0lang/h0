@@ -1,12 +1,14 @@
 param([string]$Output = "build/verify")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot 'native-process.ps1')
+$helper = Join-Path $PSScriptRoot 'native-process.ps1'
+if ($PSVersionTable.PSVersion.Major -lt 6) { $helper = [Management.Automation.WildcardPattern]::Escape($helper) }
+. $helper
 if (![IO.Path]::IsPathRooted($Output)) { $Output = Join-Path $root $Output }
 [IO.Directory]::CreateDirectory($Output) | Out-Null
 
 Write-Host "=== [1/4] 4-Stage Fixed-Point Self-Hosting Bootstrap ==="
-& (Join-Path $PSScriptRoot "rebuild.ps1") -Output $Output -FixedPoint
+& (Get-H0CommandPath (Join-Path $PSScriptRoot "rebuild.ps1")) -Output $Output -FixedPoint
 $compiler = Join-Path $Output "h0-windows-x64.exe"
 
 function Build-Exe($SrcRel, $OutName) {
@@ -69,19 +71,19 @@ if ($failed.Count -gt 0) { throw "Examples failed all targets: $($failed -join '
 Write-Host "`n=== [3/4] Live Native Runtime & Pure-H0 Architecture Tests ==="
 # 3a. hello.h0
 $helloExe = Build-Exe "examples/hello.h0" "hello.exe"
-$helloOut = (& $helloExe | Out-String).Trim()
+$helloOut = (& (Get-H0CommandPath $helloExe) | Out-String).Trim()
 if ($helloOut -ne "Hello from H0.") { throw "hello.h0 unexpected output: $helloOut" }
 Write-Host "  [PASS] examples/hello.h0 -> '$helloOut'"
 
 # 3b. calendar.h0
 $calExe = Build-Exe "examples/calendar.h0" "calendar.exe"
-$calOut = (& $calExe 2026 | Out-String)
+$calOut = (& (Get-H0CommandPath $calExe) 2026 | Out-String)
 if ($calOut -notmatch "2026-01" -or $calOut -notmatch "Su Mo Tu We Th Fr Sa") { throw "calendar.h0 unexpected output" }
 Write-Host "  [PASS] examples/calendar.h0 2026"
 
 # 3c. base64.h0
 $b64Exe = Build-Exe "examples/base64.h0" "base64.exe"
-& $b64Exe
+& (Get-H0CommandPath $b64Exe)
 if ($LASTEXITCODE -ne 0) { throw "base64.h0 exited $LASTEXITCODE" }
 Write-Host "  [PASS] examples/base64.h0"
 
@@ -98,9 +100,9 @@ Write-Host "  [PASS] examples/merkle-tape.h0 -> $($mtLines[0])"
 
 # 3e. self-carrier.h0 (Self-Carrying Executable Binary + Recompilation Proof)
 $scExe = Build-Exe "examples/self-carrier.h0" "self-carrier.exe"
-$fib20 = (& $scExe 20 | Out-String).Trim()
+$fib20 = (& (Get-H0CommandPath $scExe) 20 | Out-String).Trim()
 if ($fib20 -ne "6765") { throw "self-carrier 20 expected 6765, got $fib20" }
-$scInfo = (& $scExe --h0-info | Out-String).Trim()
+$scInfo = (& (Get-H0CommandPath $scExe) --h0-info | Out-String).Trim()
 if ($scInfo -notmatch "^bytes=\d+ sha256=[0-9a-f]{64}$") { throw "self-carrier --h0-info bad: $scInfo" }
 $extSrc = Join-Path $Output "extracted.h0"
 $rc = Invoke-H0NativeFile $scExe "--h0-source" $root $null $extSrc
@@ -108,7 +110,7 @@ if ($rc -ne 0) { throw "self-carrier --h0-source failed" }
 $reborn = Join-Path $Output "reborn.exe"
 $rc = Invoke-H0NativeFile $compiler 0 $root $extSrc $reborn
 if ($rc -ne 0) { throw "self-carrier recompilation failed" }
-$rebornFib = (& $reborn 20 | Out-String).Trim()
+$rebornFib = (& (Get-H0CommandPath $reborn) 20 | Out-String).Trim()
 if ($rebornFib -ne "6765") { throw "reborn 20 expected 6765, got $rebornFib" }
 Write-Host "  [PASS] examples/self-carrier.h0 -> fib(20)=$fib20, $scInfo, self-recompiled reborn(20)=$rebornFib"
 
@@ -131,7 +133,7 @@ if ($rc -ne 0) { throw "proof-patch valid frame failed: $(Get-Content -LiteralPa
 $patchedExe = Join-Path $Output "patched.exe"
 $rc = Invoke-H0NativeFile $compiler 0 $root $patchedSrc $patchedExe
 if ($rc -ne 0) { throw "patched.h0 compile failed" }
-$patchedOut = (& $patchedExe | Out-String).Trim()
+$patchedOut = (& (Get-H0CommandPath $patchedExe) | Out-String).Trim()
 if ($patchedOut -ne "Atomic Proof-Patch OK") { throw "patched.exe output mismatch: $patchedOut" }
 $badFrame = Join-Path $Output "bad.frame"
 [IO.File]::WriteAllText($badFrame, ("0" * 64) + "`n0`n$secHash`n$replLen`n$repl`n$helloSrc", [Text.UTF8Encoding]::new($false))
@@ -142,7 +144,7 @@ Write-Host "  [PASS] examples/proof-patch.h0 -> atomic splice verified + OCC con
 
 # 3g. ffi-cabi.h0 (Win64 C ABI FFI: msvcrt strlen/abs/pow/sqrt/qsort+callback + kernel32 GetCurrentProcessId)
 $ffiExe = Build-Exe "examples/ffi-cabi.h0" "ffi-cabi.exe"
-$ffiOut = (& $ffiExe | Out-String).Trim()
+$ffiOut = (& (Get-H0CommandPath $ffiExe) | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $ffiOut -notmatch "strlen=20 abs=42 pow2_10_bits=4652218415073722368 pid=[1-9]") {
     throw "ffi-cabi.h0 unexpected output (exit=$LASTEXITCODE): $ffiOut"
 }
@@ -150,7 +152,7 @@ Write-Host "  [PASS] examples/ffi-cabi.h0 -> $ffiOut"
 
 # 3h. ffi-struct.h0 (Cross-Platform C ABI Struct Layout & Marshaling)
 $stExe = Build-Exe "examples/ffi-struct.h0" "ffi-struct.exe"
-$stOut = (& $stExe | Out-String).Trim()
+$stOut = (& (Get-H0CommandPath $stExe) | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $stOut -ne "cabi layout=24 offsets=[0,4,8,16] cstr=7 ok") {
     throw "ffi-struct.h0 unexpected output: $stOut"
 }
@@ -158,7 +160,7 @@ Write-Host "  [PASS] examples/ffi-struct.h0 -> $stOut"
 
 # 3i. opt-bench.h0 (Native x64 Backend Optimization Equivalence)
 $optExe = Build-Exe "examples/opt-bench.h0" "opt-bench.exe"
-$optOut = (& $optExe | Out-String).Trim()
+$optOut = (& (Get-H0CommandPath $optExe) | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $optOut -ne "909737201800352797") {
     throw "opt-bench.h0 unexpected output (exit=$LASTEXITCODE): $optOut"
 }
@@ -210,7 +212,7 @@ $tsParts = @(
 $tsExe = Join-Path $Output "test-suite.exe"
 $rc = Invoke-H0NativeFile $compiler 0 $root $tsSrc $tsExe
 if ($rc -ne 0) { throw "test-suite.h0 compile failed ($rc)" }
-$tsOut = (& $tsExe | Out-String).Trim()
+$tsOut = (& (Get-H0CommandPath $tsExe) | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $tsOut -notmatch "summary: 6/6 passed \(0 failed\)") {
     throw "test-suite.h0 failed (exit=$LASTEXITCODE): $tsOut"
 }
@@ -296,24 +298,23 @@ $cliNegativeDir = Join-Path $Output ("cli-negative-" + [Guid]::NewGuid().ToStrin
 [IO.Directory]::CreateDirectory($cliNegativeDir) | Out-Null
 $cliTempDir = Join-Path $cliNegativeDir 'tmp'
 [IO.Directory]::CreateDirectory($cliTempDir) | Out-Null
-$cliScript = Join-Path $PSScriptRoot 'h0-cli.ps1'
+$cliScript = Get-H0CommandPath (Join-Path $PSScriptRoot 'h0-cli.ps1')
 $cliHost = (Get-Process -Id $PID).Path
+# Avoid -File globbing in Windows PowerShell. The command is constant.
+# Pass the path and argv separately and isolate the child's TEMP and TMP.
+$cliLaunch = '-NoProfile -NonInteractive -Command "$ErrorActionPreference=''Stop''; $job=ConvertFrom-Json $env:H0_VERIFY_JOB; $argv=$job.argv; & $job.script @argv; exit $LASTEXITCODE"'
 $failedArtifact = Join-Path $cliNegativeDir 'failed-app.exe'
 foreach ($cliCommand in @('build', 'run')) {
     $cliStdout = Join-Path $cliNegativeDir "$cliCommand.out"
     $cliStderr = Join-Path $cliNegativeDir "$cliCommand.err"
-    $cliArguments = @('-NoProfile', '-NonInteractive', '-File', ('"' + $cliScript + '"'), $cliCommand, ('"' + $badIn + '"'))
-    if ($cliCommand -eq 'build') { $cliArguments += @('-o', ('"' + $failedArtifact + '"')) }
-    $savedCliTemp = $env:TEMP
-    $savedCliTmp = $env:TMP
-    try {
-        $env:TEMP = $cliTempDir
-        $env:TMP = $cliTempDir
-        $cliExit = Invoke-H0NativeFile $cliHost ($cliArguments -join ' ') $root $null $cliStdout -ErrorPath $cliStderr
-    } finally {
-        $env:TEMP = $savedCliTemp
-        $env:TMP = $savedCliTmp
+    $cliArguments = @($cliCommand, $badIn)
+    if ($cliCommand -eq 'build') { $cliArguments += @('-o', $failedArtifact) }
+    $cliEnv = @{
+        TEMP = $cliTempDir
+        TMP = $cliTempDir
+        H0_VERIFY_JOB = ConvertTo-Json -Compress -InputObject @{ script = $cliScript; argv = $cliArguments }
     }
+    $cliExit = Invoke-H0NativeFile $cliHost $cliLaunch $root $null $cliStdout -ErrorPath $cliStderr -ChildEnvironment $cliEnv
     $cliErrorText = [IO.File]::ReadAllText($cliStderr, [Text.Encoding]::UTF8)
     if ($cliExit -ne 2 -or (Get-Item -LiteralPath $cliStdout).Length -ne 0 -or
         $cliErrorText -notmatch 'error E103:' -or $cliErrorText -notmatch '\[hint:' -or
@@ -332,18 +333,18 @@ $peDllChars = [BitConverter]::ToUInt16($peBytes, $peOff + 24 + 70)
 if (($peChars -band 1) -ne 0 -or ($peDllChars -band 0x0560) -ne 0x0560) {
     throw ("PE64 hardening flags missing: Chars=0x{0:X4} DllChars=0x{1:X4}" -f $peChars, $peDllChars)
 }
-$cliPs1 = Join-Path $PSScriptRoot "h0-cli.ps1"
-$audHello = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit (Join-Path $root "examples/hello.h0") --strict 2>&1
+$cliWrapper = Get-H0CommandPath (Join-Path $root "h0.cmd")
+$audHello = & $cliWrapper audit (Join-Path $root "examples/hello.h0") --strict 2>&1
 if ($LASTEXITCODE -ne 0 -or "$audHello" -notmatch "SANDBOX-SAFE") { throw "audit hello.h0 failed: $audHello" }
-$audFfi = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit (Join-Path $root "examples/ffi-cabi.h0") --strict 2>&1
+$audFfi = & $cliWrapper audit (Join-Path $root "examples/ffi-cabi.h0") --strict 2>&1
 if ($LASTEXITCODE -ne 3 -or "$audFfi" -notmatch "DYNAMIC_FFI") { throw "audit ffi-cabi.h0 failed: $audFfi" }
 $bidiFile = Join-Path $Output "bidi.h0"
 [IO.File]::WriteAllText($bidiFile, ("# test`n" + [char]0x202E + "0 0`n"), [Text.UTF8Encoding]::new($false))
-$audBidi = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 audit $bidiFile --strict 2>&1
+$audBidi = & $cliWrapper audit $bidiFile --strict 2>&1
 if ($LASTEXITCODE -ne 3 -or "$audBidi" -notmatch "TROJAN_BIDI") { throw "audit Trojan Bidi failed: $audBidi" }
 $travFile = Join-Path $Output "trav.h0"
 [IO.File]::WriteAllText($travFile, "# Append std/a{../../README.md}.h0`n0 0`n", [Text.UTF8Encoding]::new($false))
-$null = & powershell -NoProfile -ExecutionPolicy Bypass -File $cliPs1 check $travFile --sandbox 2>&1
+$null = & $cliWrapper check $travFile --sandbox 2>&1
 if ($LASTEXITCODE -ne 0) { throw "CWE-22 traversal comment was not safely ignored" }
 $mdBundle = Join-Path $Output "md.bundle.h0"
 $mdParts = @([IO.File]::ReadAllText((Join-Path $root "examples/markdown.h0"), [Text.Encoding]::UTF8))
