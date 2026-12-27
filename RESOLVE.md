@@ -54,8 +54,8 @@ a signature in the source.
 The direct native interface takes the user's source or a [manifest
 bundle](GRAPH.md) on stdin. It skips all wrapper preparation. Resolution
 returns the original bytes when no imports or generated file declarations
-are needed. Its input limit is 512 KiB. Small inputs use a 128 KiB import
-workspace. Inputs from 16 KiB use a 1 MiB import workspace. Replay accepts
+are needed. Its input limit is 512 KiB. Import resolution uses a 1 MiB
+workspace even for short programs with many dependencies. Replay accepts
 up to 1 MiB to include the selected modules. Existing limits on expanded
 instructions, sections, machine code and data still apply. Nonzero exit
 status means discard the output.

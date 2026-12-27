@@ -1,0 +1,4 @@
+>+M
+# Native stdio server. One static catalog, a loop and a handler.
+0 aM4113 bM65536 cM65536 d\b"{\"tools\":[{\"name\":\"echo\",\"description\":\"Return the given text.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}}]}" W1( e:mNext	abcd ?!e.0 ?Ee수.2 ?:echo	Vb0-e1c.2 ) 0
+2-echo'ab ?!:mTool	ab\b"echo".:mUnknown	ab cM65536 d:mRead	ab\b"/text"c ?Ed수.:mFail	ab\b"Expected a text string." :mText	abVc0d
