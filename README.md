@@ -23,6 +23,8 @@ The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent
 
 [Wire data](WIRE.md) shows bounds-aware byte reads in formulas, big-endian writes and a framed JSON event filter. Generate byte-aware GBNF with `--formula --shared a`.
 
+[JSON Pointer and JSONL](JSON-POINTER.md) covers a live line reader, nested lookups, grouped field projection and checked replacement. See [the standalone agent process](examples/agent-query.h0).
+
 [Tail transfers](TAIL.md) explains which recursive and mutually recursive calls reuse stack space. [Call capacity](CAPACITY.md) covers the 98,304-site linker and graph.
 
 [Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.
