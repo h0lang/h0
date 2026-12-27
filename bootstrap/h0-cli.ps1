@@ -584,7 +584,7 @@ switch ($Command) {
         $start.RedirectStandardInput = $true
         $start.RedirectStandardOutput = $true
         $reply = [IO.MemoryStream]::new()
-        $process = [Diagnostics.Process]::Start($start)
+        $process = Start-H0Child $start
         try {
             $copy = $process.StandardOutput.BaseStream.CopyToAsync($reply)
             $toCompiler = $process.StandardInput.BaseStream
