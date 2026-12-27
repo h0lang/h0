@@ -9,6 +9,14 @@
 
 ## Write a local tool server
 
+Use [named formula inputs](NAMED-FORMULAS.md) to share one signature across the compiler, model grammar and MCP client. For example, this whole library defines a tool for counting batches.
+
+```h0
+>+S
+#tool | Round the task count up to whole batches.
+2batches {|tasks,workers| ceil_div(tasks,workers)}
+```
+
 Add `#tool` above a library function and [build an MCP server with `h0 tools`](TOOL-EXPORT.md). The compiler generates the catalog, argument decoding and response handling. Try the [five-tool library](examples/tools/agent.h0).
 
 Import `>+M` and [serve MCP tools directly in H0](MCP-STDIO.md). Start with [a text echo](examples/agent-echo.h0) or [a four-tool server](examples/agent-mcp.h0) for JSON operations and context budgeting. Build from this revision.

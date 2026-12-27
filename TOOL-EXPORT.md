@@ -62,6 +62,11 @@ another request after this error.
   Hangul and punctuation are escaped for both JSON and the H0 literal.
   Put the function on the very next line. For a nullary function use
   `#tool` or `#tool | description`.
+- If the function body starts with a [named formula](NAMED-FORMULAS.md)
+  such as `{|tasks,workers|ceil_div(tasks,workers)}`, the compiler can
+  infer the names. Use `#tool` or `#tool | description` here as well.
+  If names appear in both places, they must agree in spelling and order.
+  See the [14-tool example](examples/tools/generated.h0).
 - Tool names come from exports. Tool and parameter names use H0
   identifiers of at most 64 ASCII bytes. Use unique public names and
   leave the `__h0_` prefix available to the generator. A library may use

@@ -1,5 +1,7 @@
 # Constrain a pure-u64 expression export
 
+To generate a native MCP tool, see [named inputs and expression binding](NAMED-FORMULAS.md). Use `--tool --formula --names` with `--name` to fix the interface. Add `--helpers-only --helpers ceil_div` to limit scalar generation to inputs, unsigned literals and calls to that helper.
+
 Generate a signature-specific GBNF file for llama.cpp. Python 3.10+ is required; no Python packages or network requests are used by the generator. Compiler/model/client binaries are separate downloads.
 
 From the source checkout, write to an existing directory:
