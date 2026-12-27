@@ -82,7 +82,7 @@ def source_path(root, name, *, create=False):
     return path
 
 
-def open_sources(root, stack):
+def open_sources(root, stack, cache_limit=64):
     """Pin directory handles on Linux. Reuse common parents without following links."""
     if os.name == 'nt':
         return lambda name: source_path(root, name).open('rb')
@@ -101,7 +101,7 @@ def open_sources(root, stack):
                     current = parents[key]
                     continue
                 current = os.open(part, flags | os.O_DIRECTORY, dir_fd=current)
-                if len(parents) < 64:
+                if len(parents) < cache_limit:
                     parents[key] = current
                     stack.callback(os.close, current)
                 else:
@@ -111,27 +111,50 @@ def open_sources(root, stack):
     return source
 
 
-def load_files(root, manifest):
-    root = root.resolve(strict=True)
-    with manifest.open('rb') as source:
-        names = read_stream(source, FRAME).decode().removesuffix('\n').split('\n')
-    if not 1 <= len(names) <= MAX_FILES:
-        raise ValueError('Expected 1 to 8192 manifest entries')
-    files, seen = [], set()
+def read_group(root, names, cache_limit):
+    """Give each reader its own handles and cap even rejected groups at one frame."""
+    files = []
     remaining = FRAME
     with ExitStack() as stack:
-        open_source = open_sources(root, stack)
-        for line in names:
-            name = line.removesuffix('\r')
-            if name.casefold() in seen:
-                raise ValueError('Repeated project path')
-            seen.add(name.casefold())
+        open_source = open_sources(root, stack, cache_limit)
+        for name in names:
             with open_source(name) as source:
                 data = read_stream(source, remaining)
             remaining -= len(data) + len(str(len(data))) + 1
             if remaining < 0:
                 raise ValueError('Project frame exceeds 512 KiB')
             files.append((name, data))
+    return files, FRAME - remaining
+
+
+def load_files(root, manifest):
+    root = root.resolve(strict=True)
+    with manifest.open('rb') as source:
+        lines = read_stream(source, FRAME).decode().removesuffix('\n').split('\n')
+    if not 1 <= len(lines) <= MAX_FILES:
+        raise ValueError('Expected 1 to 8192 manifest entries')
+    names = [line.removesuffix('\r') for line in lines]
+    if len(set(map(str.casefold, names))) != len(names):
+        raise ValueError('Repeated project path')
+    if len(names) < 64:
+        return tuple(read_group(root, names, 64)[0])
+
+    # Bound both the number of outstanding reads and the temporary storage.
+    # Joining contiguous groups in manifest order keeps section ordinals,
+    # error order and the input fingerprint independent of completion time.
+    from concurrent.futures import ThreadPoolExecutor
+
+    stride = (len(names) + 3) // 4
+    files, total = [], 0
+    with ThreadPoolExecutor(max_workers=4) as readers:
+        groups = [readers.submit(read_group, root, names[i:i + stride], 16)
+                  for i in range(0, len(names), stride)]
+        for group in groups:
+            rows, size = group.result()
+            total += size
+            if total > FRAME:
+                raise ValueError('Project frame exceeds 512 KiB')
+            files.extend(rows)
     return tuple(files)
 
 

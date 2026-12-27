@@ -8,8 +8,8 @@ command to create a new tree.
 ## Start here
 
 Build from source with `./h0 self-host` or `.\h0.cmd self-host`. Use
-Python 3.11 or newer. For an MCP client, install the optional
-`mcp==2.3.0` package. Start in the repository root.
+Python 3.11 or newer. Install `mcp==2.3.0` for the default server or
+[skip the dependency](#start-without-a-server-sdk). Start in the repository root.
 
 ```sh
 python -B mcp-compiler.py --compiler build/h0-linux-x64 --toolchain-root . \
@@ -34,6 +34,59 @@ Pin the host binary with `--compiler-sha256` when distributing an environment.
 A single check target defaults to the host. Repeat `--project-target` for
 each required target. RV64 can be selected for supported programs. Keep the
 toolchain and standard modules fixed during the session.
+
+## Start without a server SDK
+
+For a local client that speaks [MCP over stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports),
+run the same project with `--no-sdk`. Use Python 3.11+ with the files
+`mcp-compiler.py`, `h0_patch.py`, `h0_project.py` and `h0_project_stdio.py`
+from the same checkout. The commands below skip site packages. The
+client may use its own SDK.
+
+```sh
+python3 -S -B mcp-compiler.py --compiler build/h0-linux-x64 --toolchain-root . \
+  --project examples/agent-plan/project.txt --project-root . \
+  --project-target windows --project-target linux --worker --no-sdk
+```
+
+```powershell
+python -S -B mcp-compiler.py --compiler build/h0-windows-x64.exe --toolchain-root . --project examples/agent-plan/project.txt --project-root . --project-target windows --project-target linux --worker --no-sdk
+```
+
+| Client | Server option | Protocol |
+| --- | --- | --- |
+| Standard SDK session | Default | Python MCP SDK 2.3.0 |
+| Synchronous local tool client | `--no-sdk` | MCP stdio, Python standard library |
+| Local script that knows the tool names | `--jsonl` | One request and reply per line, Python standard library |
+
+The two MCP transports register the same seven functions. The project
+state, compiler checks, undo history and packet format are shared.
+The standard-library server derives the input schema from the same
+signatures. It checks literal values and lengths, rejects extra fields
+and requires matching JSON types. For example, `"3"` cannot stand in
+for the integer `3`. It does not use Pydantic coercion.
+
+The `--no-sdk` option supports one connection per process, the
+[2025-11-25 handshake](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle),
+ping, [tool discovery and calls](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).
+Use a single UTF-8 JSON object per line, at most 1 MiB including LF or
+CRLF. The server processes requests in order. It returns structured
+output and a matching JSON text block. It drains an oversized line
+before reading the next. Notifications cannot run a tool. There is no
+streaming, background task, cancellation, progress, pagination of the
+tool list, network listener or session resumption. Results of `h0_find`
+and `h0_impact` can still be paged. Keep the default SDK for clients
+that require its other features.
+
+Use these lines with the synchronous server to discover the tools and
+look up callers. For the JSONL transport use the examples below.
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"project-demo","version":"1"},"capabilities":{}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"h0_impact","arguments":{"sections":["capacity"],"depth":3}}}
+```
 
 ## Work an example
 

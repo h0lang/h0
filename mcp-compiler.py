@@ -1,9 +1,10 @@
 """Optional stdio MCP bridge to an existing host-native H0 seed's check modes.
 
-Requires Python 3.11+ and MCP Python SDK 2.3.0 to serve. The checker core uses
-only the standard library. It does not build or run submitted programs, create
-directories, write source files, or download a compiler. Configure the trusted
-host seed and an existing toolchain directory explicitly.
+Requires Python 3.11+. By default the server uses MCP Python SDK 2.3.0.
+Project --no-sdk and --jsonl use only the standard library. The adapter
+does not build or run submitted programs, create directories, write source
+files, or download a compiler. Configure the trusted host seed and an
+existing toolchain directory explicitly.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -649,46 +650,40 @@ def make_server(checker):
     return server
 
 
-def make_project_server(project):
-    from h0_project import Edit
-    from mcp.server import MCPServer
-    from mcp.server.mcpserver.exceptions import ToolError
-    from mcp.types import ToolAnnotations
-    from pydantic import Field
+PROJECT_INSTRUCTIONS = ('One manifest in memory. Use h0_find or h0_open, then h0_impact and h0_edit. '
+                        'Pass the latest ref. Ordinals are zero-based strings. No writes or execution.')
+PROJECT_WRITES = frozenset(('h0_edit', 'h0_undo'))
 
-    server = MCPServer('h0-project', version=PROJECT_VERSION, log_level='WARNING',
-                       instructions='One manifest in memory. Use h0_find or h0_open, then h0_impact and h0_edit. '
-                                    'Pass the latest ref. Ordinals are zero-based strings. No writes or execution.')
-    read = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
-    modify = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
-    Selection = Annotated[list[str], Field(min_length=1, max_length=128)]
-    Ref = Annotated[str, Field(min_length=16, max_length=16)]
+
+def project_handlers(project, bounds, failure):
+    # Keep one set of signatures, defaults, docs and call targets for both
+    # transports. Neither exposes arbitrary method names or compiler modes.
+    from h0_project import Edit
+
+    Selection = Annotated[list[str], bounds(min_length=1, max_length=128)]
+    Ref = Annotated[str, bounds(min_length=16, max_length=16)]
 
     def call(method, *args):
         try:
             with project.lock:
                 return method(*args)
         except (NativeCheckError, ValueError) as error:
-            raise ToolError(str(error)) from error
+            raise failure(str(error)) from error
 
-    @server.tool(annotations=read, structured_output=True)
     def h0_status() -> dict[str, object]:
         """Show draft ref, checked targets, initial diagnostics, changed files and append destination."""
         return call(project.status)
 
-    @server.tool(annotations=read, structured_output=True)
     def h0_find(literal: str = '', name_prefix: str = '', path: str = '', offset: int = 0,
                 limit: int = 32, ref: Ref | None = None) -> dict[str, object]:
         """Find indexed sections by exact substring, name prefix and/or manifest path. Empty lists all.
         Use ref with next as offset to page, limit 1..128. Excerpts show the first literal match."""
         return call(project.find, literal, name_prefix, path, offset, limit, ref)
 
-    @server.tool(annotations=read, structured_output=True)
     def h0_open(sections: Selection, ref: Ref | None = None) -> dict[str, object]:
         """Read full sections by name or ordinal with file and line. Up to 64 KiB."""
         return call(project.open, sections, ref)
 
-    @server.tool(annotations=read, structured_output=True)
     def h0_impact(sections: Selection, direction: Literal['callers', 'callees', 'both'] = 'callers',
                   depth: int = 1, target: Target | None = None, offset: int = 0,
                   limit: int = 32, ref: Ref | None = None) -> dict[str, object]:
@@ -696,23 +691,35 @@ def make_project_server(project):
         Depth 1..8192. First configured target by default. Use ref on later pages."""
         return call(project.impact, sections, direction, depth, target, offset, limit, ref)
 
-    @server.tool(annotations=modify, structured_output=True)
-    def h0_edit(ref: Ref, edits: Annotated[list[Edit], Field(max_length=128)],
-                append: Annotated[list[str], Field(max_length=128)] | None = None, export: bool = False) -> dict[str, object]:
+    def h0_edit(ref: Ref, edits: Annotated[list[Edit], bounds(max_length=128)],
+                append: Annotated[list[str], bounds(max_length=128)] | None = None, export: bool = False) -> dict[str, object]:
         """Atomically replace complete sections or unique old fragments and optionally append named functions.
         Use edits=[] to append only. Check all configured targets. export returns the cumulative packet."""
         return call(project.edit, ref, edits, append or (), export)
 
-    @server.tool(annotations=modify, structured_output=True)
     def h0_undo(ref: Ref) -> dict[str, object]:
         """Restore the previous in-memory draft with a new ref. Keeps eight undo steps."""
         return call(project.undo, ref)
 
-    @server.tool(annotations=read, structured_output=True)
     def h0_snapshot(ref: Ref) -> dict[str, object]:
         """Recheck all targets and export one cumulative project packet against the original manifest."""
         return call(project.snapshot, ref)
 
+    return h0_status, h0_find, h0_open, h0_impact, h0_edit, h0_undo, h0_snapshot
+
+
+def make_project_server(project):
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+    from mcp.types import ToolAnnotations
+    from pydantic import Field
+
+    server = MCPServer('h0-project', version=PROJECT_VERSION, log_level='WARNING', instructions=PROJECT_INSTRUCTIONS)
+    read = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+    modify = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
+    for handler in project_handlers(project, Field, ToolError):
+        hints = modify if handler.__name__ in PROJECT_WRITES else read
+        server.tool(annotations=hints, structured_output=True)(handler)
     return server
 
 
@@ -763,7 +770,10 @@ def main():
     scope.add_argument('--project', type=Path, help='Serve a host-supplied manifest of local H0 files in memory')
     parser.add_argument('--project-root', type=Path, help='Base for manifest paths (default current directory)')
     parser.add_argument('--project-target', choices=MODES, action='append', help='Repeat for multiple targets')
-    parser.add_argument('--jsonl', action='store_true', help='Use newline JSON for a project without the MCP SDK')
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument('--jsonl', action='store_true', help='Use newline JSON for a project without the MCP SDK')
+    transport.add_argument('--no-sdk', action='store_true',
+                           help='Serve project tools over synchronous MCP stdio using only the standard library')
     parser.add_argument('--document-target', choices=MODES, help='Check draft proposals for this target')
     parser.add_argument('--batch-edits', action='store_true',
                         help='Allow checked replacement of groups of complete document sections, including headers')
@@ -774,6 +784,8 @@ def main():
         parser.error('--document-target requires --document')
     if args.batch_edits and not args.document:
         parser.error('--batch-edits requires --document')
+    if args.no_sdk and not args.project:
+        parser.error('--no-sdk requires --project')
     if (args.project_root or args.project_target or args.jsonl) and not args.project:
         parser.error('--project-root, --project-target and --jsonl require --project')
     try:
@@ -789,6 +801,10 @@ def main():
                               args.project_target or [checker.host_target], parse=parse_diagnostic)
             if args.jsonl:
                 return project_lines(project)
+            if args.no_sdk:
+                from h0_project_stdio import Bounds, serve
+                return serve(project_handlers(project, Bounds, ValueError), PROJECT_WRITES,
+                             PROJECT_VERSION, PROJECT_INSTRUCTIONS)
             server = make_project_server(project)
         elif args.document:
             document = NativeDocument(checker, args.document, args.document_target)
