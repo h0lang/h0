@@ -4,7 +4,7 @@
 
 ## Prebuilt agent preview
 
-[Windows x64](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.zip) · [Linux x64](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.tar.gz) · [Verify the downloads](https://github.com/h0lang/h0/tree/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale) · [한국어 안내](https://github.com/h0lang/h0/blob/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/START.ko.md). Use the matching compiler and standard library together. From the unpacked `h0` folder, run `python -S -B examples/agent-plan/demo.py --out build/queue-demo` to produce and verify two versions of a local project.
+[Windows x64](https://raw.githubusercontent.com/h0lang/h0/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/h0-agent-scale-x64.zip) · [Linux x64](https://raw.githubusercontent.com/h0lang/h0/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/h0-agent-scale-x64.tar.gz) · [Verify the downloads](https://github.com/h0lang/h0/tree/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale) · [한국어 안내](https://github.com/h0lang/h0/blob/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/START.ko.md). Use the matching compiler and standard library together. From the unpacked `h0` folder, run `python -S -B examples/agent-plan/demo.py --out build/queue-demo` to produce and verify two versions of a local project.
 
 ## Current source build
 

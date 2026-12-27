@@ -1,12 +1,29 @@
 $ErrorActionPreference = "Stop"
+# Windows PowerShell can start in its installation directory when the
+# current path contains brackets. Honor the caller's actual directory.
+if ($env:H0_CMD_ENTRY -eq '1') {
+    $env:H0_CMD_ENTRY = $null
+    $env:H0_CMD_SCRIPT = $null
+    $env:H0_CMD_COUNT = $null
+    Set-Location -LiteralPath ([Environment]::CurrentDirectory)
+}
 $root = Split-Path -Parent $PSScriptRoot
+$helper = Join-Path $PSScriptRoot 'native-process.ps1'
+if ($PSVersionTable.PSVersion.Major -lt 6) { $helper = [Management.Automation.WildcardPattern]::Escape($helper) }
+. $helper
 $Command = if ($args.Count -gt 0) { [string]$args[0] } else { "help" }
 $Rest = @(if ($args.Count -gt 1) { $args[1..($args.Count - 1)] })
+
+function Resolve-H0Path([string]$Path) {
+    # Even Resolve-Path -LiteralPath can escape brackets in the parent
+    # directory of a relative path in Windows PowerShell 5.1.
+    return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+}
 
 function Get-Compiler {
     foreach ($rel in @("build\h0-windows-x64.exe", "build\verify\h0-windows-x64.exe", "bootstrap\seed\h0-windows-x64.exe")) {
         $cand = Join-Path $root $rel
-        if (Test-Path $cand) { return $cand }
+        if (Test-Path -LiteralPath $cand -PathType Leaf) { return $cand }
     }
     throw "No native H0 compiler found under $root"
 }
@@ -112,7 +129,7 @@ function Prepare-Source($SrcPath, [string[]]$ExtraMods = @()) {
     foreach ($m in $ExtraMods) {
         if (-not $m -or -not $seen.Add($m)) { continue }
         $mp = if ([IO.Path]::IsPathRooted($m)) { $m } else { Join-Path $root $m }
-        if (-not (Test-Path $mp)) { throw "Module not found: $m" }
+        if (-not (Test-Path -LiteralPath $mp)) { throw "Module not found: $m" }
         $parts += [IO.File]::ReadAllText($mp, [Text.Encoding]::UTF8)
     }
     $tmp = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-src-" + [Guid]::NewGuid().ToString("N") + ".h0")
@@ -129,7 +146,7 @@ function Invoke-Audit($Compiler, $SrcPath, [bool]$Strict = $false, [bool]$Quiet 
     $expFile = [IO.Path]::GetTempFileName()
     try {
         $rc = Invoke-Mode $Compiler 3 $SrcPath $expFile
-        $text = if ($rc -eq 0 -and (Get-Item $expFile).Length -gt 0) {
+        $text = if ($rc -eq 0 -and (Get-Item -LiteralPath $expFile).Length -gt 0) {
             [IO.File]::ReadAllText($expFile, [Text.Encoding]::UTF8)
         } else {
             $rawSrc
@@ -197,7 +214,7 @@ function Invoke-Audit($Compiler, $SrcPath, [bool]$Strict = $false, [bool]$Quiet 
         if ($elev.Count -eq 0) { Write-Host "POLICY: SANDBOX-SAFE ($baseStr)" }
         else { Write-Host "POLICY: ELEVATED ($($elev -join ',')) [base=$baseStr]" }
     } elseif ($Strict -and $elev.Count -gt 0) {
-        [Console]::Error.WriteLine("h0 sandbox: blocked elevated capabilities: $($elev -join ',')")
+        $h0Stderr.WriteLine("h0 sandbox: blocked elevated capabilities: $($elev -join ',')")
     }
     if ($Strict -and $elev.Count -gt 0) { return 3 }
     return 0
@@ -206,44 +223,29 @@ function Invoke-Audit($Compiler, $SrcPath, [bool]$Strict = $false, [bool]$Quiet 
 function Write-CompileFailureDiagnostic($Compiler, $Mode, $InFile, $SourcePath, $CompileExitCode) {
     $diagnosticFile = $null
     try {
-        [Console]::Error.WriteLine("h0: compilation failed (exit ${CompileExitCode}): $SourcePath")
+        $h0Stderr.WriteLine("h0: compilation failed (exit ${CompileExitCode}): $SourcePath")
         $checkModes = @{ 0 = 5; 1 = 6; 2 = 7; 8 = 9; 25 = 26 }
         if (-not $checkModes.ContainsKey([int]$Mode)) { return }
         $diagnosticFile = [IO.Path]::GetTempFileName()
         $checkExit = Invoke-Mode $Compiler $checkModes[[int]$Mode] $InFile $diagnosticFile
         if ($checkExit -ne 0) {
             if ((Get-Item -LiteralPath $diagnosticFile).Length -gt 0) {
-                [Console]::Error.Write([IO.File]::ReadAllText($diagnosticFile, [Text.Encoding]::UTF8))
+                $h0Stderr.Write([IO.File]::ReadAllText($diagnosticFile, [Text.Encoding]::UTF8))
             } else {
-                [Console]::Error.WriteLine('h0: diagnostic check failed without diagnostic text.')
+                $h0Stderr.WriteLine('h0: diagnostic check failed without diagnostic text.')
             }
         } else {
-            [Console]::Error.WriteLine("h0: diagnostic check passed; compilation still failed with exit ${CompileExitCode}.")
+            $h0Stderr.WriteLine("h0: diagnostic check passed; compilation still failed with exit ${CompileExitCode}.")
         }
     } catch {
-        try { [Console]::Error.WriteLine("h0: diagnostic check unavailable: $($_.Exception.Message)") } catch { }
+        try { $h0Stderr.WriteLine("h0: diagnostic check unavailable: $($_.Exception.Message)") } catch { }
     } finally {
         if ($diagnosticFile) { Remove-Item -LiteralPath $diagnosticFile -Force -ErrorAction SilentlyContinue }
     }
 }
 
-function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null) {
-    $tmpOut = if ($OutFile) { $OutFile } else { [IO.Path]::GetTempFileName() }
-    $tmpErr = [IO.Path]::GetTempFileName()
-    try {
-        $p = Start-Process -FilePath $Compiler -ArgumentList $Mode -WorkingDirectory $root -WindowStyle Hidden `
-            -RedirectStandardInput $InFile -RedirectStandardOutput $tmpOut -RedirectStandardError $tmpErr -Wait -PassThru
-        if ((Get-Item $tmpErr).Length -gt 0) {
-            [Console]::Error.Write([IO.File]::ReadAllText($tmpErr, [Text.Encoding]::UTF8))
-        }
-        if (-not $OutFile -and (Get-Item $tmpOut).Length -gt 0) {
-            [Console]::Out.Write([IO.File]::ReadAllText($tmpOut, [Text.Encoding]::UTF8))
-        }
-        return $p.ExitCode
-    } finally {
-        Remove-Item -LiteralPath $tmpErr -Force -ErrorAction SilentlyContinue
-        if (-not $OutFile) { Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue }
-    }
+function Invoke-Mode($Compiler, $Mode, $InFile, $OutFile = $null, $PublishFor = $null) {
+    return Invoke-H0NativeFile $Compiler $Mode $root $InFile $OutFile -PublishFor $PublishFor
 }
 
 $compiler = Get-Compiler
@@ -253,16 +255,16 @@ switch ($Command) {
     "-h"   { Show-Help; exit 0 }
     "--help" { Show-Help; exit 0 }
     "self-host" {
-        & (Join-Path $PSScriptRoot "rebuild.ps1") -FixedPoint
+        & (Get-H0CommandPath (Join-Path $PSScriptRoot "rebuild.ps1")) -FixedPoint
         exit $LASTEXITCODE
     }
     "verify" {
-        & (Join-Path $PSScriptRoot "verify.ps1")
+        & (Get-H0CommandPath (Join-Path $PSScriptRoot "verify.ps1"))
         exit $LASTEXITCODE
     }
     "build" {
         if ($Rest.Count -lt 1) { throw "usage: h0 build <file.h0> [-o out] [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $out = $null; $target = "win"; $withMods = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -in @("-o", "--output")) { $out = $Rest[++$i] }
@@ -283,17 +285,16 @@ switch ($Command) {
                 $arc = Invoke-Audit $compiler $prep.Path $true $true
                 if ($arc -ne 0) { exit $arc }
             }
-            $code = Invoke-Mode $compiler $modeMap[$target] $prep.Path $out
+            $code = Invoke-Mode $compiler $modeMap[$target] $prep.Path $out -PublishFor $src
             if ($code -ne 0) {
                 try { Write-CompileFailureDiagnostic $compiler $modeMap[$target] $prep.Path $src $code | Out-Null } catch { }
-                Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
             }
             exit $code
         } finally { if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue } }
     }
     "run" {
         if ($Rest.Count -lt 1) { throw "usage: h0 run <file.h0> [--sandbox] [--with mod.h0...] [-- args...]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $withMods = @(); $runArgs = @(); $sandbox = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--") {
@@ -315,7 +316,7 @@ switch ($Command) {
                 try { Write-CompileFailureDiagnostic $compiler 0 $prep.Path $src $code | Out-Null } catch { }
                 exit $code
             }
-            & $tmpExe @runArgs
+            & (Get-H0CommandPath $tmpExe) @runArgs
             exit $LASTEXITCODE
         } finally {
             Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
@@ -324,7 +325,7 @@ switch ($Command) {
     }
     "audit" {
         if ($Rest.Count -lt 1) { throw "usage: h0 audit <file.h0> [--strict] [--with mod.h0...]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $withMods = @(); $strict = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] }
@@ -338,9 +339,9 @@ switch ($Command) {
         $targetPath = if ($Rest.Count -ge 1 -and $Rest[0] -ne "--with") { $Rest[0] } else { Join-Path $root "examples\test-suite.h0" }
         $withMods = @()
         for ($i = 0; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--with") { $withMods += $Rest[++$i] } }
-        $resolved = (Resolve-Path $targetPath).Path
-        $testFiles = if (Test-Path $resolved -PathType Leaf) { @(Get-Item $resolved) } else {
-            Get-ChildItem $resolved -Filter "*.h0" | Where-Object { $_.Name -match '^test-|-test\.h0$' } | Sort-Object Name
+        $resolved = Resolve-H0Path $targetPath
+        $testFiles = if (Test-Path -LiteralPath $resolved -PathType Leaf) { @(Get-Item -LiteralPath $resolved) } else {
+            Get-ChildItem -LiteralPath $resolved -Filter "*.h0" | Where-Object { $_.Name -match '^test-|-test\.h0$' } | Sort-Object Name
         }
         if ($testFiles.Count -eq 0) { throw "No H0 test files found at $targetPath" }
         $failed = 0
@@ -351,7 +352,7 @@ switch ($Command) {
             try {
                 $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
                 if ($code -ne 0) { $failed++; continue }
-                & $tmpExe
+                & (Get-H0CommandPath $tmpExe)
                 if ($LASTEXITCODE -ne 0) { $failed++ }
             } finally {
                 Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
@@ -369,21 +370,19 @@ switch ($Command) {
         }
         if ($buildOnly) {
             if (-not $out) { $out = Join-Path (Get-Location) "h0-mcp.exe" }
-            $code = Invoke-Mode $compiler 0 $src $out
-            if ($code -ne 0) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
-            exit $code
+            exit (Invoke-Mode $compiler 0 $src $out -PublishFor $src)
         }
         $tmpExe = [IO.Path]::Combine([IO.Path]::GetTempPath(), "h0-mcp-" + [Guid]::NewGuid().ToString("N") + ".exe")
         try {
             $code = Invoke-Mode $compiler 0 $src $tmpExe
             if ($code -ne 0) { exit $code }
-            & $tmpExe
+            & (Get-H0CommandPath $tmpExe)
             exit $LASTEXITCODE
         } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }
     "check" {
         if ($Rest.Count -lt 1) {
-            [Console]::Error.WriteLine("usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]")
+            $h0Stderr.WriteLine("usage: h0 check <file.h0> [--target win|linux|rv64|win-gui|rv64-boot] [--sandbox] [--with mod.h0...]")
             exit 2
         }
         $target = "win"; $withMods = @(); $sandbox = $false
@@ -392,13 +391,13 @@ switch ($Command) {
             if (Test-OrdinalCheckToken $Rest[$i] @("--target", "--with")) {
                 $option = [string]$Rest[$i]
                 if ($i + 1 -ge $Rest.Count -or [string]::IsNullOrEmpty([string]$Rest[$i + 1]) -or (Test-OrdinalCheckToken $Rest[$i + 1] @("--target", "--with", "--sandbox"))) {
-                    [Console]::Error.WriteLine("missing value for $option")
+                    $h0Stderr.WriteLine("missing value for $option")
                     exit 2
                 }
                 if ([string]::Equals($option, "--target", [StringComparison]::Ordinal)) {
                     $value = [string]$Rest[++$i]
                     if (-not (Test-OrdinalCheckToken $value @("win", "linux", "rv64", "win-gui", "rv64-boot"))) {
-                        [Console]::Error.WriteLine("unknown target: $value")
+                        $h0Stderr.WriteLine("unknown target: $value")
                         exit 2
                     }
                     $target = $value
@@ -407,11 +406,11 @@ switch ($Command) {
             }
             elseif ([string]::Equals([string]$Rest[$i], "--sandbox", [StringComparison]::Ordinal)) { $sandbox = $true }
             else {
-                [Console]::Error.WriteLine("unknown option: $($Rest[$i])")
+                $h0Stderr.WriteLine("unknown option: $($Rest[$i])")
                 exit 2
             }
         }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $prep = Prepare-Source $src $withMods
         try {
             if ($sandbox) {
@@ -423,7 +422,7 @@ switch ($Command) {
     }
     "repair" {
         if ($Rest.Count -lt 1) { throw "usage: h0 repair <file.h0> [--target win|linux|rv64] [--patch]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $target = "win"; $patch = $false
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
@@ -435,7 +434,7 @@ switch ($Command) {
     }
     "coach" {
         if ($Rest.Count -lt 1) { throw "usage: h0 coach <file.h0> [--target win|linux|rv64] [--with mod.h0...]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $target = "win"; $withMods = @()
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] }
@@ -448,7 +447,7 @@ switch ($Command) {
         try {
             $code = Invoke-Mode $compiler $chkMode $prep.Path $tmpOut
             $diag = [IO.File]::ReadAllText($tmpOut, [Text.Encoding]::UTF8)
-            [Console]::Out.Write($diag)
+            $h0Stdout.Write($diag)
             if ($code -eq 0) { exit 0 }
             if ($diag -match "Line (\d+), column (\d+)") {
                 $lnNum = [int]$Matches[1]; $colNum = [int]$Matches[2]
@@ -465,7 +464,7 @@ switch ($Command) {
                 $rcRep = Invoke-Mode $compiler $repMode $prep.Path $repOut
                 if ($rcRep -eq 0) {
                     Write-Host "--- auto-repair candidate ---"
-                    [Console]::Out.Write([IO.File]::ReadAllText($repOut, [Text.Encoding]::UTF8))
+                    $h0Stdout.Write([IO.File]::ReadAllText($repOut, [Text.Encoding]::UTF8))
                 }
             } finally { Remove-Item -LiteralPath $repOut -Force -ErrorAction SilentlyContinue }
             exit $code
@@ -492,13 +491,13 @@ switch ($Command) {
             $flush = {
                 if ($batch.Length -eq 0) { return }
                 [IO.File]::WriteAllText($tmpBatch, $batch.ToString(), [Text.UTF8Encoding]::new($false))
-                $p = Start-Process -FilePath $tmpExe -WorkingDirectory $root -WindowStyle Hidden `
-                    -RedirectStandardInput $tmpBatch -RedirectStandardOutput $tmpChunk -Wait -PassThru
-                if ($p.ExitCode -eq 0) { [void]$sb.Append([IO.File]::ReadAllText($tmpChunk, [Text.Encoding]::UTF8)) }
+                $rc = Invoke-H0NativeFile $tmpExe '' $root $tmpBatch $tmpChunk
+                if ($rc -eq 0) { [void]$sb.Append([IO.File]::ReadAllText($tmpChunk, [Text.Encoding]::UTF8)) }
                 [void]$batch.Clear()
             }
-            foreach ($d in $dirs) {
-                $files = if (Test-Path $d -PathType Leaf) { @(Get-Item $d) } else { Get-ChildItem $d -Filter "*.h0" | Sort-Object Name }
+            foreach ($dir in $dirs) {
+                $d = Resolve-H0Path $dir
+                $files = if (Test-Path -LiteralPath $d -PathType Leaf) { @(Get-Item -LiteralPath $d) } else { Get-ChildItem -LiteralPath $d -Filter "*.h0" | Sort-Object Name }
                 foreach ($f in $files) {
                     $txt = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
                     if ($batch.Length -gt 0 -and ($batch.Length + $txt.Length + 4) -gt 200000) { & $flush }
@@ -506,19 +505,19 @@ switch ($Command) {
                 }
             }
             & $flush
-            if ($outFile) { [IO.File]::WriteAllText($outFile, $sb.ToString(), [Text.UTF8Encoding]::new($false)) }
-            else { [Console]::Out.Write($sb.ToString()) }
+            if ($outFile) { [IO.File]::WriteAllText((Resolve-H0Path $outFile), $sb.ToString(), [Text.UTF8Encoding]::new($false)) }
+            else { $h0Stdout.Write($sb.ToString()) }
             exit 0
         } finally { Remove-Item -LiteralPath $tmpExe, $tmpBatch, $tmpChunk -Force -ErrorAction SilentlyContinue }
     }
     "expand" {
         if ($Rest.Count -lt 1) { throw "usage: h0 expand <file.h0>" }
-        exit (Invoke-Mode $compiler 3 (Resolve-Path $Rest[0]).Path)
+        exit (Invoke-Mode $compiler 3 (Resolve-H0Path $Rest[0]))
     }
     "index" {
         if ($Rest.Count -lt 1) { throw "usage: h0 index <file.h0> [--named]" }
         $mode = if ($Rest -contains "--named") { 27 } else { 23 }
-        exit (Invoke-Mode $compiler $mode (Resolve-Path $Rest[0]).Path)
+        exit (Invoke-Mode $compiler $mode (Resolve-H0Path $Rest[0]))
     }
     "graph" {
         if ($Rest.Count -ne 1 -and ($Rest.Count -ne 3 -or $Rest[1] -ne "--target")) {
@@ -527,11 +526,11 @@ switch ($Command) {
         $target = if ($Rest.Count -eq 3) { $Rest[2] } else { "win" }
         $mode = @{win=64; linux=65; rv64=66}[$target]
         if ($null -eq $mode) { throw "Unknown graph target" }
-        exit (Invoke-Mode $compiler $mode (Resolve-Path -LiteralPath $Rest[0]).Path)
+        exit (Invoke-Mode $compiler $mode (Resolve-H0Path $Rest[0]))
     }
     "guide" {
         if ($Rest.Count -lt 1) { throw "usage: h0 guide <file.h0> [--target win|linux|rv64]" }
-        $src = (Resolve-Path $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $target = "win"
         for ($i = 1; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] } }
         $tid = @{ "win" = 0; "linux" = 1; "rv64" = 2 }[$target]
@@ -544,7 +543,7 @@ switch ($Command) {
     }
     "extract" {
         if ($Rest.Count -lt 2) { throw "usage: h0 extract <file.h0> <selector>" }
-        $src = (Resolve-Path $Rest[0]).Path; $sel = $Rest[1]
+        $src = Resolve-H0Path $Rest[0]; $sel = $Rest[1]
         $tmpIn = [IO.Path]::GetTempFileName()
         try {
             [IO.File]::WriteAllText($tmpIn, "$sel`n" + [IO.File]::ReadAllText($src, [Text.Encoding]::UTF8), [Text.UTF8Encoding]::new($false))
@@ -563,7 +562,7 @@ switch ($Command) {
             if (!$value) { throw "expected an option value" }
             if ($Rest[$i] -ceq "--target") { $target = $value }
             elseif ($edit -and !$destination -and $Rest[$i] -ceq "--out") {
-                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value)
+                $destination = Resolve-H0Path $value
             }
             else { throw "unexpected option for $Command" }
         }
@@ -576,7 +575,7 @@ switch ($Command) {
             throw "Run h0 self-host to build the compiler with propose support."
         }
         # Pass the original bytes through without BOM or newline conversions.
-        $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Rest[0]).Path)
+        $src = [IO.File]::ReadAllBytes((Resolve-H0Path $Rest[0]))
         $frame = "$tid`n$sel`n"
         if ($edit) { $frame += "$($src.Length)`n" }
         $header = [Text.Encoding]::UTF8.GetBytes($frame)
@@ -589,7 +588,7 @@ switch ($Command) {
         $start.RedirectStandardInput = $true
         $start.RedirectStandardOutput = $true
         $reply = [IO.MemoryStream]::new()
-        $process = [Diagnostics.Process]::Start($start)
+        $process = Start-H0Child $start
         try {
             $copy = $process.StandardOutput.BaseStream.CopyToAsync($reply)
             $toCompiler = $process.StandardInput.BaseStream
@@ -609,7 +608,7 @@ switch ($Command) {
                 try {
                     $outputFile = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
                 } catch [IO.IOException] {
-                    [Console]::Error.WriteLine("h0: --out needs a new file")
+                    $h0Stderr.WriteLine("h0: --out needs a new file")
                     exit 2
                 }
                 try { $reply.WriteTo($outputFile) } finally { $outputFile.Dispose() }
@@ -621,7 +620,7 @@ switch ($Command) {
     }
     { $_ -in @("callees", "callers") } {
         if ($Rest.Count -lt 2) { throw "usage: h0 $_ <file.h0> <ordinal> [--target win|linux|rv64]" }
-        $src = (Resolve-Path $Rest[0]).Path; $ord = $Rest[1]; $target = "win"
+        $src = Resolve-H0Path $Rest[0]; $ord = $Rest[1]; $target = "win"
         for ($i = 2; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -eq "--target") { $target = $Rest[++$i] } }
         $base = if ($Command -eq "callees") { 33 } else { 36 }
         $off = @{ "win" = 0; "linux" = 1; "rv64" = 2 }[$target]
@@ -635,7 +634,7 @@ switch ($Command) {
         if (!$Rest.Count -or $compiler -eq (Join-Path $root "bootstrap\seed\h0-windows-x64.exe")) {
             throw "h0 tools requires a rebuilt compiler and a source library"
         }
-        $src = (Resolve-Path -LiteralPath $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $destination = $null
         $format = 'binary'
         $target = $null
@@ -654,7 +653,7 @@ switch ($Command) {
                 $target = $Rest[$i]
             }
             elseif (!$destination -and $flag -cin @("-o", "--out")) {
-                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Rest[$i])
+                $destination = Resolve-H0Path $Rest[$i]
             }
             else { throw "unexpected option for h0 tools" }
         }
@@ -668,7 +667,7 @@ switch ($Command) {
             [IO.File]::Copy($src, $snapshot, $true)
             $rc = Invoke-Mode $compiler 74 $snapshot $generated
             if ($rc -ne 0) {
-                [Console]::Error.Write([IO.File]::ReadAllText($generated, [Text.Encoding]::UTF8))
+                $h0Stderr.Write([IO.File]::ReadAllText($generated, [Text.Encoding]::UTF8))
                 exit $rc
             }
             if ($format -eq 'binary') {
@@ -681,7 +680,7 @@ switch ($Command) {
             else {
                 $rc = Invoke-Mode $compiler ($mode + 5) $generated $outputPath
                 if ($rc -ne 0) {
-                    [Console]::Error.Write([IO.File]::ReadAllText($outputPath, [Text.Encoding]::UTF8))
+                    $h0Stderr.Write([IO.File]::ReadAllText($outputPath, [Text.Encoding]::UTF8))
                     exit $rc
                 }
                 if ($format -eq '--schema') {
@@ -695,7 +694,7 @@ switch ($Command) {
                 try {
                     [IO.File]::Copy($outputPath, $destination, $false)
                 } catch [IO.IOException] {
-                    [Console]::Error.WriteLine("h0 tools could not create the new output file")
+                    $h0Stderr.WriteLine("h0 tools could not create the new output file")
                     exit 2
                 }
             }
@@ -716,7 +715,7 @@ switch ($Command) {
             $compiler -eq (Join-Path $root "bootstrap\seed\h0-windows-x64.exe")) {
             throw "h0 $Command requires a rebuilt compiler, FILE and -o NEW"
         }
-        $src = (Resolve-Path -LiteralPath $Rest[0]).Path
+        $src = Resolve-H0Path $Rest[0]
         $target = "win"
         $destination = $null
         $mods = @()
@@ -725,7 +724,7 @@ switch ($Command) {
             if (!$value) { throw "expected an option value" }
             if ($Rest[$i] -ceq "--target") { $target = $value }
             elseif (!$destination -and $Rest[$i] -cin @("-o", "--out")) {
-                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value)
+                $destination = Resolve-H0Path $value
             }
             elseif ($Command -eq "resolve" -and $Rest[$i] -ceq "--with") { $mods += $value }
             else { throw "unexpected option for $Command" }
@@ -739,14 +738,14 @@ switch ($Command) {
             else { $mode += 3 }
             $rc = Invoke-Mode $compiler $mode $prep.Path $tmp
             if ($rc -ne 0) {
-                [Console]::Error.Write([IO.File]::ReadAllText($tmp, [Text.Encoding]::UTF8))
+                $h0Stderr.Write([IO.File]::ReadAllText($tmp, [Text.Encoding]::UTF8))
                 exit $rc
             }
             if ((Get-Item -LiteralPath $tmp).Length -eq 0) { exit 2 }
             try {
                 [IO.File]::Copy($tmp, $destination, $false)
             } catch [IO.IOException] {
-                [Console]::Error.WriteLine("h0 $Command requires a new file after -o")
+                $h0Stderr.WriteLine("h0 $Command requires a new file after -o")
                 exit 2
             }
             exit 0
@@ -757,9 +756,10 @@ switch ($Command) {
     }
     "bundle" {
         if ($Rest.Count -lt 1) { throw "usage: h0 bundle <manifest> [-o out.h0]" }
-        $src = (Resolve-Path $Rest[0]).Path; $out = $null
+        $src = Resolve-H0Path $Rest[0]; $out = $null
         for ($i = 1; $i -lt $Rest.Count; $i++) { if ($Rest[$i] -in @("-o", "--output")) { $out = $Rest[++$i] } }
-        exit (Invoke-Mode $compiler 48 $src $out)
+        if ($out) { exit (Invoke-Mode $compiler 48 $src $out -PublishFor $src) }
+        exit (Invoke-Mode $compiler 48 $src)
     }
     default {
         Write-Error "Unknown command: $Command (run 'h0 help')"

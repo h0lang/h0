@@ -16,6 +16,38 @@ values. For transport measurements with a real SDK, use the
 [stdio workload](../MCP-STDIO.md). The two experiments answer different
 questions.
 
+## Windows command startup
+
+Run the [launcher benchmark](agent_launcher.py) with Python 3.11+ on
+Windows x64. Check out [the preceding toolchain](https://github.com/h0lang/h0/tree/462218e07e27e000be14fc7aa472ae1e8ae79cf4)
+in a separate directory. Choose a new work path with an existing parent.
+The old launcher needs paths without brackets. Each round keeps both
+build trees. Use only trusted checkouts.
+
+```powershell
+python -S -B bench\agent_launcher.py --before ..\h0-before-launch --work build\cli-times
+```
+
+Each sample starts a new `cmd.exe` and Windows PowerShell for each command.
+One warm-up pair and five measured pairs alternate the order. Both sides
+start with the same module search environment and fresh copies of the
+compiler sources, seeds, examples and standard library. The copy and
+file comparisons are outside the timings. The benchmark compares all
+stdout bytes, the assembled compiler source, both native compilers and
+the generated server to the first run and requires empty stderr.
+
+| Command | Before | After | Ratio |
+| --- | ---: | ---: | ---: |
+| `self-host` | 8,916.176 ms | 3,727.904 ms | 2.39× |
+| `check agent-events.h0` | 1,465.604 ms | 587.871 ms | 2.49× |
+| `tools batch.h0 --schema` | 3,524.250 ms | 570.186 ms | 6.18× |
+| `tools batch.h0 -o server.exe` | 2,501.507 ms | 563.523 ms | 4.44× |
+
+The [raw samples](results/launcher-windows.json) include both sets of
+script hashes. These timings include PowerShell startup. The native
+compiler and the resulting server are byte-identical on the two sides.
+For repeated editor requests use [a project session](../PROJECT.md).
+
 ## Native JSON processing
 
 For grouped JSON Pointer requests, see the [projection comparison](../JSON-POINTER.md#cost-of-grouped-projection-with-the-same-input).

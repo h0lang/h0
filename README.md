@@ -8,11 +8,13 @@
 
 ## Try the x64 preview
 
-[Windows ZIP](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.zip) · [Linux tar.gz](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/h0-agent-scale-x64.tar.gz) · [SHA256SUMS](https://raw.githubusercontent.com/h0lang/h0/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/SHA256SUMS) · [한국어 시작 가이드](https://github.com/h0lang/h0/blob/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale/START.ko.md)
+[Windows ZIP](https://raw.githubusercontent.com/h0lang/h0/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/h0-agent-scale-x64.zip) · [Linux tar.gz](https://raw.githubusercontent.com/h0lang/h0/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/h0-agent-scale-x64.tar.gz) · [SHA256SUMS](https://raw.githubusercontent.com/h0lang/h0/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/SHA256SUMS) · [한국어 시작 가이드](https://github.com/h0lang/h0/blob/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/START.ko.md)
 
-Both archives contain the [pinned source](https://github.com/h0lang/h0/tree/b31e665772568d5e2efc0928d7d6f395358f7812), two matching compilers and 14 ready-to-run programs per host. Verify the [archive digest](https://github.com/h0lang/h0/tree/442ea20e132885be34c580552b9b687e75cb4ae7/packages/scale) before unpacking. This is a preview. The versioned releases below are unchanged.
+Both archives contain the [pinned source](https://github.com/h0lang/h0/tree/1b6c73c789be37f606a5c377ae0741b1301a9915), two matching compilers and 14 ready-to-run programs per host. Verify the [archive digest](https://github.com/h0lang/h0/tree/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale) before unpacking. This is a preview. The versioned releases below are unchanged.
 
 From the extracted `h0` folder, give a local MCP client the absolute path to `bin/windows/batch-tools.exe` or `bin/linux/batch-tools`. Call `rounds` with `{"items":[{"tasks":17,"workers":4},{"tasks":81,"workers":9}]}` for `{"value":[5,9]}`.
+
+Each of the six servers has a [sample message stream](https://github.com/h0lang/h0/tree/147d1d27f8847eaeb4b0d5696829f4f4e8c4284e/packages/scale/demo) in the archive. Pipe `demo/NAME.jsonl` to the matching executable to try every tool on that server. The six streams cover all 34 tools.
 
 With Python 3.11+ you can also [edit and build the queue example](PROJECT.md#work-an-example) in three MCP calls. Use `python3` if needed. Omit `--run` to skip executing the example programs.
 

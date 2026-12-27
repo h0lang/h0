@@ -1,0 +1,144 @@
+{
+  "host": "Windows",
+  "version": "10.0.26300",
+  "machine": "AMD64",
+  "rounds": 5,
+  "warmups": 1,
+  "input_sha256": {
+    "before": {
+      "h0.cmd": "81c54caff6c2898325bc19bf0567e8fb61310ba807337c2c0e1c930a9a0b05e5",
+      "h0-cli.ps1": "5dead88e4e2ca2dccdb1620cae0547bdf5bcab5bbb07660aafc20b5e62a7ca4a",
+      "rebuild.ps1": "698085ddbbb4ffcb7f3c80ed955e857c8ead5dffffcf77ceff86963cf7211ed7",
+      "verify.ps1": "d73d9616413de370850a94ad1b87b284782885389c893236f0a1d528f055254c"
+    },
+    "after": {
+      "h0.cmd": "f5ca3aa00f09458ba66eac66b0106d6aa287be319ab7d1c9f03db0c7d8d40df2",
+      "h0-cli.ps1": "5f4841604b9792c1aad41588203df6685f55ff11f4bc5898fd53bb22feb94e93",
+      "native-process.ps1": "4e74cf1c472364dc0f7429d8a3d0d715489e6d58ae0038b9476cb9ec1c32e890",
+      "rebuild.ps1": "6f4442c1bf78db5709939d331e768408145ce7e064ce8fe79bc0b5bf2e77a23b",
+      "verify.ps1": "3c90826cbdd6f01f67035bae3b7167dd9b0be5ffb50f1583801ef6af45939323"
+    }
+  },
+  "output_sha256": {
+    "self-host": "3a407ce0701e417920da8de8d4abbc1cde5daf467395a775f25388d2e47f5291",
+    "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "schema": "a3dbdcc137d50d1db02f78377afb0f9ec09e014b8e911b53808c4424b6cc7e10",
+    "server": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build/stage1.h0": "d3685f00e3ad2d4bd42c5766865cec67349f1fcc9477619f27d8b1d63cb36683",
+    "build/h0-windows-x64.exe": "0978fddacdd8f6cd6c3366aa80205fbce9d8190c2678cf684411b2d86aa6b672",
+    "build/h0-linux-x64": "89dddc7c7bb852953dc291961495a93645c4a6561d3860b5346885f49959f978",
+    "server.exe": "2851564802c3273c12dd70497c440d23a833d4deb67cd11cce7e2de6868ca300"
+  },
+  "commands": {
+    "self-host": {
+      "arguments": [
+        "self-host"
+      ],
+      "samples_ms": {
+        "before": [
+          9020.84,
+          8985.131,
+          8916.176,
+          8824.446,
+          8783.093
+        ],
+        "after": [
+          3727.904,
+          3744.855,
+          3651.419,
+          3701.212,
+          3768.759
+        ]
+      },
+      "median_ms": {
+        "before": 8916.176,
+        "after": 3727.904
+      },
+      "speedup": 2.392
+    },
+    "check": {
+      "arguments": [
+        "check",
+        "examples/agent-events.h0"
+      ],
+      "samples_ms": {
+        "before": [
+          1455.941,
+          1474.71,
+          1557.901,
+          1465.604,
+          1453.526
+        ],
+        "after": [
+          575.886,
+          657.658,
+          591.374,
+          541.346,
+          587.871
+        ]
+      },
+      "median_ms": {
+        "before": 1465.604,
+        "after": 587.871
+      },
+      "speedup": 2.493
+    },
+    "schema": {
+      "arguments": [
+        "tools",
+        "examples/tools/batch.h0",
+        "--schema"
+      ],
+      "samples_ms": {
+        "before": [
+          3473.537,
+          3501.299,
+          3569.462,
+          3584.71,
+          3524.25
+        ],
+        "after": [
+          626.919,
+          555.565,
+          570.186,
+          569.325,
+          600.555
+        ]
+      },
+      "median_ms": {
+        "before": 3524.25,
+        "after": 570.186
+      },
+      "speedup": 6.181
+    },
+    "server": {
+      "arguments": [
+        "tools",
+        "examples/tools/batch.h0",
+        "-o",
+        "server.exe"
+      ],
+      "samples_ms": {
+        "before": [
+          2501.507,
+          2541.467,
+          2460.082,
+          2462.706,
+          2588.083
+        ],
+        "after": [
+          548.984,
+          563.523,
+          565.374,
+          559.448,
+          605.597
+        ]
+      },
+      "median_ms": {
+        "before": 2501.507,
+        "after": 563.523
+      },
+      "speedup": 4.439
+    }
+  }
+}
