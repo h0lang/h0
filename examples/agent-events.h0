@@ -1,0 +1,7 @@
+>+1j
+# Read one JSON object per line. Print events and events with a non-null
+# error member. Accept LF, CRLF and an unterminated final record.
+# Max 1048575 bytes before LF, up to 4096 JSON nodes per record.
+0 aM1048576 bM65536 c0 d0 e0 W1( f0 Kac f:rd	h ?Ef수.2 g+cf h0 W<hg( i:lineEnd	Va0gh ?AEigf' ji ?A>jhEBa-j1	13 -j1 ?>jh( k:eventError	Vahjb ?Ek수.1 +d1 +ek ) h+i1 ) ?!f' c-gh ?EcZa.1 ?Ahc ,ahg0 ) ?E:!	d수.2 ?D:!	\b","1.2 ?E:!	e수.2 D:!	\b"\n"1
+2-lineEnd'a W<bZa	2 ?EBab10' +b1 b
+2-eventError'a"b c:j0	ab ?OEc수D\B4b12	7.수 d:j2	ab0\b"error" ?Ed수.0 D\B4b+12*d16	1

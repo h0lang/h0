@@ -7,6 +7,10 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 
+## Process agent events
+
+Build a [JSON Lines reader](SCANS.md) in native H0. It uses the standard JSON parser, UTF-8 validation and vectorized x64 byte scans.
+
 ## Edit a function and its callers
 
 Open a [manifest of H0 files](PROJECT.md) to search, trace callers, edit several sections and append helpers together. Use MCP or local JSON Lines. Export a checked packet to a new directory.

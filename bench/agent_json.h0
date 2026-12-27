@@ -1,0 +1,5 @@
+>+1j
+# Re-index one input repeatedly. Allocation, I/O and printing happen once.
+# Argument a is the number of parser invocations. Report the sum of node
+# counts and the index of the named value so the work stays observable.
+1 bM1048576 c:rd	b ?OGcZb!c.2 dM131072 e0 f0 @a( h:j0	Vb0cd ?Eh수.1 +eh f:j2	Vb0cd0\b"data" ?Ef수.1 ) ?E:!	e수.2 ?D:!	\b","1.2 ?E:!	f수.2 D:!	\b"\n"1

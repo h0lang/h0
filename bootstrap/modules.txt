@@ -180,3 +180,4 @@ bootstrap/compiler/body-edit.h0
 bootstrap/compiler/count-byte.h0
 bootstrap/compiler/agent-pipe.h0
 bootstrap/compiler/call-graph.h0
+bootstrap/compiler/scan.h0
