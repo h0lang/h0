@@ -96,6 +96,8 @@ A separate reference is built from the original fields. All response
 bytes must match. The stream contains 256 documents and 8,192 selected
 values. Each strategy runs once for warmup and five times in alternating
 order. The timings include startup and I/O, excluding workload generation.
+The recorded executable hashes use the [original query program](https://github.com/h0lang/h0/tree/23abac7d953ddb2f2ea16604a272138eb8808298)
+before its conversion to delimited branches.
 
 | Documents | Input bytes, separate → grouped | Windows x64 | Linux x64 under WSL2 |
 | --- | ---: | ---: | ---: |

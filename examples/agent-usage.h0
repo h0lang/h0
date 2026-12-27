@@ -1,0 +1,7 @@
+>+1j
+# Aggregate token counters from a JSONL log. Emit accepted,skipped,input,output.
+# Each usage record needs both exact unsigned integers. Partial rows never count.
+# Exit 2 on I/O failure, 3 on total overflow. No totals on input or sum failure.
+0 aM65552 bM1048576 cM524288 dM16 e0 f0 g0 h0 W1( i:iLine	ab ?Ei수.2 ?!i' ?Ei-수	1( +f1 ` ) C:usage	Vb0-i1cd( k\B8d8 ?{j > 0xffffffffffffffff-g || k > 0xffffffffffffffff-h}( .3 )( +e1 +gj +hk ) )( +f1 ) ) ?E:!	e수.2 ?D:!	\b","1.2 ?E:!	f수.2 ?D:!	\b","1.2 ?E:!	g수.2 ?D:!	\b","1.2 ?E:!	h수.2 ?D:!	\b"\n"1.2 0
+3-usage'a"bc; d:j0	ab ?Ed수.F6 Kc8( [:tokens	ab\b"/usage/input_tokens"e( [:tokens	ab\b"/usage/output_tokens"f( .Ig )( .F2 ) )( .F1 ) )
+4-tokens'abc"d~ C:jR	ab0c( f:ji	abe0d ?f.H\B8d0 .J )( .J )
