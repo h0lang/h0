@@ -1,0 +1,71 @@
+{
+  "os": "Windows",
+  "machine": "AMD64",
+  "python": "3.13.14",
+  "mcp": "2.3.0",
+  "rounds": 5,
+  "warm_calls": 512,
+  "input_bytes": 125124,
+  "input_sha256": "e3893f7b9f5f448742eba51674e96ffd3c0a521a780402b06cc25b12a2e41ff6",
+  "binary_sha256": "235d5ef7a86bd547e0c5e178d56add03f3c9b7ef94fb6e37823e5bc62414040a",
+  "runs": {
+    "sdk": [
+      {
+        "first_ms": 2539.821,
+        "warm_ms": 732.375
+      },
+      {
+        "first_ms": 2623.117,
+        "warm_ms": 744.109
+      },
+      {
+        "first_ms": 2614.551,
+        "warm_ms": 674.556
+      },
+      {
+        "first_ms": 2522.487,
+        "warm_ms": 715.67
+      },
+      {
+        "first_ms": 2617.959,
+        "warm_ms": 736.921
+      }
+    ],
+    "native": [
+      {
+        "first_ms": 50.84,
+        "warm_ms": 58.212
+      },
+      {
+        "first_ms": 12.372,
+        "warm_ms": 53.857
+      },
+      {
+        "first_ms": 11.87,
+        "warm_ms": 56.195
+      },
+      {
+        "first_ms": 12.949,
+        "warm_ms": 55.428
+      },
+      {
+        "first_ms": 13.152,
+        "warm_ms": 55.263
+      }
+    ]
+  },
+  "median": {
+    "sdk": {
+      "first_ms": 2614.551,
+      "warm_ms": 732.375
+    },
+    "native": {
+      "first_ms": 12.949,
+      "warm_ms": 55.428
+    }
+  },
+  "sdk_over_native": {
+    "first_ms": 201.91,
+    "warm_ms": 13.21
+  }
+}

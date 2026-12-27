@@ -7,6 +7,10 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 
+## Write a local tool server
+
+Import `>+M` and [serve MCP tools directly in H0](MCP-STDIO.md). Start with [a text echo](examples/agent-echo.h0) or [a four-tool server](examples/agent-mcp.h0) for JSON operations and context budgeting. Build from this revision.
+
 ## Process agent events
 
 Build a [JSON Lines reader](SCANS.md) in native H0. It uses the standard JSON parser, UTF-8 validation and vectorized x64 byte scans.

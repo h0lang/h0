@@ -1,0 +1,71 @@
+{
+  "os": "Linux",
+  "machine": "x86_64",
+  "python": "3.14.10",
+  "mcp": "2.3.0",
+  "rounds": 5,
+  "warm_calls": 512,
+  "input_bytes": 125124,
+  "input_sha256": "e3893f7b9f5f448742eba51674e96ffd3c0a521a780402b06cc25b12a2e41ff6",
+  "binary_sha256": "04156a95d0bfb0230f64369e3465814b88a3b88c6d2d77b78541aeb51cbb7e80",
+  "runs": {
+    "sdk": [
+      {
+        "first_ms": 1899.684,
+        "warm_ms": 582.602
+      },
+      {
+        "first_ms": 1730.273,
+        "warm_ms": 531.249
+      },
+      {
+        "first_ms": 1806.832,
+        "warm_ms": 509.704
+      },
+      {
+        "first_ms": 1842.011,
+        "warm_ms": 523.814
+      },
+      {
+        "first_ms": 1840.821,
+        "warm_ms": 561.864
+      }
+    ],
+    "native": [
+      {
+        "first_ms": 0.636,
+        "warm_ms": 38.939
+      },
+      {
+        "first_ms": 0.783,
+        "warm_ms": 43.145
+      },
+      {
+        "first_ms": 1.104,
+        "warm_ms": 56.106
+      },
+      {
+        "first_ms": 0.938,
+        "warm_ms": 44.877
+      },
+      {
+        "first_ms": 0.61,
+        "warm_ms": 37.416
+      }
+    ]
+  },
+  "median": {
+    "sdk": {
+      "first_ms": 1840.821,
+      "warm_ms": 531.249
+    },
+    "native": {
+      "first_ms": 0.783,
+      "warm_ms": 43.145
+    }
+  },
+  "sdk_over_native": {
+    "first_ms": 2350.98,
+    "warm_ms": 12.31
+  }
+}

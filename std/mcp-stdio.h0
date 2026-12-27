@@ -1,0 +1,41 @@
+# MCP stdio tools. Zero-initialize state (at least 18 bytes). Supply one
+# constant, single-line {"tools":[...]} result for the whole session.
+# mNext handles the lifecycle, ping and discovery. On a call, give the
+# first n-1 bytes and the same index to your handler. Reply exactly once.
+# 0 = EOF, Max = transport/configuration failure. No guest code dispatch.
+4mNext'd"abc ?OOO<Za18!Zb<Zc16>Ba0	3.수 ?!Ba0( e:mCatalog	dc ?!e.수 Xa0	1 ) Ka1( W1( g:iLine	fb ?O!gEg수.g ?Eg-수	1( ?:mErr	\b"null"5.수 ` ) h:j0	Vb0-g1c ?Eh수( i:jV	b-g1c0 ?:mErr	\b"null"\iEi수	0	5.수 ` ) i:mDispatch	Vb0-g1ced ?Ei수.i ?i.g ) ) 수
+2-mCatalog'a"b @Za( ?OEBac10EBac13.0 ) c:j0	ab ?Ec수.0 E:mKind	b:jP	ab0\b"/tools"6
+# 0 is the root, so an optional field can reserve it for absence.
+# Duplicate selected keys and other lookup errors stay distinct.
+3-mField'abc C:jR	ab0c( .d )( .\iEd2	0	수 )
+2-mKind'a ?Gb/Za16.0 \B4a+Sb4	12
+4-mIs'abd ?D:mKind	bc5.0 e:j5	bc :jk	VaTe32&e4294967295d
+3-mId'ab d:mKind	bc ?Ed5.1 ?Dd4.0 e:j5	bc fTe32 g&e4294967295 ?EBaf45 +f1 W<fg( ?O<Baf48>Baf57.0 +f1 ) 1
+4-mDispatch'abd"c ?D:mKind	b0	7.:mErr	\b"null"1 e:mField	ab\b"/id" ?Ae!:mId	abe.:mErr	\b"null"1 f:mField	ab\b"/method" ?O!:mIs	ab:mField	ab\b"/jsonrpc"\b"2.0"D:mKind	bf5( ?!e.:mErr	\b"null"1 .:mError	abe1 ) g:mField	ab\b"/params" hO!gE:mKind	bg7 ?!e( ?AAhEBc0	2:mIs	abf\b"notifications/initialized" Xc0	3 .0 ) ?!h.:mError	abe3 ?:mIs	abf\b"ping".:mOK	abe\b"{}" ?:mIs	abf\b"initialize"( ?DBc0	1.:mError	abe1 ?!:mInit	abg.:mError	abe3 Xc0	2 .:mOK	abe\b"{\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"h0-stdio\",\"version\":\"1.0.0\"},\"capabilities\":{\"tools\":{}}}" ) ?DBc0	3.:mError	abe4 ?:mIs	abf\b"tools/list"( ?:mField	ab\b"/params/cursor".:mError	abe3 .:mOK	abed ) ?!:mIs	abf\b"tools/call".:mError	abe2 i:mField	ab\b"/params/name" j:mField	ab\b"/params/arguments" ?OD:mKind	bi5AjD:mKind	bj7.:mError	abe3 1
+3-mInit'ab ?!c.0 ?D:mKind	b:mField	ab\b"/params/protocolVersion"5.0 d:mField	ab\b"/params/capabilities" ?O!dD:mKind	bd7.0 ?D:mKind	b:mField	ab\b"/params/clientInfo/name"5.0 E:mKind	b:mField	ab\b"/params/clientInfo/version"5
+3mTool'abc :mIs	ab:mField	ab\b"/params/name"c
+2mArgs'ab :jP	ab0\b"/params/arguments"
+3mUint'abc~ dM8 e:ji	ab:mArg	abc0d ?!e.J H\B8d0
+3mArg'abc :jP	ab:mArgs	abc
+4mRead'abc"d e:mArg	abc ?Ee수.e f:j5	be :j1	VaTf32&f4294967295d
+# Every reply checks writes and flushes a complete line. Preserve the raw
+# request id, including arbitrary string escapes and large integer digits.
+1-mWrite'a D:wr	aZa
+1-mEnd'a ?:mWrite	a.수 \i:fl	수	0
+1-mPrefix'a ?:mWrite	\b"{\"jsonrpc\":\"2.0\",\"id\":".수 ?:mWrite	a.수 0
+4-mError'ab e:j5	bc :mErr	VaTe32&e4294967295d
+2-mErr'a ?:mPrefix	a.수 ?Eb0.:mEnd	\b",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}\n" ?Eb1.:mEnd	\b",\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}\n" ?Eb2.:mEnd	\b",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}\n" ?Eb3.:mEnd	\b",\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}\n" ?Eb4.:mEnd	\b",\"error\":{\"code\":-32002,\"message\":\"Server not initialized\"}}\n" ?Eb5.:mEnd	\b",\"error\":{\"code\":-32001,\"message\":\"Record too large\"}}\n" :mEnd	\b",\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}\n"
+4-mOK'abd e:j5	bc ?:mPrefix	VaTe32&e4294967295.수 ?:mWrite	\b",\"result\":".수 ?:mWrite	d.수 :mEnd	\b"}\n"
+2mUnknown'ab :mError	ab:mField	ab\b"/id"3
+3mText'abc :mReturn	abc0
+3mFail'abc :mReturn	abc1
+3mResult'abc :mReturn	abc2
+3mValue'abc :mReturn	abc3
+# Validate and compact JSON before starting a reply. Retain the original
+# request index. Small messages allocate in proportion to their size.
+4-mReturn'abc e:mField	ab\b"/id" ?O!e!:mId	abe.수 f:j5	be gVaTf32&f4294967295 ?<d2.:mEncode	gcd ?>Zc1048576.:mErr	g6 ?>Zc262144.:mLarge	gcd hMZc iMZc :mCompact	gcdhi
+3-mLarge'ab dM1048576 eM1048576 :mCompact	abcde
+5-mCompact'ab"de Y:jcopy	bd0Zb0 f:jV	dZbe1 ?OOEf수!fAEc2DBd0	123.:mErr	a6 :mEncode	aVd0fc
+3-mEncode'ab d:jq	b ?>d2097152.:mErr	a6 ?>d524288.:mWide	abc eMd :mSend	abce
+3-mWide'ab dM2097152 :mSend	abcd
+4-mSend'ab"d e:j4	bd ?Ee수.:mErr	a6 ?:mPrefix	a.수 ?:mWrite	\b",\"result\":{\"content\":[{\"type\":\"text\",\"text\":".수 ?Ec3( ?:mWrite	\b"\"{\\\"value\\\":".수 ?:mWrite	Vd1-e1.수 ?:mWrite	\b"}\"".수 )( ?:mWrite	Vd0e.수 ) ?Ec0.:mEnd	\b"}]}}\n" ?Ec1.:mEnd	\b"}],\"isError\":true}}\n" ?:mWrite	\b"}],\"structuredContent\":".수 ?Ec3( ?:mWrite	\b"{\"value\":".수 ?:mWrite	b.수 .:mEnd	\b"}}}\n" ) ?:mWrite	b.수 :mEnd	\b"}}\n"
