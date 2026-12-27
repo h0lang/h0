@@ -25,7 +25,7 @@ From this checkout, rebuild once from the included seed. The older v0.1.1 downlo
 
 Use a new output path. Give a local MCP client the absolute path to the resulting program and no arguments. Call `batches` with `{"tasks":17,"workers":4}` to obtain `{"value":5}`. See [the protocol and limits](MCP-STDIO.md).
 
-For an existing codebase, start with [checked project edits](PROJECT.md). In a five-run refactor of H0's own 181-file baseline the agent made **3 calls instead of 38**. Across Windows x64 and Linux x64 on WSL2 the calls were 60.75–62.14× faster after initialization, or 3.77–4.01× including startup. [Workload and limitations](bench/README.md#project-refactor-over-mcp-and-json-lines) · [한국어 분석](AGENT-SCALE.md)
+For an existing codebase, start with [checked project edits](PROJECT.md). Editing two files in H0's own 181-file baseline took **3 tool calls instead of 38**. In seven runs per host the [standard-library MCP server](PROJECT.md#start-without-a-server-sdk) with [selected columns](PROJECT.md#select-columns) was **12.16–12.53× faster including startup** on Windows x64 and Linux x64 (WSL2). Requests and structured replies dropped from 11,453–11,462 tokens to 910–917. Counting tool definitions once, the reduction was about 85%. The benchmark excludes model inference. [Method and results](bench/README.md#project-refactor-over-mcp-and-json-lines) · [한국어 분석](AGENT-SCALE.md)
 
 ## Write a local tool server
 

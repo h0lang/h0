@@ -1,6 +1,6 @@
 # Native compiler checking over MCP
 
-The [project interface](PROJECT.md) (0.7.0) adds a host-supplied manifest,
+The [project interface](PROJECT.md) (0.8.0) adds a host-supplied manifest,
 indexed search, transitive impact, atomic edits across files, multiple
 targets and undo. Use `--project` instead of `--document`. For a
 [standard-library project server](PROJECT.md#start-without-a-server-sdk),

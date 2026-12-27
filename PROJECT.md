@@ -179,11 +179,41 @@ A filesystem failure after creation can leave an incomplete new tree.
 | `h0_undo` | `ref`. Restores the most recent saved draft. |
 
 A selector is a unique name or a zero-based decimal ordinal string.
-Use `offset` and `limit` (default 32, maximum 128) for find and impact.
+Use `offset` and `limit` (default 32) for find and impact.
 Use the returned `next` as the next offset with the returned `ref`.
 Pass a ref on any read that depends on a previous revision.
 Implicit imports are read-only. Their graph ordinals are target-specific.
 See [direct graph semantics](GRAPH.md) for calls eliminated by lowering.
+
+### Select columns
+
+Omit `fields` for the original named objects. Supply one or more distinct
+field names to receive `fields` once and an array per row in exactly that
+order. This works over both MCP transports and JSON Lines.
+
+| Tool | Fields in addition to `id`, `name`, `path`, `line` |
+| --- | --- |
+| `h0_find` | `matches`, `excerpt` (both null without a literal) |
+| `h0_open` | `text` |
+| `h0_impact` | `hops`, `via`, `imported` |
+
+For the queue example these JSONL requests keep just the caller distances
+and the source to edit. The first returns `"fields":["id","hops"]` and
+`"rows":[[1,1],[0,2]]` alongside the revision, roots, target and page
+information. Add its `ref` to the second request to pin the read.
+
+```jsonl
+{"name":"h0_impact","arguments":{"sections":["capacity"],"depth":3,"fields":["id","hops"]}}
+{"name":"h0_open","arguments":{"sections":["capacity","admit"],"fields":["name","text"]}}
+```
+
+The maximum page size is 128, or 8192 when every selected field is
+numeric or boolean (`id`, `line`, `matches`, `hops`, `via`, `imported`).
+For instance `h0_find` with `{"fields":["id","line"],"limit":8192}`
+can fetch every section number and its start line in one request.
+Imported graph nodes have null names, paths and lines. When selected,
+`imported` is false for local nodes. Selecting fewer fields does not
+change the 128-selector and 64 KiB input source limits for open.
 
 ## Scope
 

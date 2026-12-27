@@ -8,6 +8,7 @@ From this checkout use `./h0 self-host` on Linux x64 or `.\h0.cmd self-host` on 
 
 - [Generate a tool](NAMED-FORMULAS.md) — reuse one named formula for the model and MCP client. Run `h0 tools examples/tools/generated.h0 --schema`, then `h0 tools examples/tools/generated.h0 -o my-tools` (on Windows use `my-tools.exe`). See [tool export](TOOL-EXPORT.md) and the [stdio protocol subset](MCP-STDIO.md).
 - [Edit a project](PROJECT.md) — search a manifest, walk [call edges](GRAPH.md) and check edits together. Use the default SDK or `--project FILE --worker --no-sdk` for a [standard-library MCP server](PROJECT.md#start-without-a-server-sdk). Local JSONL uses `--jsonl`. [Build and verify](PROJECT-BUILD.md) a new directory. [Replay](RESOLVE.md) from resolved target source.
+- [Select columns](PROJECT.md#select-columns) — request `"fields":["id","hops"]` on `h0_impact` for caller distances or `"fields":["name","text"]` on `h0_open` for editing. Numeric and boolean pages can hold up to 8192 rows. Use the returned `ref` for dependent reads and edits.
 - [Read JSONL and JSON Pointer](JSON-POINTER.md) — keep missing and null distinct. [Decode binary fields](WIRE.md) with explicit byte order, byte offsets and lazy fallbacks. Use [delimited branches](BRANCHES.md) to avoid recalculating counts after inserts.
 - [Measured costs](bench/README.md) and [도입 판단과 측정 결과](AGENT-SCALE.md) — compare active calls, first-use startup, source tokens and executable results separately.
 

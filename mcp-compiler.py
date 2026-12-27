@@ -28,7 +28,7 @@ MAX_DIAGNOSTIC_CHARS = 8192
 ADAPTER_VERSION = '0.3.0'
 DOCUMENT_VERSION = '0.4.0'
 BATCH_VERSION = '0.5.0'
-PROJECT_VERSION = '0.7.0'
+PROJECT_VERSION = '0.8.0'
 
 # Recognize only the native single-sentence diagnostic format. Unsupported
 # formats remain available as raw text. Positions are copied, never rebased.
@@ -658,7 +658,7 @@ PROJECT_WRITES = frozenset(('h0_edit', 'h0_undo'))
 def project_handlers(project, bounds, failure):
     # Keep one set of signatures, defaults, docs and call targets for both
     # transports. Neither exposes arbitrary method names or compiler modes.
-    from h0_project import Edit
+    from h0_project import Edit, FindField, ImpactField, OpenField
 
     Selection = Annotated[list[str], bounds(min_length=1, max_length=128)]
     Ref = Annotated[str, bounds(min_length=16, max_length=16)]
@@ -675,21 +675,24 @@ def project_handlers(project, bounds, failure):
         return call(project.status)
 
     def h0_find(literal: str = '', name_prefix: str = '', path: str = '', offset: int = 0,
-                limit: int = 32, ref: Ref | None = None) -> dict[str, object]:
+                limit: int = 32, ref: Ref | None = None, fields: list[FindField] | None = None) -> dict[str, object]:
         """Find indexed sections by exact substring, name prefix and/or manifest path. Empty lists all.
-        Use ref with next as offset to page, limit 1..128. Excerpts show the first literal match."""
-        return call(project.find, literal, name_prefix, path, offset, limit, ref)
+        Use ref with next as offset. Optional fields returns ordered arrays. Limit 128, or 8192 for numeric fields."""
+        return call(project.find, literal, name_prefix, path, offset, limit, ref, fields)
 
-    def h0_open(sections: Selection, ref: Ref | None = None) -> dict[str, object]:
-        """Read full sections by name or ordinal with file and line. Up to 64 KiB."""
-        return call(project.open, sections, ref)
+    def h0_open(sections: Selection, ref: Ref | None = None,
+                fields: list[OpenField] | None = None) -> dict[str, object]:
+        """Read sections by name or ordinal, up to 64 KiB. Optional fields returns ordered arrays."""
+        return call(project.open, sections, ref, fields)
 
     def h0_impact(sections: Selection, direction: Literal['callers', 'callees', 'both'] = 'callers',
                   depth: int = 1, target: Target | None = None, offset: int = 0,
-                  limit: int = 32, ref: Ref | None = None) -> dict[str, object]:
+                  limit: int = 32, ref: Ref | None = None,
+                  fields: list[ImpactField] | None = None) -> dict[str, object]:
         """Find direct or transitive neighbors. hops is shortest distance, via is predecessor.
-        Depth 1..8192. First configured target by default. Use ref on later pages."""
-        return call(project.impact, sections, direction, depth, target, offset, limit, ref)
+        Depth 1..8192. Use ref on later pages. Optional fields returns ordered arrays.
+        Limit 128, or 8192 for numeric and boolean fields."""
+        return call(project.impact, sections, direction, depth, target, offset, limit, ref, fields)
 
     def h0_edit(ref: Ref, edits: Annotated[list[Edit], bounds(max_length=128)],
                 append: Annotated[list[str], bounds(max_length=128)] | None = None, export: bool = False) -> dict[str, object]:
