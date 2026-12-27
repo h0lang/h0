@@ -3,6 +3,6 @@
 # Replies end in FF, one status byte and LF. FF cannot occur in UTF-8.
 # Reject an invalid header or short read before interpreting its contents.
 # Never dispatch build, execution, filesystem project or recursive modes.
-0-agentPipe aM5 bM524288 cM3 Xc0	255 Xc2	10 W1( d:rd	a ?!d.0 ?Dd5.2 eBa0 f\B4a1 ?O>fZb!OOOOOAGe5Le7Ee23Ee24Ee49Ee62AGe64Le70.2 Kbf	9 i:rd	g ?Dif.2 @f ?EBgj255.2 i:176ge j:checkReply	ei ?ADj0Dj2.2 Xc1j ?D:wr	c3.2 ?:fl.2 ) 0
+0-agentPipe aM5 bM524288 cM3 Xc0	255 Xc2	10 W1( d:rd	a ?!d.0 ?Dd5.2 eBa0 f\B4a1 ?O>fZb!OOOOOAGe5Le7Ee23Ee24Ee49Ee62OAGe64Le70AGe74Le75.2 Kbf	9 i:rd	g ?Dif.2 @f ?EBgj255.2 i:176ge j:checkReply	ei ?ADj0Dj2.2 Xc1j ?D:wr	c3.2 ?:fl.2 ) 0
 # Use exactly the check/inspection exit status of a single CLI invocation.
 2-checkReply ?Eb126.2 ?AEb3Ga30.2 ?Tb63.:156b ?b	2 Y:121\b"error E100: invalid input layout, source too large, or input read failed.\n" .2 ?ADa26Ga11.b :121\b"ok\n"

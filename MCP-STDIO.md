@@ -1,5 +1,8 @@
 # Serve local MCP tools in H0
 
+For functions returning u64, Option or Result, [generate the server](TOOL-EXPORT.md)
+from a `#tool` annotation. For custom inputs and replies, use the module below.
+
 Start with [agent-echo.h0](examples/agent-echo.h0) for a single text tool.
 [agent-mcp.h0](examples/agent-mcp.h0) adds JSON selection, projection,
 replacement and context budget arithmetic. Both are standalone native
@@ -80,6 +83,7 @@ The old, manually bundled [std/mcp.h0](std/mcp.h0) helpers and
 | `mArgs(...)`, `mArg(...,pointer)` | Get the arguments object or one of its descendants, or Max. The pointer is relative to the arguments. |
 | `mRead(...,pointer,dst)` | Decode a string to a byte buffer. Return its length or Max. An empty buffer requests a length measurement. |
 | `mUint(...,pointer)` | Return an Option containing the exact unsigned integer. Zero and the maximum u64 are valid. |
+| `mNumber(...,n)`, `mOption(...,opt)`, `mOutcome(...,result)` | Wrap an unsigned integer or None as `value`. An Err becomes a tool error containing its numeric code. |
 | `mText(...,utf8)`, `mFail(...,utf8)` | Send text or an execution error with `isError` set. |
 | `mResult(...,object)` | Send a JSON object as structured content and text. |
 | `mValue(...,json)` | Wrap any JSON value under `value` and send it both ways. |

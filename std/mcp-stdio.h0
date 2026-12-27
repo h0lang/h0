@@ -30,6 +30,9 @@
 3mText'abc :mReturn	abc0
 3mFail'abc :mReturn	abc1
 3mResult'abc :mReturn	abc2
+3mOption'ab]c [c( .:mNumber	abd )( .:mValue	ab\b"null" )
+3mOutcome'ab[c Cc( .:mNumber	abd )( eM32 \Q8e0\s"{\"code\":" f0 Ke8 f:fn	hd Xe+8f125 .:mFail	abVe0+9f )
+3mNumber'ab dM20 e:fn	dc :mValue	abVd0e
 3mValue'abc :mReturn	abc3
 # Validate and compact JSON before starting a reply. Retain the original
 # request index. Small messages allocate in proportion to their size.
