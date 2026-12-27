@@ -112,3 +112,46 @@ See [Windows samples](bench/results/query-windows.json) and
 ```sh
 python3 -B bench/agent_query.py --query build/agent-query --out query.json
 ```
+
+## Cost of grouped projection with the same input
+
+The second comparison keeps **both requests grouped**. It builds the same
+[agent-query source](examples/agent-query.h0) with the same compiler.
+Only the H0 library changes. The [baseline](https://github.com/h0lang/h0/tree/e91b4fe37391e581b5a98f4ffc7a8b5e20c81ae6)
+walks from the first member or item for every path. The updated version
+indexes direct members of a large container on a repeat visit. It can
+skip nonmatching keys early when their encoded length and suffix allow.
+This speedup is measured separately from the wire savings above.
+
+| Input per document | Paths × documents | Windows x64, ms | Linux x64 under WSL2, ms |
+| --- | ---: | ---: | ---: |
+| 12,000 numeric fields | 256 × 12 | 1,359.685 → 40.931 (33.22×) | 1,203.952 → 37.094 (32.46×) |
+| 4,096 tool descriptions | 256 × 24 | 1,094.479 → 51.198 (21.38×) | 829.340 → 39.620 (20.93×) |
+| 1,024 escaped Unicode keys | 128 × 32 | 475.781 → 34.775 (13.68×) | 685.410 → 46.687 (14.68×) |
+| 4,096 array entries | 256 × 64 | 149.577 → 74.834 (2.00×) | 133.831 → 60.902 (2.20×) |
+| 16 tool descriptions | 32 × 2,048 | 92.076 → 72.512 (1.27×) | 101.126 → 68.828 (1.47×) |
+| 4,096 tool descriptions | 4 × 64 | 90.619 → 70.980 (1.28×) | 115.034 → 90.398 (1.27×) |
+
+Times are per stream, including process launch and pipes. The benchmark
+generates synthetic data and expected responses independently, discards
+a warmup, alternates order and compares all reply bytes in five timed
+rounds. Input and response hashes also matched between hosts. See the
+[Windows samples](bench/results/projection-windows.json) and
+[Linux samples](bench/results/projection-linux.json).
+
+The index lives for one call to `jMany`. At least eight selectors and
+256–65,535 live nodes enable a zeroed buffer of `4 + 8 * nodes` bytes.
+Smaller inputs and larger indexes still work through sequential lookup.
+Containers spanning 16 nodes or fewer stay linear. An array index below
+eight does not trigger building an item list. Object bucket collisions
+are resolved by parent identity and full decoded key comparison. A hash
+alone never decides equality or a duplicate. Linear chains remain
+possible. The executable grew from 32,256 to 38,912 bytes on Windows
+and 30,958 to 37,701 bytes on Linux.
+
+To repeat, build the baseline and updated query executables in separate
+source trees, then run the following command with fresh output.
+
+```sh
+python3 -B bench/agent_projection.py --before ../h0-before/build/agent-query --after build/agent-query --out projection.json
+```

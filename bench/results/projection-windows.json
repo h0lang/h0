@@ -1,0 +1,197 @@
+{
+  "host": "Windows",
+  "machine": "AMD64",
+  "rounds": 5,
+  "programs": {
+    "before": "5152abd7a17614a177d5ed2881e091408f52242aaee505619caf24d24ed7b274",
+    "after": "ebc496191cf1a61eb58b353583f40dafd257c398dafaf0f8c9e683f9f3b77146"
+  },
+  "cases": [
+    {
+      "shape": "flat",
+      "width": 12000,
+      "paths": 256,
+      "records": 12,
+      "input_bytes": 2646023,
+      "output_bytes": 27972,
+      "input_sha256": "3b2f37601653c5b21ed197f9c3491e5f15c8bb9e3b51b8091f8ebfbb57c2c9bd",
+      "output_sha256": "09a95d87948e7e05cc7d2cf1f0ae035345c10ae0866bd96e7cd4b20fb727b24b",
+      "samples_ms": {
+        "before": [
+          1049.306,
+          1038.112,
+          1359.685,
+          1508.091,
+          1538.446
+        ],
+        "after": [
+          31.116,
+          30.59,
+          40.931,
+          43.013,
+          51.324
+        ]
+      },
+      "median_ms": {
+        "before": 1359.685,
+        "after": 40.931
+      },
+      "speedup": 33.219
+    },
+    {
+      "shape": "catalog",
+      "width": 4096,
+      "paths": 256,
+      "records": 24,
+      "input_bytes": 4396110,
+      "output_bytes": 48587,
+      "input_sha256": "09598b442b134d1f5d60582d738d7518703fd703432caf1e8bc9a4028a873349",
+      "output_sha256": "c7eb8a20d583aa6cceb4c76d9829059202ffcb87d8013ceeea46cbc8d31220d4",
+      "samples_ms": {
+        "before": [
+          1094.479,
+          1147.897,
+          1000.225,
+          1091.019,
+          1128.469
+        ],
+        "after": [
+          57.485,
+          51.198,
+          48.525,
+          45.802,
+          57.702
+        ]
+      },
+      "median_ms": {
+        "before": 1094.479,
+        "after": 51.198
+      },
+      "speedup": 21.377
+    },
+    {
+      "shape": "escaped",
+      "width": 1024,
+      "paths": 128,
+      "records": 32,
+      "input_bytes": 1261275,
+      "output_bytes": 32782,
+      "input_sha256": "793d548af9d8d5f3b05500599a2bbc5a4c4a2148dd897f6f8039e31ebd21b9de",
+      "output_sha256": "64bb27a7476b01bfd9eb7392ad2e001af5e0b061cab873a928fc197bc272b343",
+      "samples_ms": {
+        "before": [
+          738.166,
+          785.5,
+          475.781,
+          410.133,
+          438.026
+        ],
+        "after": [
+          81.084,
+          55.367,
+          31.91,
+          25.854,
+          34.775
+        ]
+      },
+      "median_ms": {
+        "before": 475.781,
+        "after": 34.775
+      },
+      "speedup": 13.682
+    },
+    {
+      "shape": "array",
+      "width": 4096,
+      "paths": 256,
+      "records": 64,
+      "input_bytes": 7538654,
+      "output_bytes": 175091,
+      "input_sha256": "762c80ee2cdd2af5f3b3b25c7122883be0f0fca416be66934ed8ee39d619afba",
+      "output_sha256": "ec2ae7d6ceaca91ca812396cb723eaf52a2292d8878db4e2dbaf3d17f4b2d988",
+      "samples_ms": {
+        "before": [
+          151.289,
+          149.577,
+          142.376,
+          133.076,
+          157.654
+        ],
+        "after": [
+          85.742,
+          74.834,
+          52.134,
+          56.286,
+          80.682
+        ]
+      },
+      "median_ms": {
+        "before": 149.577,
+        "after": 74.834
+      },
+      "speedup": 1.999
+    },
+    {
+      "shape": "catalog",
+      "width": 16,
+      "paths": 32,
+      "records": 2048,
+      "input_bytes": 3213098,
+      "output_bytes": 527910,
+      "input_sha256": "3c4e3b006da9258c5243beec9576cc320d3630ffad0cae61e59fb04409dbad87",
+      "output_sha256": "c5e30da58a99783405692c8a873bce5cdd4a7734c4e31163e4d2dcaf869c8707",
+      "samples_ms": {
+        "before": [
+          130.876,
+          108.145,
+          92.076,
+          90.714,
+          84.547
+        ],
+        "after": [
+          110.607,
+          88.752,
+          64.81,
+          59.54,
+          72.512
+        ]
+      },
+      "median_ms": {
+        "before": 92.076,
+        "after": 72.512
+      },
+      "speedup": 1.27
+    },
+    {
+      "shape": "catalog",
+      "width": 4096,
+      "paths": 4,
+      "records": 64,
+      "input_bytes": 11287967,
+      "output_bytes": 2392,
+      "input_sha256": "082d62c7c79738f706e7a5bc1da0ccc1047472a70ddee8f018e9b9c2f872a665",
+      "output_sha256": "79228e7d2f22e81f904302b095289e0f6c3279d0bb18e8fc856beafe6e9d8f27",
+      "samples_ms": {
+        "before": [
+          103.993,
+          85.958,
+          81.041,
+          90.619,
+          100.208
+        ],
+        "after": [
+          84.512,
+          65.578,
+          70.98,
+          60.171,
+          71.387
+        ]
+      },
+      "median_ms": {
+        "before": 90.619,
+        "after": 70.98
+      },
+      "speedup": 1.277
+    }
+  ]
+}

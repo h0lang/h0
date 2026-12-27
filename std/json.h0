@@ -16,7 +16,10 @@
 2-jn'a ?EBab45 +b1 ?GbZa.수 cBab ?O<c48>c57.수 ?Ec48	1	1 +b1 b:jd	ab ?A<bZaEBab46	3 c+b1 b:jd	ac ?Ebc.수 ?A<bZaOEBab69EBab101	5 +b1 ?A<bZaOEBab43EBab45 +b1 cb b:jd	ab ?Ebc.수 b
 2-jd'a W<bZa	3 cBab ?O<c48>c57' +b1 b
 2-j8'a +b1 W<bZa( b:jplain	ab ?GbZa.수 ?EBab34.+b1 ?GBab128( c:jutf	ab ?!:u3	Vabc.수 bc ?GbZa.수 ?EBab34.+b1 ) ?ODBab92G+b1Za.수 cBa+b1 ?OOOOOOOEc34Ec92Ec110Ec47Ec98Ec102Ec114Ec116( +b2 ` ) ?Dc117.수 d:je	ab ?Ed수.d bTd21 ) 수
-2-jk'ab ?O<Za2DBa0	34.0 c1 d0 W<cZa( eBac ?Ee34.AE+c1ZaEdZb ?GdZb.0 ?AA<e128Ge32De92( ?DeBbd.0 +c1 +d1 ` ) f:jp	ac g:u4	bd ?OOEf수Eg수D&f2097151&g2097151.0 cTf21 dTg21 ) 0
+# An escape strictly increases UTF-8 length on the wire. At equal byte
+# lengths a different raw suffix excludes a match. Still decode a match
+# candidate so a literal backslash in the requested key remains literal.
+2-jk'ab ?O<Za2DBa0	34.0 ?<-Za2Zb.0 ?AAE-Za2ZbGZb4D\B4a-Za5\B4b-Zb4.0 c1 d0 W<cZa( eBac ?Ee34.AE+c1ZaEdZb ?GdZb.0 ?AA<e128Ge32De92( ?DeBbd.0 +c1 +d1 ` ) f:jp	ac g:u4	bd ?OOEf수Eg수D&f2097151&g2097151.0 cTf21 dTg21 ) 0
 2-jp'a ?GbZa.수 cBab ?<c32.수 ?Ec92.:je	ab :u4	ab
 2-je'a +b1 ?GbZa.수 cBab ?Dc117	9 d0 ?OOEc34Ec47Ec92dc ?Ec98 d8 ?Ec102 d12 ?Ec110 d10 ?Ec114 d13 ?Ec116 d9 ?!d.수 .|S+b1	21d +b1 d:jf	ab ?Ed수.d +b4 ?AGd56320Ld57343.수 ?AGd55296Ld56319	5 ?O<-Zab6D\B2ab	30044.수 e:jf	a+b2 ?O<e56320>e57343.수 d++65536S-d55296	10-e56320 +b6 |Sb21d
 2-jf'a ?>4-Zab.수 c0 d0 W<d4	6 eBa+bd ?O<e48>e102.수 e\iLe57-e48+10-&e95	65 ?OO>e15A>Ba+bd57<Ba+bd65A>Ba+bd70<Ba+bd97.수 c|Sc4e +d1 c
