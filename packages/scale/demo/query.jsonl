@@ -1,0 +1,3 @@
+["/job/title",{"job":{"title":"hello"}}]
+[["/usage/input_tokens","/answer","/trace"],{"usage":{"input_tokens":7},"answer":null}]
+["/a~1b",{"a/b":0,"keep":true},42]

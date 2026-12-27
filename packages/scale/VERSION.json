@@ -1,0 +1,179 @@
+{
+  "build": {
+    "build/h0-linux-x64": "89dddc7c7bb852953dc291961495a93645c4a6561d3860b5346885f49959f978",
+    "build/h0-windows-x64.exe": "0978fddacdd8f6cd6c3366aa80205fbce9d8190c2678cf684411b2d86aa6b672",
+    "build/stage1.h0": "d3685f00e3ad2d4bd42c5766865cec67349f1fcc9477619f27d8b1d63cb36683"
+  },
+  "products": {
+    "bin/linux/agent-batches": {
+      "bytes": 896,
+      "resolved_sha256": "8207d788046a311de6fe77fb7f211a97ae2d769d56fd40173ea1e778309ba421",
+      "sha256": "d6b1f601d23da5dd2052cff57a98034bd92ba6b7158f17d2d7b422513d6b0460",
+      "source": "examples/agent-batches.h0"
+    },
+    "bin/linux/agent-budget": {
+      "bytes": 832,
+      "resolved_sha256": "6b80d2e0d9cfb847e4fa41744fc5a3dd9a728d1fd29c21c7ae9022e21c33beeb",
+      "sha256": "0b28dbf7426054e37c0ec696634a77f9b590f8ee051bd861f5bb3eba6f92038a",
+      "source": "examples/agent-budget.h0"
+    },
+    "bin/linux/agent-echo": {
+      "bytes": 50942,
+      "resolved_sha256": "6257f03e8eb7982735c9059442281f2cd0ab70cdd7561755f19e6c2196c01f63",
+      "sha256": "04156a95d0bfb0230f64369e3465814b88a3b88c6d2d77b78541aeb51cbb7e80",
+      "source": "examples/agent-echo.h0"
+    },
+    "bin/linux/agent-events": {
+      "bytes": 17612,
+      "resolved_sha256": "a78dda557446108621e317c7361e5fb3c343094b1922dc8e35683eb9efcbe57f",
+      "sha256": "29ce499654b158e046b1456395081c82931f2a449a63924fb1e464a98b3bd2bc",
+      "source": "examples/agent-events.h0"
+    },
+    "bin/linux/agent-frame": {
+      "bytes": 22339,
+      "resolved_sha256": "a781e05349545751ec5280ceb2eabf98ad20569b3b5a1f539ed21f384b59ccd5",
+      "sha256": "b16585c94863c505b4a912519eb50c2bbd478cfa2e829972dbd8f90f4051ef69",
+      "source": "examples/agent-frame.h0"
+    },
+    "bin/linux/agent-lines": {
+      "bytes": 4519,
+      "resolved_sha256": "67b23552a5e69d22476f3feba98a965da5d474aee6ba326a4f98b607658b1381",
+      "sha256": "d49f735299ba4ba408132c90dd7bb6e7f5b1213fc599dc664abfefa061a27749",
+      "source": "examples/agent-lines.h0"
+    },
+    "bin/linux/agent-mcp": {
+      "bytes": 65783,
+      "resolved_sha256": "95559d8da2767cd811cd3082004e69984f422ed3bb50c1ceee036e839fbeac08",
+      "sha256": "cb1d5655584de172cdd1c41352eddae70ef729c61b65e7c54f999caec027fa86",
+      "source": "examples/agent-mcp.h0"
+    },
+    "bin/linux/agent-query": {
+      "bytes": 37701,
+      "resolved_sha256": "485af71181d2004bc23850d8defd7292bbd06aed31cd6e64862610b8cf4fb4da",
+      "sha256": "d1ece4e821c9052180b58b9fbfb011b5a33620aedbf86296f0de1030a5808bf1",
+      "source": "examples/agent-query.h0"
+    },
+    "bin/linux/agent-traffic": {
+      "bytes": 5538,
+      "resolved_sha256": "97f80ab5899787d6f2f9c4079a1531f4ea7c9414fa2294dbe7eb20474184d34b",
+      "sha256": "db04be6c87ab74eacf639586bc5c146dd671f47f8d696adfc3b7a01c6b5d658c",
+      "source": "examples/agent-traffic.h0"
+    },
+    "bin/linux/agent-usage": {
+      "bytes": 31388,
+      "resolved_sha256": "d9bf6580916ac907e7106a377ff3f73285c58062dc8d7c5297cb42c7f3c26a1e",
+      "sha256": "35f4b8a814e451d14f909dc386d01af2d28fcabd980b7fba734e659167387a7c",
+      "source": "examples/agent-usage.h0"
+    },
+    "bin/linux/batch-tools": {
+      "bytes": 76311,
+      "resolved_sha256": "8706adbbc60a893557c9070593f97bfd21d341a733ab0b0410879975bf25b984",
+      "sha256": "841aff3db96df8c52de993ab6e566f96c89e9c53f4523c8c4527f2cb32325ea4",
+      "source": "generated/batch-tools.h0"
+    },
+    "bin/linux/budget-tools": {
+      "bytes": 64600,
+      "resolved_sha256": "158f6ea52be0029f9f30767d0f7921da8b76e1b13dbd6da8f41e4656487bc6ab",
+      "sha256": "a504eb6712e4272205f6f50aee4a24d021f274660a51815223331cf8c2ca2fea",
+      "source": "generated/budget-tools.h0"
+    },
+    "bin/linux/data-tools": {
+      "bytes": 69050,
+      "resolved_sha256": "ac37ab9d88bc3ed2a9642bc12e3b3deb57281aed0e5e109fcd9914990390ff7c",
+      "sha256": "1ebdce5bbb095f67da34ce0df062bbbd88b974921d1de966d8b0df9cd6b13621",
+      "source": "generated/data-tools.h0"
+    },
+    "bin/linux/generated-tools": {
+      "bytes": 78531,
+      "resolved_sha256": "8d11aeebf7b2bb034c2c9937d09faf0bb116ee41425cb54c46437b8cc2019308",
+      "sha256": "9d849fb75318342491a5801c58a43506c25ef36ec23b8f910316620bd2a88794",
+      "source": "generated/generated-tools.h0"
+    },
+    "bin/windows/agent-batches.exe": {
+      "bytes": 2048,
+      "resolved_sha256": "8207d788046a311de6fe77fb7f211a97ae2d769d56fd40173ea1e778309ba421",
+      "sha256": "bb0e6645c2daa91e22411fd712a0ffa01e5857538b8f3126ce1c8de11c930569",
+      "source": "examples/agent-batches.h0"
+    },
+    "bin/windows/agent-budget.exe": {
+      "bytes": 2048,
+      "resolved_sha256": "6b80d2e0d9cfb847e4fa41744fc5a3dd9a728d1fd29c21c7ae9022e21c33beeb",
+      "sha256": "48aec89553ce354f928cde089a0459df60229638d69ad9d313898c824200a7aa",
+      "source": "examples/agent-budget.h0"
+    },
+    "bin/windows/agent-echo.exe": {
+      "bytes": 52224,
+      "resolved_sha256": "6257f03e8eb7982735c9059442281f2cd0ab70cdd7561755f19e6c2196c01f63",
+      "sha256": "235d5ef7a86bd547e0c5e178d56add03f3c9b7ef94fb6e37823e5bc62414040a",
+      "source": "examples/agent-echo.h0"
+    },
+    "bin/windows/agent-events.exe": {
+      "bytes": 18944,
+      "resolved_sha256": "a78dda557446108621e317c7361e5fb3c343094b1922dc8e35683eb9efcbe57f",
+      "sha256": "7fa64c58a19619b3ecb1cb8380fbf537690dd5f142c8d079b56786fde1a64d87",
+      "source": "examples/agent-events.h0"
+    },
+    "bin/windows/agent-frame.exe": {
+      "bytes": 23552,
+      "resolved_sha256": "a781e05349545751ec5280ceb2eabf98ad20569b3b5a1f539ed21f384b59ccd5",
+      "sha256": "43b562178f4fea052a8ec245032174ff573d45a6bd6500c9229fc646294fc561",
+      "source": "examples/agent-frame.h0"
+    },
+    "bin/windows/agent-lines.exe": {
+      "bytes": 5632,
+      "resolved_sha256": "67b23552a5e69d22476f3feba98a965da5d474aee6ba326a4f98b607658b1381",
+      "sha256": "b562e5835de48ae67487a765fbdebbb2f2f3c161fef8812749476dca43764999",
+      "source": "examples/agent-lines.h0"
+    },
+    "bin/windows/agent-mcp.exe": {
+      "bytes": 67072,
+      "resolved_sha256": "95559d8da2767cd811cd3082004e69984f422ed3bb50c1ceee036e839fbeac08",
+      "sha256": "b87a0ac218245d516d3264036ff08699ed952645973bdc9ae4bd32791991cb6d",
+      "source": "examples/agent-mcp.h0"
+    },
+    "bin/windows/agent-query.exe": {
+      "bytes": 38912,
+      "resolved_sha256": "485af71181d2004bc23850d8defd7292bbd06aed31cd6e64862610b8cf4fb4da",
+      "sha256": "ebc496191cf1a61eb58b353583f40dafd257c398dafaf0f8c9e683f9f3b77146",
+      "source": "examples/agent-query.h0"
+    },
+    "bin/windows/agent-traffic.exe": {
+      "bytes": 7168,
+      "resolved_sha256": "97f80ab5899787d6f2f9c4079a1531f4ea7c9414fa2294dbe7eb20474184d34b",
+      "sha256": "c3c8767d1746bbd8df417199e80a05e63672a8abd59a1c1784b42bc63157cf7b",
+      "source": "examples/agent-traffic.h0"
+    },
+    "bin/windows/agent-usage.exe": {
+      "bytes": 32768,
+      "resolved_sha256": "d9bf6580916ac907e7106a377ff3f73285c58062dc8d7c5297cb42c7f3c26a1e",
+      "sha256": "847ad90b25e1f4fb360818e400a7c8a1b0be108c9c9ca4b4962b0aa39216d52f",
+      "source": "examples/agent-usage.h0"
+    },
+    "bin/windows/batch-tools.exe": {
+      "bytes": 77824,
+      "resolved_sha256": "8706adbbc60a893557c9070593f97bfd21d341a733ab0b0410879975bf25b984",
+      "sha256": "2851564802c3273c12dd70497c440d23a833d4deb67cd11cce7e2de6868ca300",
+      "source": "generated/batch-tools.h0"
+    },
+    "bin/windows/budget-tools.exe": {
+      "bytes": 66048,
+      "resolved_sha256": "158f6ea52be0029f9f30767d0f7921da8b76e1b13dbd6da8f41e4656487bc6ab",
+      "sha256": "6d59ef06636355f14f1f0b787bde1ceeb87cb867fc6fc245fb53a90eca934fce",
+      "source": "generated/budget-tools.h0"
+    },
+    "bin/windows/data-tools.exe": {
+      "bytes": 70144,
+      "resolved_sha256": "ac37ab9d88bc3ed2a9642bc12e3b3deb57281aed0e5e109fcd9914990390ff7c",
+      "sha256": "0216a1155f9e642820a0ac52c845567934fc0b14f6dd9401b7339f3a9406aa81",
+      "source": "generated/data-tools.h0"
+    },
+    "bin/windows/generated-tools.exe": {
+      "bytes": 79872,
+      "resolved_sha256": "8d11aeebf7b2bb034c2c9937d09faf0bb116ee41425cb54c46437b8cc2019308",
+      "sha256": "75f51cfcd414916f0ff7f70562682eb4cdfe74d996edb54a9316558fb7631962",
+      "source": "generated/generated-tools.h0"
+    }
+  },
+  "source": "b31e665772568d5e2efc0928d7d6f395358f7812",
+  "tree": "37cb6d6e6f5a26a14bf0f541daa1b2bf2b292a39"
+}
