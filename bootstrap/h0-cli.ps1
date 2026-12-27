@@ -3,10 +3,14 @@ $ErrorActionPreference = "Stop"
 # current path contains brackets. Honor the caller's actual directory.
 if ($env:H0_CMD_ENTRY -eq '1') {
     $env:H0_CMD_ENTRY = $null
+    $env:H0_CMD_SCRIPT = $null
+    $env:H0_CMD_COUNT = $null
     Set-Location -LiteralPath ([Environment]::CurrentDirectory)
 }
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot 'native-process.ps1')
+$helper = Join-Path $PSScriptRoot 'native-process.ps1'
+if ($PSVersionTable.PSVersion.Major -lt 6) { $helper = [Management.Automation.WildcardPattern]::Escape($helper) }
+. $helper
 $Command = if ($args.Count -gt 0) { [string]$args[0] } else { "help" }
 $Rest = @(if ($args.Count -gt 1) { $args[1..($args.Count - 1)] })
 
@@ -251,11 +255,11 @@ switch ($Command) {
     "-h"   { Show-Help; exit 0 }
     "--help" { Show-Help; exit 0 }
     "self-host" {
-        & (Join-Path $PSScriptRoot "rebuild.ps1") -FixedPoint
+        & (Get-H0CommandPath (Join-Path $PSScriptRoot "rebuild.ps1")) -FixedPoint
         exit $LASTEXITCODE
     }
     "verify" {
-        & (Join-Path $PSScriptRoot "verify.ps1")
+        & (Get-H0CommandPath (Join-Path $PSScriptRoot "verify.ps1"))
         exit $LASTEXITCODE
     }
     "build" {
@@ -312,7 +316,7 @@ switch ($Command) {
                 try { Write-CompileFailureDiagnostic $compiler 0 $prep.Path $src $code | Out-Null } catch { }
                 exit $code
             }
-            & $tmpExe @runArgs
+            & (Get-H0CommandPath $tmpExe) @runArgs
             exit $LASTEXITCODE
         } finally {
             Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
@@ -348,7 +352,7 @@ switch ($Command) {
             try {
                 $code = Invoke-Mode $compiler 0 $prep.Path $tmpExe
                 if ($code -ne 0) { $failed++; continue }
-                & $tmpExe
+                & (Get-H0CommandPath $tmpExe)
                 if ($LASTEXITCODE -ne 0) { $failed++ }
             } finally {
                 Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue
@@ -372,7 +376,7 @@ switch ($Command) {
         try {
             $code = Invoke-Mode $compiler 0 $src $tmpExe
             if ($code -ne 0) { exit $code }
-            & $tmpExe
+            & (Get-H0CommandPath $tmpExe)
             exit $LASTEXITCODE
         } finally { Remove-Item -LiteralPath $tmpExe -Force -ErrorAction SilentlyContinue }
     }

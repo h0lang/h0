@@ -4,7 +4,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot 'native-process.ps1')
+$helper = Join-Path $PSScriptRoot 'native-process.ps1'
+if ($PSVersionTable.PSVersion.Major -lt 6) { $helper = [Management.Automation.WildcardPattern]::Escape($helper) }
+. $helper
 if (![IO.Path]::IsPathRooted($Output)) { $Output = Join-Path $root $Output }
 [IO.Directory]::CreateDirectory($Output) | Out-Null
 

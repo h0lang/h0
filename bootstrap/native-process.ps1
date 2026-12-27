@@ -15,6 +15,15 @@ if ([Console]::IsOutputRedirected) {
     $h0Stdout = New-H0TextWriter ([Console]::OpenStandardOutput())
 }
 
+# The call operator treats brackets in command paths as wildcards on
+# Windows PowerShell. PowerShell 7 takes the same paths literally.
+function Get-H0CommandPath([string]$Path) {
+    if ($PSVersionTable.PSVersion.Major -lt 6) {
+        return [Management.Automation.WildcardPattern]::Escape($Path)
+    }
+    return $Path
+}
+
 # Process.Start constructs a text writer even for callers that only use
 # StandardInput.BaseStream. On .NET Framework with console CP 65001 it
 # flushes a UTF-8 BOM before our first byte. That breaks sources and the
@@ -64,7 +73,7 @@ function Invoke-H0NativeFile {
     param(
         [string]$Executable, [string]$Arguments, [string]$WorkingDirectory,
         [string]$InputPath, [string]$OutputPath,
-        [string]$PublishFor, [string]$ErrorPath
+        [string]$PublishFor, [string]$ErrorPath, [hashtable]$ChildEnvironment
     )
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = $Executable
@@ -76,6 +85,11 @@ function Invoke-H0NativeFile {
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     $start.StandardErrorEncoding = [Text.Encoding]::UTF8
+    if ($ChildEnvironment) {
+        foreach ($key in $ChildEnvironment.Keys) {
+            $start.EnvironmentVariables[$key] = $ChildEnvironment[$key]
+        }
+    }
     $source = if ($InputPath) { [IO.File]::OpenRead($InputPath) }
     $reply = [IO.MemoryStream]::new()
     $child = $null
