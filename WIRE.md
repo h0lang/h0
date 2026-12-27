@@ -8,7 +8,7 @@ Use a [compiler built from this source](README.md). The frozen seeds bootstrap t
 2has_code'a {kind(a,b) && code(a,b) != 0}
 ```
 
-Each expression is one scalar operand. Receivers are live registers `a` through `z`. Offsets count bytes from zero. A named scalar function can take shared byte arguments in their declared positions. Supply each shared argument as a single register. The compiler checks its view type and lifetime. Continue to use Tape statements for mutation and typed calls.
+Each expression is one scalar operand. Receivers are live registers `a` through `z` or a [named input](NAMED-FORMULAS.md), for example `{|data,offset|data.be16(offset,0)}`. Offsets count bytes from zero. A named scalar function can take shared byte arguments in their declared positions. Supply each shared argument as a single register or the corresponding input name. The compiler checks its view type and lifetime. Continue to use Tape statements for mutation and typed calls.
 
 | Operation | Formula | Tape |
 | --- | --- | --- |

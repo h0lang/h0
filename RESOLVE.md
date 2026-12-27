@@ -31,7 +31,8 @@ a signature in the source.
   `--with file.h0` arguments in the same order as a normal build.
   The compiler then selects the actual standard modules and platform
   declarations, including transitive dependencies. The standard header
-  accepts digits, lowercase letters and uppercase `S`. Other uppercase
+  accepts digits, lowercase letters, uppercase `S` (scalar helpers) and
+  uppercase `M` (MCP stdio tools). Other uppercase
   letters and punctuation that accidentally mapped to modules in older
   compilers now produce E105.
 * `resolve` exports the prepared input. Resolution alone does not type
