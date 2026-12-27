@@ -54,6 +54,16 @@ and `{"value":null}` in both structured and text content. Request 5
 returns `isError` with the text `{"code":1}`. The process can handle
 another request after this error.
 
+## Process an array in one call
+
+Use [`#tool[]`](TOOL-BATCH.md) above a side-effect-free function to
+apply it to up to 1,024 argument objects in order. The input is
+`{"items":[...]}` and the result is `{"value":[...]}`. The compiler
+generates the nested schemas and buffers the array until every row
+succeeds. Earlier calls cannot be rolled back if a later row fails.
+The [batch example](examples/tools/batch.h0) covers numbers, UTF-8,
+JSON, missing bytes and error codes.
+
 ## JSON arguments and text or JSON results
 
 The [data library](examples/tools/data.h0) provides five tools with

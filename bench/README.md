@@ -66,6 +66,16 @@ The timer includes Python traversal, transport and canonicalization.
 Self and host neighbors are omitted on both sides to match focus.
 The benchmark refuses to report times for different results.
 
+## Native tool batches
+
+Run `python -B -S bench/agent_tool_batch.py --out NEW` after rebuilding
+the compiler. The [tool report](../TOOL-BATCH.md#when-grouping-helps)
+compares direct, synchronous stdio calls for identical H0 function bodies
+with `#tool` and `#tool[]`. Use `--rows`, `--sizes` and `--rounds` to vary
+the inputs. The [Windows](results/tool-batch-windows.json) and
+[Linux](results/tool-batch-linux.json) captures include the cost of
+sending one item in a batch.
+
 ## Project refactor over MCP and JSON Lines
 
 Use the same two checkouts as above and the optional Python packages
@@ -109,8 +119,12 @@ edits and return the same caller distances and reconstructed source.
 For a client that knows the tool names in advance the separate `jsonl`
 run has no discovery tokens.
 
-See the seven-run [Windows](results/project-stdio-windows.json) and
-[Linux](results/project-stdio-linux.json) captures. They include every
+See the seven-run [Windows](results/project-preview-windows.json) and
+[Linux](results/project-preview-linux.json) captures from the compiler
+with `#tool[]`. The [Windows](results/project-stdio-windows.json) and
+[Linux](results/project-stdio-linux.json) runs from the
+[preceding compiler](https://github.com/h0lang/h0/commit/6de6c9049c3542fd713361c3e559c29bcb511351)
+use the same project adapter. They include every
 sample, package versions and the hashes of the measured project modules.
 The compiler inputs and SDK placement follow the setup below.
 
