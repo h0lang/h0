@@ -14,7 +14,7 @@ import tarfile
 import zipfile
 
 
-SOURCE = "65513f3b4f27a5b15247be0dd9b1a0619252b2a2"
+SOURCE = "5eb6b335eb1d2038987c60c78264d80a9b5245f1"
 STEM = "h0-agent-scale-x64"
 STAMP = datetime(2026, 12, 27, tzinfo=timezone.utc)
 BUILD = {

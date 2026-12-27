@@ -1,6 +1,6 @@
 # H0 agent tools for Windows and Linux x64
 
-[한국어 시작 가이드](START.ko.md) · [Source](https://github.com/h0lang/h0/tree/65513f3b4f27a5b15247be0dd9b1a0619252b2a2) · [SHA256SUMS](SHA256SUMS) · [Build record](VERSION.json)
+[한국어 시작 가이드](START.ko.md) · [Source](https://github.com/h0lang/h0/tree/5eb6b335eb1d2038987c60c78264d80a9b5245f1) · [SHA256SUMS](SHA256SUMS) · [Build record](VERSION.json)
 
 This preview comes from the pinned source commit above. This branch holds
 distribution files alongside an older working tree. Use the source inside
@@ -9,8 +9,8 @@ releases are unchanged.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [Windows ZIP](h0-agent-scale-x64.zip) | 2,639,764 | `0b6479816f49e49437da1cda0f2821a9f2a9792ba8f02877afa36cc3d31e5da8` |
-| [Linux tar.gz](h0-agent-scale-x64.tar.gz) | 2,453,658 | `1d69c42f223144ef3ab37f7f37d439e5ae9beec5b8561df5c77e2f7f341bd3f4` |
+| [Windows ZIP](h0-agent-scale-x64.zip) | 2,640,424 | `6de24adb234a521fc3d7efa0c08a234b17fef8bf397afa86fe887d957e7da99a` |
+| [Linux tar.gz](h0-agent-scale-x64.tar.gz) | 2,454,176 | `b46b463e0d6406aa65f3e54f3b0b2f4b812ce48cff45bf1f92604080dc5e8297` |
 
 Compare the file digest with the expected value before unpacking. Use
 `Get-FileHash -Algorithm SHA256 .\h0-agent-scale-x64.zip` in PowerShell or
@@ -18,10 +18,10 @@ Compare the file digest with the expected value before unpacking. Use
 contain the same 646 files. The tar archive preserves executable modes.
 Extract to a fresh directory and change to the `h0` folder inside it.
 
-This build handles Korean characters, spaces and brackets in Windows
-installation paths. When a build fails, an existing output stays intact.
+The Windows CLI works with code pages 65001 and 949 and handles Korean
+characters, spaces and brackets in installation paths. When a build fails, an existing output stays intact.
 Check the exit status before running the result. See the
-[Windows CLI measurement](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/bench/README.md#windows-command-startup).
+[Windows CLI measurement](https://github.com/h0lang/h0/blob/5eb6b335eb1d2038987c60c78264d80a9b5245f1/bench/README.md#windows-command-startup).
 
 ## Try it
 
@@ -53,12 +53,12 @@ python -S -B examples/agent-plan/demo.py --out build/queue-demo --run
 
 Expect `8,4` for the original and `6,6` after reserving retry slots. A
 fresh directory holds both source trees, four executables, two receipts
-and the checked edit packet. See the [measured project workflow](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/AGENT-SCALE.md)
-and [native call comparison](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/TOOL-BATCH.md).
+and the checked edit packet. See the [measured project workflow](https://github.com/h0lang/h0/blob/5eb6b335eb1d2038987c60c78264d80a9b5245f1/AGENT-SCALE.md)
+and [native call comparison](https://github.com/h0lang/h0/blob/5eb6b335eb1d2038987c60c78264d80a9b5245f1/TOOL-BATCH.md).
 
 ## Rebuild the archives
 
-Obtain a separate Git checkout at `65513f3b4f27a5b15247be0dd9b1a0619252b2a2` and build the
+Obtain a separate Git checkout at `5eb6b335eb1d2038987c60c78264d80a9b5245f1` and build the
 compilers from its seeds with `./h0 self-host` or `.\h0.cmd self-host`. The checkout's `build/` directory must contain
 the assembled `stage1.h0` and both target compilers matching
 [VERSION.json](VERSION.json). The [builder](assemble.py) uses Python's
