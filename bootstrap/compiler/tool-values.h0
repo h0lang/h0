@@ -1,0 +1,9 @@
+# Slot 72 selects a byte result (1 UTF-8, 2 raw JSON). Slot 73 masks
+# shared inputs which are spans of JSON values instead of decoded text.
+# Only the final register can be a writable output. It is never an input.
+2-tgReplySchema'a"b ?EBa72	1( Y:tgAdd	b\b"\"type\":" ?EBa3	126	1	1 Y:tgAdd	b\b"[\"string\",\"null\"]" Y:tgAdd	b\b"\"string\"" ) :tgAdd	b\b"}},\"required\":[\"value\"]}}"
+3-tgRawInput'c"a Y:tgByte	ab Y:tgAdd	a\b":mRaw\tab\\b\"/" Y:tgAdd	ac Y:tgAdd	a\b"\" ?E" Y:tgByte	ab Y:tgAdd	a\b"수.:mFail\tab\\b\"Missing or duplicate argument " Y:tgAdd	ac :tgAdd	a\b".\" "
+2-tgRawView"a Y:tgAdd	a\b"VaT" Y:tgByte	ab Y:tgAdd	a\b"32&" Y:tgByte	ab :tgAdd	a\b"4294967295"
+# Append the implicit last argument only for handlers with a byte result.
+# The result lives in $26 while message and index are staged for reply.
+3-tgReply'b"a ?Bb72( Y:tgByte	ac Y:tgAdd	a\b" .:mBuffer" ?EBb3	126 Y:tgAdd	a\b"Option" ?EBb3	59 Y:tgAdd	a\b"Outcome" Y:tgAdd	a\b"\tab" Y:tgByte	ac Y:tgAdd	a\b"$26\t" .:tgByte	a+48Bb72 ) ?EBb3	126.:tgAdd	a\b" .:mOption\tab$26" ?EBb3	59.:tgAdd	a\b" .:mOutcome\tab$26" :tgAdd	a\b" .:mNumber\tab$26"

@@ -603,14 +603,27 @@ case "$cmd" in
         while [ "$#" -gt 0 ]; do
             case "$1" in
                 --target)
-                    [ "$#" -ge 2 ] && [ -z "$mode" ] || exit 2
-                    case "$2" in win) mode=0 ;; linux) mode=1 ;; *) exit 2 ;; esac
+                    if [ "$#" -lt 2 ] || [ -n "$mode" ]; then
+                        echo "h0 tools expects one value for --target (win or linux)" >&2
+                        exit 2
+                    fi
+                    case "$2" in
+                        win) mode=0 ;;
+                        linux) mode=1 ;;
+                        *) echo "h0 tools accepts --target win or --target linux" >&2; exit 2 ;;
+                    esac
                     shift 2 ;;
                 -o|--out)
-                    [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$out" ] || exit 2
+                    if [ "$#" -lt 2 ] || [ -z "$2" ] || [ -n "$out" ]; then
+                        echo "h0 tools expects one new output path after -o" >&2
+                        exit 2
+                    fi
                     out=$2; shift 2 ;;
                 --schema|--emit-source)
-                    [ "$format" = binary ] || exit 2
+                    if [ "$format" != binary ]; then
+                        echo "h0 tools accepts only one of --schema and --emit-source" >&2
+                        exit 2
+                    fi
                     format=$1; shift ;;
                 *) echo "unknown option: $1" >&2; exit 2 ;;
             esac

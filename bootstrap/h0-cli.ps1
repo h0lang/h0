@@ -641,12 +641,16 @@ switch ($Command) {
         $target = $null
         for ($i = 1; $i -lt $Rest.Count; $i++) {
             $flag = $Rest[$i]
-            if ($flag -cin @("--schema", "--emit-source") -and $format -eq "binary") {
+            if ($flag -cin @("--schema", "--emit-source")) {
+                if ($format -ne "binary") { throw "h0 tools accepts only one of --schema and --emit-source" }
                 $format = $flag
                 continue
             }
+            if ($flag -ceq "--target" -and ($target -or ($i + 1) -ge $Rest.Count -or $Rest[$i + 1] -cnotin @("win", "linux"))) {
+                throw "h0 tools accepts --target win or --target linux once"
+            }
             if (++$i -ge $Rest.Count -or !$Rest[$i]) { throw "expected an option value" }
-            if ($flag -ceq "--target" -and !$target -and $Rest[$i] -cin @("win", "linux")) {
+            if ($flag -ceq "--target") {
                 $target = $Rest[$i]
             }
             elseif (!$destination -and $flag -cin @("-o", "--out")) {

@@ -1,0 +1,11 @@
+>+j
+#tool document:json path -> json | Get an existing value at a JSON Pointer. An empty path selects the whole document.
+3pick'ab"c; dM1048576 e:j0	ad ?Ee수.F6 C:jR	ad0b( g:j5	df hTg32 i&g4294967295 j-ih ?>jZc.F8 Kcj ]kVahi .Ij )( .Ff )
+#tool document:json path -> text | Decode the selected string. Return null if absent, non-string or larger than the buffer.
+3read_text'ab"c~ dM1048576 e:j0	ad ?Ee수.J f:jText	ad0bc ?Ef수.J Hf
+#tool document:json | Count the input bytes of a JSON value, including quotes on strings.
+1json_bytes'a {|document|document.len}
+#tool left right -> text | Join two strings if they fit in the reply buffer.
+3join_text'ab"c; ?>+ZaZbZc.F8 KcZa( ]da KeZb ]fb ) I+ZaZb
+#tool document:json path value:json -> json | Replace an existing value. Return the updated document.
+4replace_value'abc"d; eM1048576 f:j0	ae ?Ef수.F6 gM1048576 h:jSet	aebcdg ?Eh수.F8 Ih

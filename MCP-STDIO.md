@@ -1,7 +1,7 @@
 # Serve local MCP tools in H0
 
-For functions returning u64, Option or Result, [generate the server](TOOL-EXPORT.md)
-from a `#tool` annotation. For custom inputs and replies, use the module below.
+For u64, Option, Result, text and JSON values, [generate the server](TOOL-EXPORT.md)
+from a `#tool` annotation. For direct control over dispatch and replies, use the module below.
 
 Start with [agent-echo.h0](examples/agent-echo.h0) for a single text tool.
 [agent-mcp.h0](examples/agent-mcp.h0) adds JSON selection, projection,
@@ -82,6 +82,8 @@ The old, manually bundled [std/mcp.h0](std/mcp.h0) helpers and
 | `mTool(...,name)` | Compare the decoded tool name to a byte view. |
 | `mArgs(...)`, `mArg(...,pointer)` | Get the arguments object or one of its descendants, or Max. The pointer is relative to the arguments. |
 | `mRead(...,pointer,dst)` | Decode a string to a byte buffer. Return its length or Max. An empty buffer requests a length measurement. |
+| `mRaw(...,pointer)` | Borrow the JSON span of a tool argument. High 32 bits hold the start, low 32 bits the exclusive end. Max indicates a failed lookup. |
+| `mBuffer(...,bytes,length,format)` | Send up to 65,536 bytes as a string (format 1) or one JSON value (format 2), wrapped in `value`. Use `mBufferOption` or `mBufferOutcome` for a tagged length. |
 | `mUint(...,pointer)` | Return an Option containing the exact unsigned integer. Zero and the maximum u64 are valid. |
 | `mNumber(...,n)`, `mOption(...,opt)`, `mOutcome(...,result)` | Wrap an unsigned integer or None as `value`. An Err becomes a tool error containing its numeric code. |
 | `mText(...,utf8)`, `mFail(...,utf8)` | Send text or an execution error with `isError` set. |
