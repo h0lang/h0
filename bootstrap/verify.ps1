@@ -1,6 +1,7 @@
 param([string]$Output = "build/verify")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'native-process.ps1')
 if (![IO.Path]::IsPathRooted($Output)) { $Output = Join-Path $root $Output }
 [IO.Directory]::CreateDirectory($Output) | Out-Null
 
@@ -11,9 +12,8 @@ $compiler = Join-Path $Output "h0-windows-x64.exe"
 function Build-Exe($SrcRel, $OutName) {
     $src = Join-Path $root $SrcRel
     $dst = Join-Path $Output $OutName
-    $p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-        -RedirectStandardInput $src -RedirectStandardOutput $dst -Wait -PassThru
-    if ($p.ExitCode -ne 0) { throw "Failed to build $SrcRel (exit $($p.ExitCode))" }
+    $rc = Invoke-H0NativeFile $compiler 0 $root $src $dst
+    if ($rc -ne 0) { throw "Failed to build $SrcRel (exit $rc)" }
     return $dst
 }
 
@@ -31,7 +31,7 @@ $bundles = @{
     "grep-repository.h0" = @("std/git-index.h0", "std/git-glob.h0", "std/git-paths.h0", "std/git-object.h0", "std/git-pack.h0", "std/regex-search.h0")
     "test-suite.h0"      = @("std/test.h0", "std/c-abi.h0")
 }
-$examples = Get-ChildItem (Join-Path $root "examples/*.h0") | Sort-Object Name
+$examples = Get-ChildItem -LiteralPath (Join-Path $root "examples") -Filter "*.h0" | Sort-Object Name
 $passed = 0; $winCount = 0; $linCount = 0; $rvCount = 0; $bundleCount = 0; $otherCount = 0; $failed = @()
 $tmpIn = Join-Path $Output "check.in.h0"
 $tmpOut = Join-Path $Output "check.out"
@@ -49,9 +49,8 @@ foreach ($ex in $examples) {
         $checkFile = $tmpIn
     }
     foreach ($mode in @(5, 6, 7, 9, 26)) {
-        $p = Start-Process -FilePath $compiler -ArgumentList $mode -WorkingDirectory $root -WindowStyle Hidden `
-            -RedirectStandardInput $checkFile -RedirectStandardOutput $tmpOut -RedirectStandardError $tmpErr -Wait -PassThru
-        if ($p.ExitCode -eq 0) {
+        $rc = Invoke-H0NativeFile $compiler $mode $root $checkFile $tmpOut -ErrorPath $tmpErr
+        if ($rc -eq 0) {
             $okAny = $true
             if ($isBundle) { $bundleCount++ }
             elseif ($mode -eq 5) { $winCount++ }
@@ -89,10 +88,9 @@ Write-Host "  [PASS] examples/base64.h0"
 # 3d. merkle-tape.h0 (Section-CAS / Merkle-Tape)
 $mtExe = Build-Exe "examples/merkle-tape.h0" "merkle-tape.exe"
 $mtOutFile = Join-Path $Output "mt.out"
-$p = Start-Process -FilePath $mtExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $mtOutFile -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "merkle-tape.exe failed with $($p.ExitCode)" }
-$mtLines = Get-Content $mtOutFile
+$rc = Invoke-H0NativeFile $mtExe '' $root (Join-Path $root "examples/sha256.h0") $mtOutFile
+if ($rc -ne 0) { throw "merkle-tape.exe failed with $rc" }
+$mtLines = Get-Content -LiteralPath $mtOutFile
 if ($mtLines.Count -ne 5 -or $mtLines[0] -notmatch "^root [0-9a-f]{64} 4$") {
     throw "merkle-tape unexpected output: $($mtLines -join ' | ')"
 }
@@ -105,13 +103,11 @@ if ($fib20 -ne "6765") { throw "self-carrier 20 expected 6765, got $fib20" }
 $scInfo = (& $scExe --h0-info | Out-String).Trim()
 if ($scInfo -notmatch "^bytes=\d+ sha256=[0-9a-f]{64}$") { throw "self-carrier --h0-info bad: $scInfo" }
 $extSrc = Join-Path $Output "extracted.h0"
-$p = Start-Process -FilePath $scExe -ArgumentList "--h0-source" -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardOutput $extSrc -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "self-carrier --h0-source failed" }
+$rc = Invoke-H0NativeFile $scExe "--h0-source" $root $null $extSrc
+if ($rc -ne 0) { throw "self-carrier --h0-source failed" }
 $reborn = Join-Path $Output "reborn.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $extSrc -RedirectStandardOutput $reborn -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "self-carrier recompilation failed" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $extSrc $reborn
+if ($rc -ne 0) { throw "self-carrier recompilation failed" }
 $rebornFib = (& $reborn 20 | Out-String).Trim()
 if ($rebornFib -ne "6765") { throw "reborn 20 expected 6765, got $rebornFib" }
 Write-Host "  [PASS] examples/self-carrier.h0 -> fib(20)=$fib20, $scInfo, self-recompiled reborn(20)=$rebornFib"
@@ -119,9 +115,8 @@ Write-Host "  [PASS] examples/self-carrier.h0 -> fib(20)=$fib20, $scInfo, self-r
 # 3f. proof-patch.h0 (Proof-Carrying Atomic Section Patcher + OCC Conflict Test)
 $ppExe = Build-Exe "examples/proof-patch.h0" "proof-patch.exe"
 $helloSrc = [IO.File]::ReadAllText((Join-Path $root "examples/hello.h0"), [Text.Encoding]::UTF8)
-$p = Start-Process -FilePath $mtExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput (Join-Path $root "examples/hello.h0") -RedirectStandardOutput $mtOutFile -Wait -PassThru
-$preRoot = ((Get-Content $mtOutFile)[0] -split ' ')[1]
+$rc = Invoke-H0NativeFile $mtExe '' $root (Join-Path $root "examples/hello.h0") $mtOutFile
+$preRoot = ((Get-Content -LiteralPath $mtOutFile)[0] -split ' ')[1]
 $sec0 = ($helloSrc -split "`n")[1].Trim()
 $sha = [Security.Cryptography.SHA256]::Create()
 $secHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes("H0SEC`0$sec0"))).Replace("-", "").ToLower()
@@ -131,21 +126,18 @@ $goodFrame = Join-Path $Output "good.frame"
 [IO.File]::WriteAllText($goodFrame, "$preRoot`n0`n$secHash`n$replLen`n$repl`n$helloSrc", [Text.UTF8Encoding]::new($false))
 $patchedSrc = Join-Path $Output "patched.h0"
 $ppErr = Join-Path $Output "pp.err"
-$p = Start-Process -FilePath $ppExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $goodFrame -RedirectStandardOutput $patchedSrc -RedirectStandardError $ppErr -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "proof-patch valid frame failed: $(Get-Content $ppErr)" }
+$rc = Invoke-H0NativeFile $ppExe '' $root $goodFrame $patchedSrc -ErrorPath $ppErr
+if ($rc -ne 0) { throw "proof-patch valid frame failed: $(Get-Content -LiteralPath $ppErr)" }
 $patchedExe = Join-Path $Output "patched.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $patchedSrc -RedirectStandardOutput $patchedExe -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "patched.h0 compile failed" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $patchedSrc $patchedExe
+if ($rc -ne 0) { throw "patched.h0 compile failed" }
 $patchedOut = (& $patchedExe | Out-String).Trim()
 if ($patchedOut -ne "Atomic Proof-Patch OK") { throw "patched.exe output mismatch: $patchedOut" }
 $badFrame = Join-Path $Output "bad.frame"
 [IO.File]::WriteAllText($badFrame, ("0" * 64) + "`n0`n$secHash`n$replLen`n$repl`n$helloSrc", [Text.UTF8Encoding]::new($false))
 $badOut = Join-Path $Output "bad.out"
-$p = Start-Process -FilePath $ppExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $badFrame -RedirectStandardOutput $badOut -RedirectStandardError $ppErr -Wait -PassThru
-if ($p.ExitCode -ne 3 -or (Get-Item $badOut).Length -ne 0) { throw "proof-patch OCC conflict check failed (exit=$($p.ExitCode))" }
+$rc = Invoke-H0NativeFile $ppExe '' $root $badFrame $badOut -ErrorPath $ppErr
+if ($rc -ne 3 -or (Get-Item -LiteralPath $badOut).Length -ne 0) { throw "proof-patch OCC conflict check failed (exit=$rc)" }
 Write-Host "  [PASS] examples/proof-patch.h0 -> atomic splice verified + OCC conflict rejected (exit 3)"
 
 # 3g. ffi-cabi.h0 (Win64 C ABI FFI: msvcrt strlen/abs/pow/sqrt/qsort+callback + kernel32 GetCurrentProcessId)
@@ -175,19 +167,17 @@ Write-Host "  [PASS] examples/opt-bench.h0 -> checksum=$optOut"
 # 3j. corpus-gen.h0 (Pure-H0 Self-Distilling SFT/LoRA JSONL Corpus Generator)
 $cgExe = Build-Exe "examples/corpus-gen.h0" "corpus-gen.exe"
 $cgOut = Join-Path $Output "corpus.jsonl"
-$p = Start-Process -FilePath $cgExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput (Join-Path $root "std/c-abi.h0") -RedirectStandardOutput $cgOut -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "corpus-gen.exe failed with $($p.ExitCode)" }
-$cgLines = Get-Content -Encoding UTF8 $cgOut
+$rc = Invoke-H0NativeFile $cgExe '' $root (Join-Path $root "std/c-abi.h0") $cgOut
+if ($rc -ne 0) { throw "corpus-gen.exe failed with $rc" }
+$cgLines = Get-Content -Encoding UTF8 -LiteralPath $cgOut
 if ($cgLines.Count -ne 5) { throw "corpus-gen expected 5 JSONL records, got $($cgLines.Count)" }
 foreach ($ln in $cgLines) { $null = $ln | ConvertFrom-Json }
 Write-Host "  [PASS] examples/corpus-gen.h0 -> 5/5 valid UTF-8 JSONL records"
 
 # Compare exact UTF-8 JSON bytes against independent golden fixtures.
 $cgFixture = Join-Path $root "bootstrap/fixtures/corpus-escape.h0"
-$p = Start-Process -FilePath $cgExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $cgFixture -RedirectStandardOutput $cgOut -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "corpus escaping fixture failed" }
+$rc = Invoke-H0NativeFile $cgExe '' $root $cgFixture $cgOut
+if ($rc -ne 0) { throw "corpus escaping fixture failed" }
 $expected = [IO.File]::ReadAllBytes((Join-Path $root "bootstrap/fixtures/corpus-escape.jsonl"))
 if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($cgOut)) -cne [Convert]::ToBase64String($expected)) {
     throw "corpus escaping changed source, metadata, or hash"
@@ -199,12 +189,10 @@ $cgJstrParts = @(
 )
 [IO.File]::WriteAllText($cgJstrSrc, ($cgJstrParts -join "`n"), [Text.UTF8Encoding]::new($false))
 $cgJstrExe = Join-Path $Output "corpus-jstr.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $cgJstrSrc -RedirectStandardOutput $cgJstrExe -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "corpus JSON string harness build failed" }
-$p = Start-Process -FilePath $cgJstrExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardOutput $cgOut -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "corpus JSON string harness failed" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $cgJstrSrc $cgJstrExe
+if ($rc -ne 0) { throw "corpus JSON string harness build failed" }
+$rc = Invoke-H0NativeFile $cgJstrExe '' $root $null $cgOut
+if ($rc -ne 0) { throw "corpus JSON string harness failed" }
 $expected = [IO.File]::ReadAllBytes((Join-Path $root "bootstrap/fixtures/corpus-jstr.json"))
 if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($cgOut)) -cne [Convert]::ToBase64String($expected)) {
     throw "corpus JSON string escaping mismatch"
@@ -220,9 +208,8 @@ $tsParts = @(
 )
 [IO.File]::WriteAllText($tsSrc, ($tsParts -join "`n"), [Text.UTF8Encoding]::new($false))
 $tsExe = Join-Path $Output "test-suite.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $tsSrc -RedirectStandardOutput $tsExe -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "test-suite.h0 compile failed ($($p.ExitCode))" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $tsSrc $tsExe
+if ($rc -ne 0) { throw "test-suite.h0 compile failed ($rc)" }
 $tsOut = (& $tsExe | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $tsOut -notmatch "summary: 6/6 passed \(0 failed\)") {
     throw "test-suite.h0 failed (exit=$LASTEXITCODE): $tsOut"
@@ -241,16 +228,15 @@ $mcpPayload = @(
     '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"h0_cabi_layout","arguments":{"fields":"1,4,8,8"}}}'
 ) -join "`n"
 [IO.File]::WriteAllText($mcpReq, $mcpPayload + "`n", [Text.UTF8Encoding]::new($false))
-$p = Start-Process -FilePath $mcpExe -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $mcpReq -RedirectStandardOutput $mcpRes -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "mcp-server.exe failed ($($p.ExitCode))" }
-$mcpLines = Get-Content -Encoding UTF8 $mcpRes
+$rc = Invoke-H0NativeFile $mcpExe '' $root $mcpReq $mcpRes
+if ($rc -ne 0) { throw "mcp-server.exe failed ($rc)" }
+$mcpLines = Get-Content -Encoding UTF8 -LiteralPath $mcpRes
 if ($mcpLines.Count -ne 4) { throw "mcp-server expected 4 responses, got $($mcpLines.Count)" }
 foreach ($ln in $mcpLines) { $null = $ln | ConvertFrom-Json }
 if ($mcpLines[2] -notmatch "ed6acec445a90ea20ab22cba018e3b88a56d437ff574f0158ac1d18fa6385033" -or $mcpLines[3] -notmatch "size=24 offsets=\[0,4,8,16\]") {
     throw "mcp-server tool result mismatch: $($mcpLines -join ' | ')"
 }
-$mcpKb = [Math]::Round((Get-Item $mcpExe).Length / 1024.0, 1)
+$mcpKb = [Math]::Round((Get-Item -LiteralPath $mcpExe).Length / 1024.0, 1)
 Write-Host "  [PASS] examples/mcp-server.h0 -> $mcpKb KB native MCP JSON-RPC 2.0 server (4/4 responses verified)"
 
 # 3m. redis-subset.h0 (Live Windows TCP RESP2 regression check)
@@ -264,9 +250,8 @@ $rdParts = @(
 )
 [IO.File]::WriteAllText($rdSrc, ($rdParts -join "`n"), [Text.UTF8Encoding]::new($false))
 $rdExe = Join-Path $Output "redis-subset.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $rdSrc -RedirectStandardOutput $rdExe -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "redis-subset.h0 compile failed ($($p.ExitCode))" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $rdSrc $rdExe
+if ($rc -ne 0) { throw "redis-subset.h0 compile failed ($rc)" }
 $psi = [Diagnostics.ProcessStartInfo]::new($rdExe)
 $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.CreateNoWindow = $true
 $rp = [Diagnostics.Process]::Start($psi)
@@ -288,23 +273,19 @@ Write-Host "  [PASS] examples/redis-subset.h0 -> live Windows TCP RESP2 +PONG ve
 
 Write-Host "`n=== [4/4] Native Compiler Agent Protocol Verification (Modes 3/23/27/60 + Diagnostic Hints) ==="
 $idxOut = Join-Path $Output "idx.out"
-$p = Start-Process -FilePath $compiler -ArgumentList 23 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $idxOut -Wait -PassThru
-if ($p.ExitCode -ne 0 -or (Get-Content $idxOut).Count -ne 4) { throw "Mode 23 section index failed" }
-$p = Start-Process -FilePath $compiler -ArgumentList 27 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput (Join-Path $root "examples/sha256.h0") -RedirectStandardOutput $idxOut -Wait -PassThru
-if ($p.ExitCode -ne 0 -or (Get-Content $idxOut).Count -ne 3) { throw "Mode 27 named index failed" }
+$rc = Invoke-H0NativeFile $compiler 23 $root (Join-Path $root "examples/sha256.h0") $idxOut
+if ($rc -ne 0 -or (Get-Content -LiteralPath $idxOut).Count -ne 4) { throw "Mode 23 section index failed" }
+$rc = Invoke-H0NativeFile $compiler 27 $root (Join-Path $root "examples/sha256.h0") $idxOut
+if ($rc -ne 0 -or (Get-Content -LiteralPath $idxOut).Count -ne 3) { throw "Mode 27 named index failed" }
 $guideIn = Join-Path $Output "guide.in"
 [IO.File]::WriteAllText($guideIn, "0`n" + $helloSrc, [Text.UTF8Encoding]::new($false))
-$p = Start-Process -FilePath $compiler -ArgumentList 60 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $guideIn -RedirectStandardOutput $idxOut -Wait -PassThru
-if ($p.ExitCode -ne 0 -or (Get-Item $idxOut).Length -lt 500) { throw "Mode 60 scoped guide failed" }
+$rc = Invoke-H0NativeFile $compiler 60 $root $guideIn $idxOut
+if ($rc -ne 0 -or (Get-Item -LiteralPath $idxOut).Length -lt 500) { throw "Mode 60 scoped guide failed" }
 $badIn = Join-Path $Output "bad-hint.h0"
 [IO.File]::WriteAllText($badIn, "0 :no_such_fn`n", [Text.UTF8Encoding]::new($false))
-$p = Start-Process -FilePath $compiler -ArgumentList 5 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $badIn -RedirectStandardOutput $idxOut -Wait -PassThru
-$hintTxt = Get-Content $idxOut -Raw
-if ($p.ExitCode -ne 2 -or $hintTxt -notmatch "error E103:" -or $hintTxt -notmatch "\[hint:") {
+$rc = Invoke-H0NativeFile $compiler 5 $root $badIn $idxOut
+$hintTxt = Get-Content -LiteralPath $idxOut -Raw
+if ($rc -ne 2 -or $hintTxt -notmatch "error E103:" -or $hintTxt -notmatch "\[hint:") {
     throw "Diagnostic hint verification failed: $hintTxt"
 }
 Write-Host "  [PASS] Compiler agent modes 23, 27, 60 + actionable E103 hint verified"
@@ -328,17 +309,16 @@ foreach ($cliCommand in @('build', 'run')) {
     try {
         $env:TEMP = $cliTempDir
         $env:TMP = $cliTempDir
-        $cliProcess = Start-Process -FilePath $cliHost -ArgumentList $cliArguments -WorkingDirectory $root -WindowStyle Hidden `
-            -RedirectStandardOutput $cliStdout -RedirectStandardError $cliStderr -Wait -PassThru
+        $cliExit = Invoke-H0NativeFile $cliHost ($cliArguments -join ' ') $root $null $cliStdout -ErrorPath $cliStderr
     } finally {
         $env:TEMP = $savedCliTemp
         $env:TMP = $savedCliTmp
     }
     $cliErrorText = [IO.File]::ReadAllText($cliStderr, [Text.Encoding]::UTF8)
-    if ($cliProcess.ExitCode -ne 2 -or (Get-Item -LiteralPath $cliStdout).Length -ne 0 -or
+    if ($cliExit -ne 2 -or (Get-Item -LiteralPath $cliStdout).Length -ne 0 -or
         $cliErrorText -notmatch 'error E103:' -or $cliErrorText -notmatch '\[hint:' -or
         -not $cliErrorText.Contains($badIn)) {
-        throw "h0 $cliCommand failure feedback mismatch (exit $($cliProcess.ExitCode)): $cliErrorText"
+        throw "h0 $cliCommand failure feedback mismatch (exit $cliExit): $cliErrorText"
     }
 }
 if (Test-Path -LiteralPath $failedArtifact) { throw 'Failed h0 build published an artifact' }
@@ -370,14 +350,13 @@ $mdParts = @([IO.File]::ReadAllText((Join-Path $root "examples/markdown.h0"), [T
 foreach ($m in $bundles["markdown.h0"]) { $mdParts += [IO.File]::ReadAllText((Join-Path $root $m), [Text.Encoding]::UTF8) }
 [IO.File]::WriteAllText($mdBundle, ($mdParts -join "`n"), [Text.UTF8Encoding]::new($false))
 $mdExe = Join-Path $Output "markdown.exe"
-$p = Start-Process -FilePath $compiler -ArgumentList 0 -WorkingDirectory $root -WindowStyle Hidden `
-    -RedirectStandardInput $mdBundle -RedirectStandardOutput $mdExe -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "markdown.h0 compile failed" }
+$rc = Invoke-H0NativeFile $compiler 0 $root $mdBundle $mdExe
+if ($rc -ne 0) { throw "markdown.h0 compile failed" }
 $deepMd = Join-Path $Output "deep.md"
 $deepOut = Join-Path $Output "deep.html"
 [IO.File]::WriteAllText($deepMd, (('> ' * 2500) + "ok`n"), [Text.UTF8Encoding]::new($false))
-$p = Start-Process -FilePath $mdExe -RedirectStandardInput $deepMd -RedirectStandardOutput $deepOut -WindowStyle Hidden -Wait -PassThru
-if ($p.ExitCode -ne 0) { throw "markdown deep-quote regression (exit=$($p.ExitCode))" }
+$rc = Invoke-H0NativeFile $mdExe '' $root $deepMd $deepOut
+if ($rc -ne 0) { throw "markdown deep-quote regression (exit=$rc)" }
 Write-Host "  [PASS] PE64 ASLR/DEP/NO_SEH, CLI sandbox/audit/Bidi/CWE-22, and Markdown depth cap verified"
 
 Write-Host "`nALL H0 SELF-HOSTED VERIFICATION SUITES PASSED!"

@@ -201,6 +201,30 @@ Windows는 Python 3.13.14, Linux는 Python 3.14.10을 썼다. Linux의
 [Linux 원자료](bench/results/json-linux.json) ·
 [실행 방법](bench/README.md)
 
+## Windows 명령 실행
+
+Windows에서 `h0.cmd`는 새 PowerShell 프로세스에서 실행된다.
+컴파일러를 직접 호출하고 표준 출력과 오류를 동시에 읽도록 바꿨다.
+바이너리는 문자열로 변환하지 않고 그대로 전달한다. `build`는
+컴파일이 성공한 뒤에만 결과를 교체하므로 잘못된 입력으로 다시
+빌드해도 마지막 정상 파일이 남는다.
+
+매번 새 폴더에서 [이전 버전](https://github.com/h0lang/h0/tree/462218e07e27e000be14fc7aa472ae1e8ae79cf4)과
+실행 순서를 바꿔 비교했다. 준비 실행 한 쌍을 제외한 다섯 쌍의
+중앙값이다. 각 명령은 PowerShell 시작 시간을 포함한다.
+
+| 명령 | 변경 전 | 변경 후 | 속도 비율 |
+| --- | ---: | ---: | ---: |
+| `self-host` | 8,809.719 ms | 3,647.715 ms | 2.42× |
+| `check agent-events.h0` | 1,461.502 ms | 522.302 ms | 2.80× |
+| `tools batch.h0 --schema` | 3,477.266 ms | 602.146 ms | 5.78× |
+| `tools batch.h0 -o server.exe` | 2,454.354 ms | 582.827 ms | 4.21× |
+
+[원자료](bench/results/launcher-windows.json) · [재현 절차](bench/README.md#windows-command-startup)
+
+실행 파일과 도구 목록은 모든 회차에서 바이트 단위로 같았다.
+이미 연결된 MCP 서버의 처리 속도와 모델 추론은 이 비교에 들어가지 않는다.
+
 ## 도입 판단
 
 - 기존 MCP 클라이언트는 [프로젝트 모드](PROJECT.md)로 여러 파일을
