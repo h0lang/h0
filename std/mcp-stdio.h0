@@ -55,3 +55,23 @@
 # Internal path for one checked, compact value. Ordinary callers use
 # mValue which also checks the document and removes line breaks.
 3-mReady'abc d:mField	ab\b"/id" ?O!d!:mId	abd.수 e:j5	bd :mEncode	VaTe32&e4294967295c3
+# #tool[] maps a function over objects in one call. The high word is the
+# first row node, the low word the exclusive end. Check the array shape
+# before invoking any handler. Step across subtrees, not array positions.
+2mRows'ab c:mArg	ab\b"/items" ?D:mKind	bc6.수 d\B4b+8Sc4 e+c1 f0 W<ed( ?OGf1024D:mKind	be7.수 +f1 e\B4b+8Se4 ) |S+c1	32d
+# The JSON string span bounds the decoded length. Even "" keeps a
+# nonzero destination so j1 writes and checks capacity on every call.
+1mRowSpace b-&a4294967295Ta32 \i<b65536b65536
+3mRowText'a"c :j1	VaTb32&b4294967295c
+4mRowUint'abd~ eM8 f:ji	ab:jP	abcd0e ?!f.J H\B8e0
+# Each generated row returns Err(code) for a handler error or Ok(length)
+# for a packed value. Zero signals invalid arguments, Max invalid output,
+# and Max-1 a full result buffer. No JSON value has zero encoded length.
+2mRowNumber"a; c:fn	ab ?!c.IN2 Ic
+2mRowOption"a]b; [b( .:mRowNumber	ac )( ?<Za4.IN2 \Q4a0\s"null" .I4 )
+2mRowOutcome"a[b; Cb( .:mRowNumber	ac )( .Fc )
+4mRowBuffer'b"a; ?>cZb.I수 ?Ed1( e:jq	Vb0c ?Ee수.I수 ?>eZa.IN2 f:j4	Vb0ca ?Dfe.I수 .If ) ?Dd2.I수 eMc fMc Y:jcopy	be0c0 g:jV	ecf1 ?OEg수!g.I수 ?>gZa.IN2 Y:jcopy	ea0g0 Ig
+4mRowBufferOption'b"a]c; [c( .:mRowBuffer	abed )( ?<Za4.IN2 \Q4a0\s"null" .I4 )
+4mRowBufferOutcome'b"a[c; Cc( .:mRowBuffer	abed )( .Fe )
+# Report the zero-based failing row. Keep the exact u64 code on Err.
+5mRowError'ab fM96 Xf0	123 \Q8f1\s"\"index\":" g0 Kf9 g:fn	ic +g9 ?d( \Q8fg\s",\"code\":" +g8 h0 Kfg h:fn	je +gh )( h\b",\"error\":\"argument\"" ?Ee수 h\b",\"error\":\"output\"" ?EeN2 h\b",\"error\":\"capacity\"" Y:jcopy	hf0Zhg +gZh ) Xfg125 :mFail	abVf0+g1

@@ -1,0 +1,11 @@
+# #tool[] shares the ordinary function signature and emits an array
+# schema around it. The wrapper advances by the exclusive JSON subtree
+# end. Keep the buffered array private until every row succeeds.
+1-tgDirective'a ?!:166a0\b"#tool".0 b5 ?:166a5\b"[]" b7 ?OEbZaOEBab32EBab9.b 0
+2-tgBatchStart'a"b Y:tgAdd	b\b"2-__h0_bind_" Y:tgAdd	ba Y:tgAdd	b\b"'ab c:mRows\tab ?Ec수.:mFail\tab\\b\"Expected items with up to 1024 objects.\" dTc32 e&c4294967295 fM262144 Xf0\t91 g1 h0 W<de( ?h( ?Gg262142.:mRowError\tabh0N2 Xfg44 +g1 ) i0 j0 k0 Kfg( C:__h0_row_" Y:tgAdd	ba Y:tgAdd	b\b"\tabdm( in )( j1 kn ) ) ?j.:mRowError\tabh1k ?O!iGiN2.:mRowError\tabh0i ?G+igZf.:mRowError\tabh0N2 +gi +h1 d\\B4b+8Sd4 ) Xfg93 :mValue\tabVf0+g1\n4-__h0_row_" Y:tgAdd	ba :tgAdd	b\b"'ab\"d; "
+# Registers a..d are request, index, row and output. Shared input
+# prefixes use four locals, raw spans and integers use one each.
+5-tgRowArg'cd"a ?&TBd73e1( Y:tgByte	ab Y:tgAdd	a\b":jS\tabc\\b\"/" Y:tgAdd	ac Y:tgAdd	a\b"\" ?E" Y:tgByte	ab Y:tgAdd	a\b"수.I0 " .1 ) ?&TBd1e1( Y:tgAdd	a\b"$31:jS\tabc\\b\"/" Y:tgAdd	ac Y:tgAdd	a\b"\" ?E수$31.I0 " Y:tgByte	ab Y:tgAdd	a\b"M:mRowSpace\t$31 " Y:tgByte	a+b1 Y:tgAdd	a\b":mRowText\ta$31" Y:tgByte	ab Y:tgAdd	a\b" ?E" Y:tgByte	a+b1 Y:tgAdd	a\b"수.I0 K" Y:tgByte	ab Y:tgByte	a+b1 Y:tgAdd	a\b"( " .4 ) Y:tgAdd	a\b"[:mRowUint\tabc\\b\"/" Y:tgAdd	ac Y:tgAdd	a\b"\"( " 1
+# A sixth string input uses $26 for its prefix. Reserve $30 for
+# the answer, allowing a full 12-slot call with any input mix.
+3-tgRowReply'b"a ?Bb72( Y:tgByte	ac Y:tgAdd	a\b" .:mRowBuffer" ?EBb3	126 Y:tgAdd	a\b"Option" ?EBb3	59 Y:tgAdd	a\b"Outcome" Y:tgAdd	a\b"\td" Y:tgByte	ac Y:tgAdd	a\b"$30\t" .:tgByte	a+48Bb72 ) ?EBb3	126.:tgAdd	a\b" .:mRowOption\td$30" ?EBb3	59.:tgAdd	a\b" .:mRowOutcome\td$30" :tgAdd	a\b" .:mRowNumber\td$30"

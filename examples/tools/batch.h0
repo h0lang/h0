@@ -1,0 +1,11 @@
+>+Sj
+#tool[] | Count scheduling rounds per queue. Zero workers yields zero.
+2rounds {|tasks,workers|ceil_div(tasks,workers)}
+#tool[] limit used reserve chunk | Compute whole chunks that fit per request. Error code 1 on zero chunk size.
+4context; ?!d.F1 I{div_zero(sub_sat(sub_sat(a,b),c),d)}
+#tool[] text offset | Read a UTF-8 byte for each input. An offset past the end yields null.
+2byte_at'a~ ?GbZa.J HBab
+#tool[] document:json path -> json | Select one field per record by JSON Pointer. Use small records of up to 256 nodes.
+3select'ab"c; dM4096 e:j0	ad ?Ee수.F6 C:jR	ad0b( g:j5	df hTg32 i&g4294967295 j-ih ?>jZc.F8 Kcj ]kVahi .Ij )( .Ff )
+#tool[] prefix text -> text | Add a prefix to each UTF-8 string.
+3label'ab"c; ?>+ZaZbZc.F8 KcZa( ]da KeZb ]fb ) I+ZaZb

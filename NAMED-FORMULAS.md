@@ -88,6 +88,11 @@ python -B scalar-expression-grammar.py @opts --bind candidate.txt --output tasks
 - `--tool` produces the full named library by default. It excludes raw
   division and remainder operators and byte reads without a fallback.
   `--expression-only` omits the declaration, parameter list and braces.
+- `--tool --batch` emits [`#tool[]`](TOOL-BATCH.md). The model can use
+  the same expression for one row. With `--expression-only` pass
+  `--batch` when binding to select the array interface for the server.
+  For `batches`, `{"items":[{"tasks":17,"workers":4}]}` returns
+  `{"value":[5]}`.
 - `--helpers` takes a comma-separated list of binary functions in
   `std/scalar.h0` from the [supported set](SCALAR-GRAMMAR.md). It
   enables the import. `--helpers-only` limits a scalar expression to

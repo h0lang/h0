@@ -231,7 +231,7 @@ def bind_tool(signature, expression, names, views, helpers, only, orders, access
 
 def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helpers=False, brief=False,
             shared='', trapping_reads=False, byte_order='both', names=(), tool=False,
-            expression_only=False, helpers_only=False, bind=None, helpers=(), access='all'):
+            expression_only=False, helpers_only=False, bind=None, helpers=(), access='all', batch=False):
     if (not name and not body_only) or (name is not None and not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)):
         raise ValueError('name must be an ASCII H0 export identifier')
     if type(arity) is not int or not 1 <= arity <= 8:
@@ -244,6 +244,8 @@ def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helper
             raise ValueError('the grammar reserves at most 256 bytes for the comma-separated names')
     if tool and (not names or body_only or trapping_reads or not name or len(name) > 64):
         raise ValueError('--tool requires --name, --formula, --names and checked byte reads')
+    if batch and not tool:
+        raise ValueError('--batch requires --tool')
     if (expression_only or helpers_only or bind is not None) and not tool:
         raise ValueError('--expression-only, --helpers-only and --bind require --tool')
     if helpers:
@@ -275,7 +277,8 @@ def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helper
     scalars = [labels[s] for s in slots if s not in shared]
     signature = '' if body_only else str(arity) + name + ("'" + shared if shared else '') + ' '
     if tool:
-        signature = ('>+S\n' if scalar_helpers else '') + '#tool\n' + signature
+        directive = '#tool[]\n' if batch else '#tool\n'
+        signature = ('>+S\n' if scalar_helpers else '') + directive + signature
     enabled = (helpers or PAIRS) if scalar_helpers else ()
     if bind is not None and brief:
         raise ValueError('--bind and --brief are mutually exclusive')
@@ -364,6 +367,7 @@ def main():
     parser.add_argument('--formula', action='store_true', help='Use bounded braced infix expressions')
     parser.add_argument('--names', help='Formula parameter names in slot order, separated by commas')
     parser.add_argument('--tool', action='store_true', help='Generate a full #tool library with named inputs')
+    parser.add_argument('--batch', action='store_true', help='Export the --tool formula for a batch of argument objects')
     parser.add_argument('--expression-only', action='store_true', help='Decode only the inside of a named tool formula')
     parser.add_argument('--helpers-only', action='store_true', help='Restrict a scalar tool to literals, names and helper calls')
     parser.add_argument('--helpers', help='Comma-separated subset of standard binary functions for a tool')
@@ -387,7 +391,7 @@ def main():
         text = grammar(args.name, args.arity or len(names), args.max_depth, formula=args.formula, body_only=args.body_only,
                        scalar_helpers=args.scalar_helpers, brief=args.brief, shared=args.shared,
                        trapping_reads=args.allow_trapping_reads, byte_order=args.byte_order, names=names, tool=args.tool,
-                       expression_only=args.expression_only, helpers_only=args.helpers_only,
+                       expression_only=args.expression_only, helpers_only=args.helpers_only, batch=args.batch,
                        helpers=args.helpers.split(',') if args.helpers is not None else (), access=args.view_access,
                        bind=read_candidate(args.bind) if args.bind is not None else None)
         if args.output is None:

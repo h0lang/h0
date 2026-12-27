@@ -25,7 +25,7 @@ From this checkout, rebuild once from the included seed. The older v0.1.1 downlo
 
 Use a new output path. Give a local MCP client the absolute path to the resulting program and no arguments. Call `batches` with `{"tasks":17,"workers":4}` to obtain `{"value":5}`. See [the protocol and limits](MCP-STDIO.md).
 
-For an existing codebase, start with [checked project edits](PROJECT.md). Editing two files in H0's own 181-file baseline took **3 tool calls instead of 38**. In seven runs per host the [standard-library MCP server](PROJECT.md#start-without-a-server-sdk) with [selected columns](PROJECT.md#select-columns) was **12.16–12.53× faster including startup** on Windows x64 and Linux x64 (WSL2). Requests and structured replies dropped from 11,453–11,462 tokens to 910–917. Counting tool definitions once, the reduction was about 85%. The benchmark excludes model inference. [Method and results](bench/README.md#project-refactor-over-mcp-and-json-lines) · [한국어 분석](AGENT-SCALE.md)
+For an existing codebase, start with [checked project edits](PROJECT.md). Editing two files in H0's own 181-file baseline took **3 tool calls instead of 38**. In seven runs per host the [standard-library MCP server](PROJECT.md#start-without-a-server-sdk) with [selected columns](PROJECT.md#select-columns) was **12.29–12.99× faster including startup** on Windows x64 and Linux x64 (WSL2). Requests and structured replies dropped from 11,461–11,465 tokens to 912–915. Counting tool definitions once, the reduction was about 85%. The benchmark excludes model inference. [Method and results](bench/README.md#project-refactor-over-mcp-and-json-lines) · [한국어 분석](AGENT-SCALE.md)
 
 ## Write a local tool server
 
@@ -38,6 +38,8 @@ Use [named formula inputs](NAMED-FORMULAS.md) to share one signature across the 
 ```
 
 Add `#tool` above a library function and [build an MCP server with `h0 tools`](TOOL-EXPORT.md). The compiler generates the catalog, argument decoding and response handling. Try the [five-tool library](examples/tools/agent.h0).
+
+For many independent inputs, put [`#tool[]`](TOOL-BATCH.md) above the same function. Send `{"items":[{"tasks":17,"workers":4},{"tasks":81,"workers":9}]}` to `batches` and receive `{"value":[5,9]}`. Try the [batch library](examples/tools/batch.h0) with `rounds`, `context`, `byte_at`, `select` and `label`.
 
 Accept JSON objects and arrays with `name:json`. Return a string or a nested value using `-> text` or `-> json`. The [data library](examples/tools/data.h0) reads and updates JSON fields and joins UTF-8 strings. See [using JSON in tools](TOOL-EXPORT.md#json-arguments-and-text-or-json-results).
 

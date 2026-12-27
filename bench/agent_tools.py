@@ -80,7 +80,7 @@ def workload(name):
             raise ValueError(name)
 
 
-def session(directory, library):
+def session(directory, library, *, batch=False):
     directory.mkdir()
     compiler = ROOT / 'build' / HOST
     source = run([compiler, '74'], library)
@@ -97,7 +97,10 @@ def session(directory, library):
                 dict(jsonrpc='2.0', method='tools/list', params={}, id=2)]
     expected = []
     for tool in catalog['tools']:
-        for arguments, answer in workload(tool['name']):
+        rows = list(workload(tool['name']))
+        if batch:
+            rows = [(dict(items=[args for args, _ in rows]), [answer for _, answer in rows])]
+        for arguments, answer in rows:
             params = dict(name=tool['name'], arguments=arguments)
             requests.append(dict(jsonrpc='2.0', method='tools/call', params=params, id=3+len(expected)))
             expected.append(answer)
@@ -138,7 +141,7 @@ def bind(directory, trial, data):
     return run(command + ['--bind', expression])
 
 
-def replay(out):
+def replay(out, *, batch=False):
     data = json.loads((ROOT / 'bench/results/named-tools.json').read_bytes())
     out.mkdir()
     for name, trials in data['runs'].items():
@@ -161,9 +164,19 @@ def replay(out):
             or response != data['combined']['output_sha256']):
         raise RuntimeError('Combined tool replay changed')
     print('combined', f'{n}/{count} calls, SHA-256 {response}')
+    if batch:
+        # Keep the same bodies and input order. Each mapped tool now
+        # receives all 256 inputs in one array and returns one array.
+        mapped = library.replace(b'#tool ', b'#tool[] ')
+        n, calls, request, response = session(out / 'batch', mapped, batch=True)
+        if n != calls or calls * data['cases_per_tool'] != count:
+            raise RuntimeError('Mapped tool replay changed')
+        print('batch', f'{count} answers in {calls} calls, SHA-256 {response}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True, help='New directory for replay artifacts')
-    replay(parser.parse_args().out.resolve())
+    parser.add_argument('--batch', action='store_true', help='Also map each combined tool over its recorded inputs')
+    args = parser.parse_args()
+    replay(args.out.resolve(), batch=args.batch)

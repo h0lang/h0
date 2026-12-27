@@ -189,3 +189,4 @@ bootstrap/compiler/resolve.h0
 bootstrap/compiler/tool-export.h0
 bootstrap/compiler/formula-names.h0
 bootstrap/compiler/tool-values.h0
+bootstrap/compiler/tool-batch.h0
