@@ -103,7 +103,7 @@ The seven columns are `a+b+c`, `min(a,b+c)`, savings after accounting for tool d
 | 62 | Target LF selector LF source byte count LF source LF replacement body | Checked source on success. E137 rejects an invalid body edit. |
 | 63 | Repeated mode byte, u32 little-endian payload length and exact payload | Text followed by byte FF, one status byte and LF for each request |
 
-For 49 and 62 a target is the ASCII decimal 0 for Windows, 1 for Linux, 2 for RV64. The source length in 62 is an ASCII decimal count of UTF-8 bytes. Send the original bytes intact, including CRLF and any final newline. The whole frame, including the replacement, must fit 512 KiB. The check/inspection worker accepts only modes 5, 6, 7, 23, 24, 49 and 62. Status 0 is success, 2 is rejection. Send UTF-8 text. FF is reserved for framing. Close stdin after the final exchange. A broken or incomplete frame ends the pipe, so the caller must discard incomplete results.
+For 49 and 62 a target is the ASCII decimal 0 for Windows, 1 for Linux, 2 for RV64. The source length in 62 is an ASCII decimal count of UTF-8 bytes. Send the original bytes intact, including CRLF and any final newline. The whole frame, including the replacement, must fit 512 KiB. The rebuilt worker accepts modes 5–7, 23, 24, 49, 62, [64–67](GRAPH.md), [68–70](RESOLVE.md) and [74–75](TOOL-EXPORT.md). Binary output modes 71–73 run outside the worker. Status 0 is success, 2 is rejection. Send UTF-8 text. FF is reserved for framing. Close stdin after the final exchange. A broken or incomplete frame ends the pipe, so the caller must discard incomplete results.
 
 ## Compiler changes
 
