@@ -1,0 +1,16 @@
+# Wire order is carried above the width until all ordinary range checks
+# and pointer calculations have been emitted. The result stays in rax/a0.
+1-wireWidth ?Ea72.18 ?Ea87.20 ?Ea68.24 :173a
+4-wireSwap"ab ?Dd2( ?Ec2.:4ab\s"\x66\xc1\xc8\x08"4 ?Ec4.:4ab\s"\x0f\xc8"2 .:4ab\s"\x48\x0f\xc8"3 ) e:209ab\b"j19 0 5 0 0;"0 ?e.1 @c( e:209ab\b"j19 7 6 10 255;j19 1 5 5 8;k6 5 5 6;j19 5 10 10 8;"0 ?e.1 ) :209ab\b"j19 0 10 5 0;"0
+# Hex operands become unsigned decimal plus one separator. At most twice
+# the source span, including the 0x prefix.
+3-fxHex'a"b d+c2 e0 fd WA<fZa<:113Baf16( ?G-fd16( \Q8b0f .1 ) e|Se4:113Baf +f1 ) ?Efd( \Q8b0d .1 ) \Q8b0f f\B8b8 g0 Kbf	1 g:fn	ie ?!g.1 Xb+fg32 \Q8b8++fg1 0
+# A single register as the receiver keeps ordinary view loan and element
+# checks in the prefix compiler. Return a Tape width character or zero.
+1-fxWidth ?Ea\s"le16".50 ?Ea\s"le32".52 ?Ea\s"le64".56 ?Ea\s"be16".72 ?Ea\s"be32".87 ?Ea\s"be64".68 0
+6-fxView'ad"b g\B8b8 h93 ?EBaf46( ?:xrpre	a\b".len"f( Xbg90 Xb+g1e \Q8b8+g2 \Q8b0+f4 .0 ) i49 ?!:xrpre	a\b".get"f( ?>+f5Za.1 i:fxWidth	\B4a+f1 ?!i.1 +f1 ) \Q8b0+f4 f:fxSkip	ab ?OGfZaDBaf40.1 h41 Xbg92 Xb+g1	66 Xb+g2i +g3 ) ?Eh93( Xbg66 +g1 ) Xbge \Q8b8+g1 \Q8b0+f1 i:fxExpr	ab1-c1d ?i.1 j:fxSkip	ab ?GjZa.1 ?AEh41EBaj44( Xb-g2	63 \Q8b0+j1 i:fxExpr	ab1-c1d ?i.1 j:fxSkip	ab ?GjZa.1 ) ?AAEh41EBb-g2	66EBb-g1	49.1 ?DBajh.1 \Q8b0+j1 0
+# \?1, \?2/4/8, \?H/W/D take a byte view, an offset and a lazy default.
+# Offset is evaluated once. Branch on offset > length or remaining < width,
+# so even offsets near UINT64_MAX are safe. Skip the jump on a valid read.
+4-wireGuard"ab ?Dd2( e:4ab\s"\x48\x29\xc2\x72\x06\x48\x83\xfa"8 ?e.1 .:4ab|c\s"\0\x73\x05"3 ) e:4ab\s"\x63\x68\xa3\0\x33\x03\xa3\x40"8 ?e.1 :4ab|\s"\x93\x02\0\0\x63\x74\x53\0"Sc20	8
+7-wireOr'a"bc ?OOOGd11!e!g!&g15.1 h:31' ?h.1 i0 j1 k2 l2 ?Ef2	4 i10 j5 k11 l6 m+32*8d h:7cbmi1' ?h.1 h:7cb+m8k1' ?h.1 h:22`3+d2-e1' ?h.1 h:7cb+m8l0' ?h.1 h:wireGuard	cb&g15f ?h.1 n:9b8 h:36cbf ?h.1 h:7cbmj0' ?h.1 h:175cb&g15f0 ?h.1 ?&g16( h:wireSwap	cb&g15f ?h.1 ) o:9b8 h:36cbf ?h.1 :25cn:9b8f0 h:22`4-e1' ?h.1 :25co:9b8f0

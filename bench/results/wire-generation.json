@@ -1,0 +1,221 @@
+{
+  "note": "Small local generation pilot. Four frame tasks were reused during guide development. The four separate header tasks led to the byte-order option and were then rerun with explicit metadata. These are not general success rates.",
+  "model": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+  "model_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+  "runtime": "llama-completion.exe",
+  "runtime_sha256": "187ef5d1d654f66e5c4575db2295e5fcbe246a4140ba7bd629f24aa278ae81ac",
+  "system": "Complete a pure unsigned 64-bit integer expression. Emit only the expression body. No explanations.",
+  "template": "<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{brief}\n{task}<|im_end|>\n<|im_start|>assistant\n",
+  "runtime_options": "--offline --device none --n-gpu-layers 0 --no-conversation --no-display-prompt --no-warmup --no-escape --color off --temp 0 -s 42 -t 4 -c 1024 -n 96",
+  "grammar_sha256": "36f8428ad4a46a8337063b2b338743c82f3a21b8fed9f92a176b218015e4b09f",
+  "frame_readers": [
+    {
+      "function": "readSize",
+      "task": "Read a big-endian unsigned 32-bit frame length at byte offset zero of a. Use a single read with zero fallback.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "both"
+      ],
+      "gbnf_sha256": "d3624f7cb6f6a494ee1a1501d1c99c8b68baf268648de0653e2ef7027abb2b34",
+      "body": "{a.be32(0, 0)}",
+      "development_bodies_before_final_guide": [
+        "{a.be32(0, 0)}",
+        "{a.get(0, 0) ? a.get(0, 0) : a.get(0, 0) + a.get(1, 0) * 256 + a.get(2, 0) }",
+        "{a.get(0,0) & 0xFFFFFFFF}"
+      ]
+    },
+    {
+      "function": "readId",
+      "task": "Read a little-endian unsigned 64-bit request identifier at byte offset zero of a. Use a single read with zero fallback.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "both"
+      ],
+      "gbnf_sha256": "d3624f7cb6f6a494ee1a1501d1c99c8b68baf268648de0653e2ef7027abb2b34",
+      "body": "{a.le64(0,0)}",
+      "development_bodies_before_final_guide": [
+        "{a.get(0, 0)}",
+        "{a.le64(0, 0)}",
+        "{a.le64(0,0)}"
+      ]
+    },
+    {
+      "function": "readField",
+      "task": "Read a little-endian unsigned 32-bit value in a at byte offset b. Use a single read with zero fallback.",
+      "grammar_arguments": [
+        "--arity",
+        "2",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "both"
+      ],
+      "gbnf_sha256": "c46c16c26bb938698b1f6239764dd0c3e197fb78776d7e2aafe084a4755027d1",
+      "body": "{a.le32(b, 0)}",
+      "development_bodies_before_final_guide": [
+        "{a.get(b, 0)}",
+        "{a.le32(b, 0)}",
+        "{a.le32(b, 0)}"
+      ]
+    },
+    {
+      "function": "readKind",
+      "task": "Read a little-endian unsigned 32-bit value in a at byte offset b*16+12. If any bytes are missing return zero.",
+      "grammar_arguments": [
+        "--arity",
+        "2",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "both"
+      ],
+      "gbnf_sha256": "c46c16c26bb938698b1f6239764dd0c3e197fb78776d7e2aafe084a4755027d1",
+      "body": "{a.le32(b*16+12, 0)}",
+      "development_bodies_before_final_guide": [
+        "{a.get(b, 0) << 24 | a.get(b, 1) << 16}",
+        "{a.le32(b*16+12, 0)}",
+        "{a.le32(b*16+12, 0)}"
+      ]
+    }
+  ],
+  "stream": {
+    "example": "examples/agent-frame.h0",
+    "source_sha256": "2fa8bbe612f3e747723fc6150f53b7d8bcb37ea9632876d124f495687eaba8b9",
+    "frames": 32769,
+    "bytes_in": 3299790,
+    "bytes_out": 1653025,
+    "stdin_sha256": "b8e00063f96adb2bb2cf30e9d81f514f6d11933fc57f5634be2f0f3bf37ad997",
+    "stdout_sha256": "33fed207c58264e2da9cbbb01e36913b2623fd7d95d0a8d0be1e3c4ab7adebc8",
+    "hosts": [
+      "Windows x64",
+      "Linux x64 under WSL2"
+    ]
+  },
+  "extra_readers": [
+    {
+      "function": "elfEntry",
+      "task": "Extract e_entry from this ELF64 header in a. It is 8 bytes in little-endian order at offset 24. Give 0 if truncated.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "little"
+      ],
+      "gbnf_sha256": "78577823c922caf2e1f1c9f44f7820a1fea36f615654b152ecde65222766e97e",
+      "body": "{a.le64(24, 0)}",
+      "body_without_order_constraint": "{a.le64(24, 0)}"
+    },
+    {
+      "function": "zipNameLength",
+      "task": "A ZIP local file header in a contains the filename length as a little-endian unsigned 16-bit number starting at byte 26. Get this length or zero for a short input.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "little"
+      ],
+      "gbnf_sha256": "78577823c922caf2e1f1c9f44f7820a1fea36f615654b152ecde65222766e97e",
+      "body": "{a.le16(26, 0)}",
+      "body_without_order_constraint": "{a.le16(26, 0)}"
+    },
+    {
+      "function": "pngHeight",
+      "task": "The PNG image height is stored in a at bytes 20 through 23, most significant byte first. Get the height as a big-endian 32 bit number, returning 0 on missing data.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "big"
+      ],
+      "gbnf_sha256": "ef54aea01614ebc36e02d2eda148c6ed75222ee269350e6071702987048961fe",
+      "body": "{a.be32(20, 0)}",
+      "body_without_order_constraint": "{a.le32(20, 0)}"
+    },
+    {
+      "function": "pngDepth",
+      "task": "Give the unsigned value of the byte at index 24 of the PNG prefix in a, with 0 if it does not exist.",
+      "grammar_arguments": [
+        "--arity",
+        "1",
+        "--formula",
+        "--shared",
+        "a",
+        "--body-only",
+        "--max-depth",
+        "4",
+        "--byte-order",
+        "big"
+      ],
+      "gbnf_sha256": "ef54aea01614ebc36e02d2eda148c6ed75222ee269350e6071702987048961fe",
+      "body": "{a.get(24, 0)}",
+      "body_without_order_constraint": "{a.get(24, 0)}"
+    }
+  ],
+  "header_values": {
+    "unconstrained_byte_order": [
+      512,
+      17,
+      2332229632,
+      8
+    ],
+    "explicit_byte_order": [
+      512,
+      17,
+      907,
+      8
+    ],
+    "reference": [
+      512,
+      17,
+      907,
+      8
+    ]
+  },
+  "compiler": {
+    "tape_sha256": "b9bd1d24bb377912822b9a4c7aa45774f24cff47e73949ddbc435433a61eef54",
+    "windows_sha256": "a8c2a1a65f3605138d753bb2885d7a18a0dfbddd4f2c626ad3cab32d6ac5849f",
+    "linux_sha256": "76d26fd5b4ef548e0d4a98a0d03dc6f871bdbee96fff3734000580752b43944a"
+  }
+}

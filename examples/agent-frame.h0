@@ -1,0 +1,11 @@
+>+1j
+# Stream BE32 size, LE64 request ID, UTF-8 JSON object. Size includes ID.
+# Emit the same envelope with just the non-null error value for each failure.
+# At most 1 MiB of JSON and 4096 JSON nodes. Exit 1 on bad input, 2 on I/O.
+0 aM65552 bM65544 c:pump	ab d:if	b ?d.2 c
+2-pump"ab cM12 dM1048584 eM65536 W1( f0 Kc4 f:ir	ag ?Ef수.2 ?!f.0 ?Df4.1 g{readSize(c)} ?{g<9 || g>d.len}.1 h0 Kdg h:ir	ai ?Eh수.2 ?Dhg.1 i:emitError	Vd0gVd8gceb ?i.i ) 0
+5-emitError'ab"cde f:j0	bd ?{f==0xffffffffffffffff || readKind(d,0)!=7}.1 g:j2	bd0\b"error" ?Eg수.0 ?{readKind(d,g)==1}.0 h{readField(d,g*16)} i{readField(d,g*16+4)} \QWc0{8+i-h} \Q8c4{readId(a)} j:ig	ecVbhi ?Ej수.2 0
+1-readSize'a {a.be32(0, 0)}
+1-readId'a {a.le64(0,0)}
+2-readField'a {a.le32(b, 0)}
+2-readKind'a {a.le32(b*16+12, 0)}

@@ -39,7 +39,7 @@ The native entry returns **14** as a process exit status. A zero per-job cost re
 3capacity {a > b && c != 0 ? (a - b) / c : 0}
 ```
 
-The brace pair delimits one scalar operand. Spaces and parentheses inside it belong to the expression. Use live registers `a` through `z`, at most 20 decimal digits per u64 literal, and parentheses. The expression uses the existing Tape operations, including wrapping arithmetic, shift counts modulo 64 and traps on division or remainder by zero. Conditional expressions, `&&` and `||` evaluate only the needed arms. Operators from highest precedence to lowest are
+The brace pair delimits one scalar operand. Spaces and parentheses inside it belong to the expression. Use live registers `a` through `z`, u64 literals (up to 20 decimal digits or 1–16 hex digits after 0x), and parentheses. The expression uses the existing Tape operations, including wrapping arithmetic, shift counts modulo 64 and traps on division or remainder by zero. Conditional expressions, `&&` and `||` evaluate only the needed arms. Operators from highest precedence to lowest are
 
 ```text
 ! ~ -      unary
@@ -56,7 +56,7 @@ The brace pair delimits one scalar operand. Spaces and parentheses inside it bel
 ? :
 ```
 
-Binary operators associate left. A conditional associates right. The parser allows up to 512 ASCII bytes inside braces and a recursion budget of 48. Existing target and expression limits apply after lowering. E138 includes the failing position for a syntax error. A rejection during lowering can point to the opening brace. Calls to plain scalar functions take comma-separated arguments and must match the visible signature exactly. Use the existing Tape notation for views, typed parameters and assignments. The existing unbraced infix shorthand is unchanged.
+Binary operators associate left. A conditional associates right. The parser allows up to 512 ASCII bytes inside braces and a recursion budget of 48. Existing target and expression limits apply after lowering. E138 includes the failing position for a syntax error. A rejection during lowering can point to the opening brace. Calls returning a scalar take comma-separated arguments and must match the visible signature exactly. An untyped shared byte slot takes one bare register. See [wire data](WIRE.md) for lengths, byte indexing, endian reads and lazy defaults. Use ordinary Tape notation for writable views, typed parameters and assignments. The existing unbraced infix shorthand is unchanged.
 
 Import the [20 standard scalar helpers](SCALAR-LIBRARY.md) with the uppercase module ID `S`. The [batching example](examples/agent-batches.h0) uses `>+S` and `3 {ceil_div(sub_sat(a,b), c)}`. This gives 7 batches for 112 queued, 44 served and a batch size of 10. It gives zero if the remaining work or batch size is zero. The subtraction saturates and the division rounds up without adding `c-1` to a potentially full-width count. Combine modules on the first line, e.g. `>+1S` for I/O and scalar helpers.
 

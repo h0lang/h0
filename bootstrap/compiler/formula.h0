@@ -4,14 +4,15 @@
 4-fxFlat'a"b e=c W<eZa( fBae ?OEf10Ef13 ' Xb+d-ec\iEf9	32f +e1 ?Ef125 ' ) e
 # Low byte = Tape operator, bits 8..11 = precedence, bit 12 = second byte.
 2-fxOp'a cBab d0 ?<+b1Za d\B2ab ?Ed\s"||".|S18	8	79 ?Ed\s"&&".|S19	8	65 ?Ed\s"==".|S23	8	69 ?Ed\s"!=".|S23	8	68 ?Ed\s"<=".|S24	8	76 ?Ed\s">=".|S24	8	71 ?Ed\s"<<".|S25	8	83 ?Ed\s">>".|S25	8	84 ?Ec63.|S1	8c ?Ec124.|S4	8c ?Ec94.|S5	8c ?Ec38.|S6	8c ?OEc60Ec62.|S8	8c ?OEc43Ec45.|S10	8c ?OOEc42Ec47Ec37.|S11	8c 0
-# Scratch: input cursor, output cursor, prefix bytes. Only a decimal may
-# grow by one separator byte. An operator consumes at least its output size
+# Scratch: input cursor, output cursor, prefix bytes. Literals use at most
+# twice their input size. Operators consume at least their output size
 # (?: becomes \i). Limit input to 512 bytes before allocating 2*512+16.
 2-fxSkip'a"b c\B8b0 WA<cZaOEBac32EBac9 +c1 \Q8b0c c
-4-fxAtom'ad"b ?!c.1 j:fxSkip	ab ?GjZa.1 eBaj f\B8b8 \Q8b0+j1 ?Ee40( g:fxExpr	ab1-c1d ?g.1 h:fxSkip	ab ?OGhZaDBah41.1 \Q8b0+h1 .0 ) ?OOEe33Ee45Ee126( Xbf\iEe45	78e \Q8b8+f1 .::ab-c1d ) ?:155e( k:153ajZa \Q8b0+jk l:fxSkip	ab ?A<lZaEBal40.:fxCall	abcdjl ?OODk1<e97>e122( \Q8b0j .1 ) Xbfe \Q8b8+f1 .0 ) ?O<e48>e57( \Q8b0j .1 ) gj h0 WA<gZaAGBag48LBag57( i-Bag48 ?OG-gj20>h/-수i10( \Q8b0g .1 ) h+*h10i XbfBag +f1 +g1 ) Xbf32 \Q8b8+f1 \Q8b0g 0
+4-fxAtom'ad"b ?!c.1 j:fxSkip	ab ?GjZa.1 eBaj f\B8b8 \Q8b0+j1 ?Ee40( g:fxExpr	ab1-c1d ?g.1 h:fxSkip	ab ?OGhZaDBah41.1 \Q8b0+h1 .0 ) ?OOEe33Ee45Ee126( Xbf\iEe45	78e \Q8b8+f1 .::ab-c1d ) ?:155e( k:153ajZa \Q8b0+jk l:fxSkip	ab ?A<lZaEBal40.:fxCall	abcdjl ?OODk1<e97>e122( \Q8b0j .1 ) ?A<lZaOEBal46EBal91.:fxView	abcdel Xbfe \Q8b8+f1 .0 ) ?AAEe48<+j1ZaE|Ba+j1	32	120.:fxHex	abj ?O<e48>e57( \Q8b0j .1 ) gj h0 WA<gZaAGBag48LBag57( i-Bag48 ?OG-gj20>h/-수i10( \Q8b0g .1 ) h+*h10i XbfBag +f1 +g1 ) Xbf32 \Q8b8+f1 \Q8b0g 0
 # Validate the arity before prefix lowering, so a missing argument can
-# never consume another subexpression. Exclude views, tags and host ops.
-6-fxCall'ad"b g:153aeZa h:154dVae+eg ?Gh:9d32( \Q8b0|eS+3Dh수	32 .1 ) i:9d+9616*h40 ?OO&Ti8	16777215&Ti33	3:talformalhas	dh( \Q8b0e .1 ) j&i255 k\B8b8 Xbk58 Y:92abe+eg+k1 Xb++k1g32 \Q8b8++k2g \Q8b0+f1 @j( ?l( m:fxSkip	ab ?OGmZaDBam44.1 \Q8b0+m1 ) m:fxExpr	ab1-c1d ?m.1 ) l:fxSkip	ab ?OGlZaDBal41.1 \Q8b0+l1 0
+# never consume another subexpression. Only bare registers can fill
+# shared byte slots. Exclude mutable/typed slots, tags and host ops.
+6-fxCall'ad"b g:153aeZa h:154dVae+eg ?Gh:9d32( \Q8b0|eS+3Dh수	32 .1 ) i:9d+9616*h40 ?OOO&Ti16	65535&Ti33	3&Ti39	131071:talformalhas	dh( \Q8b0e .1 ) j&i255 k\B8b8 Xbk58 Y:92abe+eg+k1 Xb++k1g32 \Q8b8++k2g \Q8b0+f1 @j( ?l( m:fxSkip	ab ?OGmZaDBam44.1 \Q8b0+m1 ) ?&Ti+8l1( m:fxSkip	ab ?OOGmZa<Bam97>Bam122.1 n\B8b8 XbnBam \Q8b8+n1 \Q8b0+m1 ` ) m:fxExpr	ab1-c1d ?m.1 ) l:fxSkip	ab ?OGlZaDBal41.1 \Q8b0+l1 0
 # Precedence climbing. Move the already written left operand behind the
 # operator. ?: associates to the right. All other binary operators go left.
 5-fxExpr'ae"b o\B8b8 f:fxAtom	abde ?f.1 W1( g:fxSkip	ab ?GgZa.0 h:fxOp	ag i&Th8	15 ?<ic.0 j&h255 kEj63 \Q8b0++g1Th12 l\B8b8 \Q8b8++l1k W>lo( -l1 Xb++l1kBbl ) Xboj ?k( Xbo92 Xb+o1	105 ) f::ab\ik1+i1-d1e ?f.1 ?k( n:fxSkip	ab ?OGnZaDBan58.1 \Q8b0+n1 .::ab1-d1e ) ) 0

@@ -1,8 +1,8 @@
 """Emit a signature-specific llama.cpp GBNF for pure u64 expression exports.
 
 This is a bounded H0 subset, not the full Tape grammar. It permits the named
-function's scalar arguments, canonical u64 literals, unary/binary operations and
-lazy selection. It does not prove behavior or prevent arithmetic traps. Always
+function's scalar arguments, optional read-only byte arguments, u64 literals,
+operators and lazy selection. It cannot prevent arithmetic or bounds traps. Always
 run the native source checker and independent behavior fixtures after generation.
 """
 import argparse
@@ -15,6 +15,7 @@ MAX = '18446744073709551615'
 UNARY = ('N', '~', '!', 'P', '\\l', '\\t')
 BINARY = ('+', '-', '*', '/', '%', '&', '^', '|', '<', '>', 'E', 'D', 'L', 'G', 'S', 'T', 'R', 'A', 'O')
 PAIRS = ('min_u64', 'max_u64', 'sub_sat', 'add_sat', 'ceil_div', 'div_zero', 'mod_zero', 'distance')
+ORDERS = {'both': ('little', 'big'), 'little': ('little',), 'big': ('big',)}
 
 
 def quote(text):
@@ -37,7 +38,8 @@ def bounded_twenty_digits():
     return ' | '.join(alternatives + [quote(MAX)])
 
 
-def formula_rules(depth, scalar_helpers=False):
+def formula_rules(depth, scalar_helpers=False, *, shared='', scalars=True, trapping_reads=False,
+                  orders=ORDERS['both']):
     """Bound the longest accepted spelling, including every optional space."""
     rules = {'space': '" "?',
              'unary': '"!" | "~" | "-"',
@@ -47,6 +49,12 @@ def formula_rules(depth, scalar_helpers=False):
 
     if scalar_helpers:
         rules['pair'] = ' | '.join(map(quote, PAIRS))
+
+    if shared:
+        rules['view'] = ' | '.join(map(quote, shared))
+        if depth:
+            rules['read'] = ' | '.join(quote('.' + order[0] + 'e' + bits)
+                                       for order in orders for bits in ('16', '32', '64'))
 
     def expression(level, budget):
         key = f'formula-{level}-{budget}'
@@ -58,7 +66,33 @@ def formula_rules(depth, scalar_helpers=False):
             literal = f'digits-{budget}'
             rest = ' [0-9]{0,' + str(budget-1) + '}' if budget > 1 else ''
             rules[literal] = '"0" | [1-9]' + rest
-        choices = ['argument', literal]
+        choices = (['argument'] if scalars else []) + [literal]
+        if shared:
+            if budget >= 3:
+                digits = min(16, budget-2)
+                choices.append('"0x" [0-9a-fA-F]{1,' + str(digits) + '}')
+            if budget >= 5:
+                choices.append('view ".len"')
+            if trapping_reads and level and budget >= 4:
+                offset = expression(level-1, budget-3)
+                choices.append(f'view "[" {offset} "]"')
+            if trapping_reads and level and budget >= 9:
+                offset = expression(level-1, budget-8)
+                choices.append(f'view read "(" {offset} ")"')
+            if level and budget >= 12:
+                # Reserve ten punctuation/name bytes. A record offset often
+                # needs two operators (row * stride + field) with no parens.
+                default_size = max(1, (budget-10)//3)
+                room = budget - 10 - default_size
+                offset = expression(level-1, room)
+                if level >= 2 and room >= 6:
+                    index = f'offset-{level}-{room}'
+                    ops = min(level-1, room//6, 2)
+                    atom = expression(0, (room - 4*ops)//(ops+1))
+                    rules[index] = f'{offset} | {atom} (space binary space {atom}){{1,{ops}}}'
+                    offset = index
+                fallback = expression(level-1, default_size)
+                choices.append(f'view (".get" | read) "(" {offset} "," space {fallback} ")"')
         if level and budget >= 2:
             choices.append('unary ' + expression(level-1, budget-1))
         if level and budget >= 8:
@@ -99,7 +133,8 @@ def formula_rules(depth, scalar_helpers=False):
     return '"{" space ' + start + ' space "}"', [name + ' ::= ' + body for name, body in rules.items()]
 
 
-def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helpers=False, brief=False):
+def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helpers=False, brief=False,
+            shared='', trapping_reads=False, byte_order='both'):
     if (not name and not body_only) or (name is not None and not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)):
         raise ValueError('name must be an ASCII H0 export identifier')
     if type(arity) is not int or not 1 <= arity <= 8:
@@ -108,11 +143,31 @@ def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helper
         raise ValueError('max-depth must be in 0..8')
     if scalar_helpers and not formula:
         raise ValueError('--scalar-helpers requires --formula and the >+S module in the caller')
+    slots = 'abcdefgh'[:arity]
+    if shared and (not formula or ''.join(s for s in slots if s in shared) != shared):
+        raise ValueError('--shared needs --formula and ordered distinct slots within the arity, e.g. ac')
+    if trapping_reads and not shared:
+        raise ValueError('--allow-trapping-reads requires --shared')
+    if byte_order not in ORDERS or (byte_order != 'both' and not shared):
+        raise ValueError('--byte-order little or big requires --shared')
+    scalars = [s for s in slots if s not in shared]
+    signature = '' if body_only else str(arity) + name + ("'" + shared if shared else '') + ' '
     if brief:
-        registers = ','.join(chr(97 + i) for i in range(arity))
-        header = '' if body_only else str(arity) + name + ' '
+        registers = ','.join(scalars)
         slot = '{expression}' if formula else 'expression'
-        text = f'Emit {header}{slot} using u64 {registers} or decimals.'
+        operands = f'u64 {registers} or decimals' if scalars else 'u64 decimals'
+        text = f'Emit {signature}{slot} using {operands}.'
+        if shared:
+            v = shared[0]
+            text += f' Hex 0x literals allowed. Byte views {",".join(shared)} support {v}.len.'
+            if depth:
+                text += f' Use byte offset i, fallback x. For a single byte use {v}.get(i,x).'
+                for order in ORDERS[byte_order]:
+                    prefix = order[0] + 'e'
+                    for bits in (16, 32, 64):
+                        text += f' For {order}-endian unsigned {bits}-bit use {v}.{prefix}{bits}(i,x).'
+                if trapping_reads:
+                    text += f' {v}[i] and wide reads without x trap on bounds.'
         if depth and formula:
             text += ' Use C operators, parentheses and ?: with unsigned wraparound.'
             if scalar_helpers:
@@ -122,11 +177,15 @@ def grammar(name, arity, depth, *, formula=False, body_only=False, scalar_helper
             text += (' Use prefix operators with TAB between operands. E D L G S T A O mean '
                      '== != <= >= << >> && ||. \\i takes condition, yes, no.')
         return text + '\n'
-    expr, rules = formula_rules(depth, scalar_helpers) if formula else ('expr-' + str(depth), [])
-    root = expr if body_only else quote(str(arity) + name + ' ') + ' ' + expr + ' "\\n"?'
+    if formula:
+        expr, rules = formula_rules(depth, scalar_helpers, shared=shared, scalars=bool(scalars),
+                                    trapping_reads=trapping_reads, orders=ORDERS[byte_order])
+    else:
+        expr, rules = 'expr-' + str(depth), []
+    root = expr if body_only else quote(signature) + ' ' + expr + ' "\\n"?'
     lines = ['# Pure u64 expression subset; source and behavior checks remain required.',
              'root ::= ' + root,
-             'argument ::= ' + ' | '.join(quote(chr(97+i)) for i in range(arity)),
+             *(['argument ::= ' + ' | '.join(map(quote, scalars))] if scalars else []),
              'unsigned ::= "0" | [1-9] [0-9]{0,18} | u64-twenty',
              'u64-twenty ::= ' + bounded_twenty_digits()]
     if formula:
@@ -147,6 +206,12 @@ def main():
     parser.add_argument('--name', help='Export identifier, required unless using --body-only')
     parser.add_argument('--body-only', action='store_true', help='Generate only a body for h0_propose')
     parser.add_argument('--formula', action='store_true', help='Use bounded braced infix expressions')
+    parser.add_argument('--shared', default='', metavar='SLOTS',
+                        help='Read-only byte arguments in --formula, e.g. ac for slots a and c')
+    parser.add_argument('--allow-trapping-reads', action='store_true',
+                        help='Allow indexing and wide reads without a fallback in --shared formulas')
+    parser.add_argument('--byte-order', choices=tuple(ORDERS), default='both',
+                        help='Limit wide byte view reads to the specified byte order')
     parser.add_argument('--scalar-helpers', action='store_true', help='Allow named binary helpers from >+S')
     parser.add_argument('--brief', action='store_true', help='Emit matching model instructions in place of GBNF')
     parser.add_argument('--arity', required=True, type=int, choices=range(1,9))
@@ -155,7 +220,8 @@ def main():
     args = parser.parse_args()
     try:
         text = grammar(args.name, args.arity, args.max_depth, formula=args.formula, body_only=args.body_only,
-                       scalar_helpers=args.scalar_helpers, brief=args.brief)
+                       scalar_helpers=args.scalar_helpers, brief=args.brief, shared=args.shared,
+                       trapping_reads=args.allow_trapping_reads, byte_order=args.byte_order)
         if args.output is None:
             sys.stdout.write(text)
         else:
