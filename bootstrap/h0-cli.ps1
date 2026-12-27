@@ -43,6 +43,8 @@ Usage:
   h0 callers <file.h0> <ordinal> [--target win|linux|rv64]
   h0 expand <file.h0>
   h0 bundle <manifest> [-o <out.h0>]
+  h0 resolve <file.h0> -o <new.h0> [--target win|linux|rv64] [--with <mod.h0>...]
+  h0 replay <resolved.h0> -o <new> [--target win|linux|rv64]
   h0 self-host
   h0 verify
 "@ | Write-Host
@@ -627,6 +629,50 @@ switch ($Command) {
             [IO.File]::WriteAllText($tmpIn, "$ord`n" + [IO.File]::ReadAllText($src, [Text.Encoding]::UTF8), [Text.UTF8Encoding]::new($false))
             exit (Invoke-Mode $compiler ($base + $off) $tmpIn)
         } finally { Remove-Item -LiteralPath $tmpIn -Force -ErrorAction SilentlyContinue }
+    }
+    { $_ -in @("resolve", "replay") } {
+        if ($Rest.Count -lt 3 -or ($Rest.Count % 2) -ne 1 -or
+            $compiler -eq (Join-Path $root "bootstrap\seed\h0-windows-x64.exe")) {
+            throw "h0 $Command requires a rebuilt compiler, FILE and -o NEW"
+        }
+        $src = (Resolve-Path -LiteralPath $Rest[0]).Path
+        $target = "win"
+        $destination = $null
+        $mods = @()
+        for ($i = 1; $i -lt $Rest.Count; $i += 2) {
+            $value = [string]$Rest[$i + 1]
+            if (!$value) { throw "expected an option value" }
+            if ($Rest[$i] -ceq "--target") { $target = $value }
+            elseif (!$destination -and $Rest[$i] -cin @("-o", "--out")) {
+                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value)
+            }
+            elseif ($Command -eq "resolve" -and $Rest[$i] -ceq "--with") { $mods += $value }
+            else { throw "unexpected option for $Command" }
+        }
+        $mode = @{ "win" = 68; "linux" = 69; "rv64" = 70 }[$target]
+        if (!$destination -or !$mode) { throw "expected -o NEW and a supported target" }
+        $prep = @{ Path = $src; Temp = $null }
+        $tmp = [IO.Path]::GetTempFileName()
+        try {
+            if ($Command -eq "resolve") { $prep = Prepare-Source $src $mods }
+            else { $mode += 3 }
+            $rc = Invoke-Mode $compiler $mode $prep.Path $tmp
+            if ($rc -ne 0) {
+                [Console]::Error.Write([IO.File]::ReadAllText($tmp, [Text.Encoding]::UTF8))
+                exit $rc
+            }
+            if ((Get-Item -LiteralPath $tmp).Length -eq 0) { exit 2 }
+            try {
+                [IO.File]::Copy($tmp, $destination, $false)
+            } catch [IO.IOException] {
+                [Console]::Error.WriteLine("h0 $Command requires a new file after -o")
+                exit 2
+            }
+            exit 0
+        } finally {
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+            if ($prep.Temp) { Remove-Item -LiteralPath $prep.Temp -Force -ErrorAction SilentlyContinue }
+        }
     }
     "bundle" {
         if ($Rest.Count -lt 1) { throw "usage: h0 bundle <manifest> [-o out.h0]" }

@@ -19,6 +19,8 @@ See the [project measurements in Korean](AGENT-SCALE.md) for timings on the comp
 
 Run [`h0 graph`](GRAPH.md) to check a program and get its direct calls in one pass. Join them with `h0 index` to plan changes across a large source bundle.
 
+Use [`h0 resolve` and `h0 replay`](RESOLVE.md) to carry the exact target source, including standard modules, to an offline build.
+
 The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent change a signature and its callers in one checked draft. Use `--batch-edits` with a local document to enable them.
 
 [Wire data](WIRE.md) shows bounds-aware byte reads in formulas, big-endian writes and a framed JSON event filter. Generate byte-aware GBNF with `--formula --shared a`.

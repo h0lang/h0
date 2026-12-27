@@ -1,10 +1,12 @@
-1-ls ?OOOOOOGa64Ea62La3AGa5La9AGa23La27AGa30La38OOOOEa49Ea53Ea54Ea57Ea58.524288 131072
+# Resolved build modes can replay a full native import workspace.
+# Flattening may expand each line ending into two bytes.
+1-ls ?AGa71La73.1048576 ?OOOOOOGa64Ea62La3AGa5La9AGa23La27AGa30La38OOOOEa49Ea53Ea54Ea57Ea58.524288 131072
 1-lu |&Ta14	262143S&Ta61	3	18
 2-lv ||&a11529215041773518847S&b262143	14STb18	61
-3-ln'a dM1048576 :lo	abcd
-4-lo'a"d e:125VacZad f:126Vd0eb ?ATf63&Tf40	2097151	2 g:158VacZa-&Tf40	2097151	1 f:160f+gc :161af
+3-ln'a ?>-Zac524288.:flattenLarge	abc dM1048576 :lo	abcd
+4-lo'a"d e:125VacZad ?>e1048576.2 f:126Vd0eb ?ATf63&Tf40	2097151	2 g:158VacZa-&Tf40	2097151	1 f:160f+gc :161af
 2-lz'a c:lm	ab0 ?OLc4Tc63.c ?Ec1048576.2 d*4c ?>d1048576 d1048576 c:lm	abd ?OLc4Tc63.c 2
-3-lm'a dM1541632 e++Za99840*8192	48 f0 Kde	1 f:40agbc f
+3-lm'a dM1541632 e++Za99840*8192	48 ?>eZd.2 f0 Kde	1 f:40agbc f
 # Use the full 1472 KiB x64 buffer, as in the bootstrap bridge. RV64 retains its 1 MiB jump range.
 5-li'a"b fM1507456 g0 Kfd	1 g:lj	abhcde g
 # Checks keep parser, lowering, relocations and all resource limits. Skip
