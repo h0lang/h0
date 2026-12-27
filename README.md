@@ -8,9 +8,9 @@
 
 ## Try the x64 preview
 
-[Windows ZIP](https://raw.githubusercontent.com/h0lang/h0/4bbffc9d4fadb98a2c62a0fbd24a9ad6912ddd8a/packages/scale/h0-agent-scale-x64.zip) · [Linux tar.gz](https://raw.githubusercontent.com/h0lang/h0/4bbffc9d4fadb98a2c62a0fbd24a9ad6912ddd8a/packages/scale/h0-agent-scale-x64.tar.gz) · [SHA256SUMS](https://raw.githubusercontent.com/h0lang/h0/4bbffc9d4fadb98a2c62a0fbd24a9ad6912ddd8a/packages/scale/SHA256SUMS) · [한국어 시작 가이드](https://github.com/h0lang/h0/blob/4bbffc9d4fadb98a2c62a0fbd24a9ad6912ddd8a/packages/scale/START.ko.md)
+[Windows ZIP](https://raw.githubusercontent.com/h0lang/h0/9ccd0f418af68531016f0d8dda688a55089f3a59/packages/scale/h0-agent-scale-x64.zip) · [Linux tar.gz](https://raw.githubusercontent.com/h0lang/h0/9ccd0f418af68531016f0d8dda688a55089f3a59/packages/scale/h0-agent-scale-x64.tar.gz) · [SHA256SUMS](https://raw.githubusercontent.com/h0lang/h0/9ccd0f418af68531016f0d8dda688a55089f3a59/packages/scale/SHA256SUMS) · [한국어 시작 가이드](https://github.com/h0lang/h0/blob/9ccd0f418af68531016f0d8dda688a55089f3a59/packages/scale/START.ko.md)
 
-Both archives contain the [pinned source](https://github.com/h0lang/h0/tree/65513f3b4f27a5b15247be0dd9b1a0619252b2a2), two matching compilers and 14 ready-to-run programs per host. Verify the [archive digest](https://github.com/h0lang/h0/tree/4bbffc9d4fadb98a2c62a0fbd24a9ad6912ddd8a/packages/scale) before unpacking. This is a preview. The versioned releases below are unchanged.
+Both archives contain the [pinned source](https://github.com/h0lang/h0/tree/5eb6b335eb1d2038987c60c78264d80a9b5245f1), two matching compilers and 14 ready-to-run programs per host. Verify the [archive digest](https://github.com/h0lang/h0/tree/9ccd0f418af68531016f0d8dda688a55089f3a59/packages/scale) before unpacking. This is a preview. The versioned releases below are unchanged.
 
 From the extracted `h0` folder, give a local MCP client the absolute path to `bin/windows/batch-tools.exe` or `bin/linux/batch-tools`. Call `rounds` with `{"items":[{"tasks":17,"workers":4},{"tasks":81,"workers":9}]}` for `{"value":[5,9]}`.
 
