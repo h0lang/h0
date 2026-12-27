@@ -1,0 +1,22 @@
+# The terminal operand must be a direct call and its own fixup must still
+# be the last instruction after any code compaction. A cross-function
+# transfer requires scalar register arguments. Never jump into a host
+# stub, a tagged return, a typed layout or a foreign destination.
+# Replace CALL + teardown + RET by teardown + JMP. Relocate the same fixup
+# so the source graph stays unchanged. A nonzero addend on an unlinked
+# E9 (byte 1) or JAL x0 (byte 2) is the self-entry skip in bytes.
+4-tailJump"ab e:9b40 ?!e.0 f+:9b92S-e1	3 g\B4bf h\B4b+f4 i:9b8 j\iEd2	4	5 ?OOOGh:9b32D+gji<g\B4b+c24DBag\iEd2	239	232.0 k:9b+9616*h40 ?OOO&Tk24	255&Tk33	3&Tk39	131071:talformalhas	bh.0 l:tailSelf	abcdhg ?l.1 ?O>&k255	4&Tk8	65535.0 :11b8g l:76abd ?l.2 m-:9b8+1Ed2 \Q4bfm :11b8m l:36abd ?l.2 ?!d \Q4b+c28:9b8 1
+# Enter only for the expression that supplies a scalar return. The
+# condition and call arguments still compile as ordinary nested values.
+# Final direct calls move at section close, after x64 call compaction.
+# Early returns and selected arms move now, before branch offsets are set.
+# State 9568: 2 pending terminal call, 3/4 outer braced expression with
+# early/final context. Byte 105 stays nonzero while emitting a section.
+# Value 2 suppresses later epilogue rewrites across an early jump.
+6-tailValue'a"bc :11b9568	0 g:17ab ?OGgZa!d.1 hBag ?Eh123( :11b9568+3f .:formula	abc0de ) ?AAEh92<+g1ZaEBa+g1	105( :15b+g2 :11b8872	0 .:26abc0-d1e4 ) i:22abc0de ?i.1 ?Dh58.0 ?f.:11b9568	2 j:tailJump	cb+9600*40:9b9592e ?Ej1 Xb105	2 Ej2
+# In a fixed-frame self call the outgoing argument block already lives
+# above the register slots in this same frame. Keep it live and re-enter
+# after stack allocation (and the saved return address on RV64). Require
+# only incoming shared views, no local buffer slots or register-only frame.
+# A temporary branch addend survives until the existing fixup is linked.
+6-tailSelf"ab ?OOODe:9b9592:9b8896:9b112&:9b8848	2047.0 g:9b+c16 ?OOD&Tg8	255:9b8824&Tg16	255&:9b8832	255.0 h\B4b+c24 i:116b j\B4ah ?Ed2( ?Dj-4144038163Si20.0 \Q4af|111S\i<+128i512	6	8	16 .1 ) ?D&j16777215	15499592.0 \Q4af|233S7	8 Xa+f4	0 ?!d \Q4b+c28:9b8 1
