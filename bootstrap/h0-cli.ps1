@@ -43,6 +43,7 @@ Usage:
   h0 callers <file.h0> <ordinal> [--target win|linux|rv64]
   h0 expand <file.h0>
   h0 bundle <manifest> [-o <out.h0>]
+  h0 tools <library.h0> [--schema|--emit-source] [-o <new>] [--target win|linux]
   h0 resolve <file.h0> -o <new.h0> [--target win|linux|rv64] [--with <mod.h0>...]
   h0 replay <resolved.h0> -o <new> [--target win|linux|rv64]
   h0 self-host
@@ -629,6 +630,82 @@ switch ($Command) {
             [IO.File]::WriteAllText($tmpIn, "$ord`n" + [IO.File]::ReadAllText($src, [Text.Encoding]::UTF8), [Text.UTF8Encoding]::new($false))
             exit (Invoke-Mode $compiler ($base + $off) $tmpIn)
         } finally { Remove-Item -LiteralPath $tmpIn -Force -ErrorAction SilentlyContinue }
+    }
+    "tools" {
+        if (!$Rest.Count -or $compiler -eq (Join-Path $root "bootstrap\seed\h0-windows-x64.exe")) {
+            throw "h0 tools requires a rebuilt compiler and a source library"
+        }
+        $src = (Resolve-Path -LiteralPath $Rest[0]).Path
+        $destination = $null
+        $format = 'binary'
+        $target = $null
+        for ($i = 1; $i -lt $Rest.Count; $i++) {
+            $flag = $Rest[$i]
+            if ($flag -cin @("--schema", "--emit-source") -and $format -eq "binary") {
+                $format = $flag
+                continue
+            }
+            if (++$i -ge $Rest.Count -or !$Rest[$i]) { throw "expected an option value" }
+            if ($flag -ceq "--target" -and !$target -and $Rest[$i] -cin @("win", "linux")) {
+                $target = $Rest[$i]
+            }
+            elseif (!$destination -and $flag -cin @("-o", "--out")) {
+                $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Rest[$i])
+            }
+            else { throw "unexpected option for h0 tools" }
+        }
+        if ($format -eq 'binary' -and !$destination) { throw "h0 tools requires -o NEW for a binary" }
+        $mode = if ($target -eq 'linux') { 1 } else { 0 }
+        $snapshot = $generated = $outputPath = $null
+        try {
+            $snapshot = [IO.Path]::GetTempFileName()
+            $generated = [IO.Path]::GetTempFileName()
+            $outputPath = [IO.Path]::GetTempFileName()
+            [IO.File]::Copy($src, $snapshot, $true)
+            $rc = Invoke-Mode $compiler 74 $snapshot $generated
+            if ($rc -ne 0) {
+                [Console]::Error.Write([IO.File]::ReadAllText($generated, [Text.Encoding]::UTF8))
+                exit $rc
+            }
+            if ($format -eq 'binary') {
+                $rc = Invoke-Mode $compiler $mode $generated $outputPath
+                if ($rc -ne 0) {
+                    Write-CompileFailureDiagnostic $compiler $mode $generated $src $rc | Out-Null
+                    exit $rc
+                }
+            }
+            else {
+                $rc = Invoke-Mode $compiler ($mode + 5) $generated $outputPath
+                if ($rc -ne 0) {
+                    [Console]::Error.Write([IO.File]::ReadAllText($outputPath, [Text.Encoding]::UTF8))
+                    exit $rc
+                }
+                if ($format -eq '--schema') {
+                    $rc = Invoke-Mode $compiler 75 $snapshot $outputPath
+                    if ($rc -ne 0) { exit $rc }
+                }
+                else { [IO.File]::Copy($generated, $outputPath, $true) }
+            }
+            if ((Get-Item -LiteralPath $outputPath).Length -eq 0) { exit 2 }
+            if ($destination) {
+                try {
+                    [IO.File]::Copy($outputPath, $destination, $false)
+                } catch [IO.IOException] {
+                    [Console]::Error.WriteLine("h0 tools could not create the new output file")
+                    exit 2
+                }
+            }
+            else {
+                $bytes = [IO.File]::ReadAllBytes($outputPath)
+                [Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
+            }
+            exit 0
+        }
+        finally {
+            foreach ($path in @($snapshot, $generated, $outputPath)) {
+                if ($path) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+            }
+        }
     }
     { $_ -in @("resolve", "replay") } {
         if ($Rest.Count -lt 3 -or ($Rest.Count % 2) -ne 1 -or

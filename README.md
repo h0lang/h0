@@ -9,6 +9,8 @@
 
 ## Write a local tool server
 
+Add `#tool` above a library function and [build an MCP server with `h0 tools`](TOOL-EXPORT.md). The compiler generates the catalog, argument decoding and response handling. Try the [five-tool library](examples/tools/agent.h0).
+
 Import `>+M` and [serve MCP tools directly in H0](MCP-STDIO.md). Start with [a text echo](examples/agent-echo.h0) or [a four-tool server](examples/agent-mcp.h0) for JSON operations and context budgeting. Build from this revision.
 
 ## Process agent events

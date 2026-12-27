@@ -33,6 +33,7 @@ Usage:
   ./h0 callers <file.h0> <ordinal> [--target linux|win|rv64]
   ./h0 expand <file.h0>
   ./h0 bundle <manifest> [-o <out.h0>]
+  ./h0 tools <library.h0> [--schema|--emit-source] [-o <new>] [--target win|linux]
   ./h0 resolve <file.h0> -o <new.h0> [--target win|linux|rv64] [--with <mod.h0>...]
   ./h0 replay <resolved.h0> -o <new> [--target win|linux|rv64]
   ./h0 self-host
@@ -591,6 +592,71 @@ case "$cmd" in
         if [ "$cmd" = "callers" ]; then base=36; fi
         case "$target" in win) off=0 ;; linux) off=1 ;; rv64) off=2 ;; *) exit 2 ;; esac
         { printf '%s\n' "$ord"; cat "$src"; } | (cd "$ROOT" && "$COMPILER" $((base + off)))
+        ;;
+    tools)
+        if [ "$#" -lt 1 ] || [ "$COMPILER" = "$ROOT/bootstrap/seed/h0-linux-x64" ]; then
+            echo "h0 tools requires a rebuilt compiler and a source library" >&2
+            exit 2
+        fi
+        src=$1; shift
+        out=; mode=; format=binary
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                --target)
+                    [ "$#" -ge 2 ] && [ -z "$mode" ] || exit 2
+                    case "$2" in win) mode=0 ;; linux) mode=1 ;; *) exit 2 ;; esac
+                    shift 2 ;;
+                -o|--out)
+                    [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$out" ] || exit 2
+                    out=$2; shift 2 ;;
+                --schema|--emit-source)
+                    [ "$format" = binary ] || exit 2
+                    format=$1; shift ;;
+                *) echo "unknown option: $1" >&2; exit 2 ;;
+            esac
+        done
+        mode=${mode:-1}
+        if { [ "$format" = binary ] && [ -z "$out" ]; } || [ -e "$out" ] || [ -L "$out" ]; then
+            echo "h0 tools requires a new file after -o" >&2
+            exit 2
+        fi
+        work=$(mktemp -d)
+        trap 'rm -f "$work/input" "$work/source" "$work/output"; rmdir "$work"' EXIT
+        # Check the generated implementation against the same input as the catalog.
+        cat < "$src" > "$work/input"
+        if (cd "$ROOT" && "$COMPILER" 74) < "$work/input" > "$work/source"; then :
+        else
+            rc=$?
+            cat "$work/source" >&2
+            exit "$rc"
+        fi
+        if [ "$format" = binary ]; then
+            if (cd "$ROOT" && "$COMPILER" "$mode") < "$work/source" > "$work/output"; then :
+            else
+                rc=$?
+                report_compile_failure "$work/source" "$mode" "$rc" "$src"
+                exit "$rc"
+            fi
+        else
+            if (cd "$ROOT" && "$COMPILER" "$((mode + 5))") < "$work/source" > "$work/output"; then :
+            else
+                rc=$?
+                cat "$work/output" >&2
+                exit "$rc"
+            fi
+            if [ "$format" = --schema ]; then
+                (cd "$ROOT" && "$COMPILER" 75) < "$work/input" > "$work/output"
+            else
+                cat "$work/source" > "$work/output"
+            fi
+        fi
+        [ -s "$work/output" ] || exit 2
+        if [ -n "$out" ]; then
+            (set -C; cat "$work/output" > "$out")
+            if [ "$format" = binary ] && [ "$mode" = 1 ]; then chmod +x -- "$out"; fi
+        else
+            cat "$work/output"
+        fi
         ;;
     resolve|replay)
         if [ "$#" -lt 3 ] || [ "$COMPILER" = "$ROOT/bootstrap/seed/h0-linux-x64" ]; then

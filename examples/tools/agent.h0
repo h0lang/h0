@@ -1,0 +1,14 @@
+>+S
+#tool limit used reserve chunk | Whole chunks that fit after reserving output tokens. Zero chunk returns zero.
+4token_chunks {div_zero(spare(a,b,c),d)}
+#tool text chunk_bytes | Number of slices needed for the UTF-8 bytes. Zero size returns zero.
+2byte_chunks'a {ceil_div(a.len,b)}
+#tool prefix text suffix | Total UTF-8 bytes in a wrapped message.
+3wrapped_size'abc {a.len+b.len+c.len}
+#tool tasks concurrency | Batches needed for the submitted tasks. Error code 1 on zero concurrency.
+2batches; ?!b.F1 I{ceil_div(a,b)}
+#tool text offset | Read a UTF-8 byte or return null for a position past the end.
+2byte_at'a~ ?GbZa.J HBab
+
+# Internal helper has no tool declaration.
+3-spare {sub_sat(sub_sat(a,b),c)}
