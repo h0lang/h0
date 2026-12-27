@@ -3,6 +3,11 @@
 Rebuild from source with `./h0 self-host` or `.\h0.cmd self-host`. The
 checked-in seed can build the compiler with the new commands.
 
+The rebuilt compiler accepts up to **98,304 source call sites** across
+8,192 sections. Each occurrence counts, including repeated calls to the
+same destination. Imported code counts too. Input, code image, register,
+stack and branch-range limits remain independent. See [capacity measurements](CAPACITY.md).
+
 ```sh
 ./h0 index examples/agent-budget.h0
 ./h0 graph examples/agent-budget.h0 --target linux
