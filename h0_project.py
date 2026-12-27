@@ -1,4 +1,4 @@
-"""Checked, manifest-scoped H0 project drafts. No MCP dependency for local use."""
+"""Check, edit, build and replay a manifest-scoped H0 project using the Python standard library."""
 import argparse
 from bisect import bisect_right
 from collections import deque
@@ -18,7 +18,15 @@ FRAME = 512 * 1024
 MAX_EDIT = 64 * 1024
 MAX_FILES = 8192
 GRAPH = {'windows': '64', 'linux': '65', 'rv64': '66'}
-FORMAT = 'h0-project/1'
+RESOLVE = {'windows': '68', 'linux': '69', 'rv64': '70'}
+BUILD = {'windows': '0', 'linux': '1', 'rv64': '2'}
+REPLAY = {'windows': '71', 'linux': '72', 'rv64': '73'}
+PROGRAM = {'windows': 'program.exe', 'linux': 'program', 'rv64': 'program.rv64'}
+FORMAT = 'h0-project/2'
+LEGACY = 'h0-project/1'
+RECEIPT = 'h0-build/1'
+MAX_RESOLVED = 1024 * 1024
+MAX_BINARY = 4 * 1024 * 1024
 
 
 def digest(data):
@@ -255,17 +263,40 @@ class Graph:
                     yield other, hops + 1, here
 
 
+def resolve(invoke, target, tape):
+    """Use the compiler's own complete, target-specific import closure."""
+    data = read_native(invoke, RESOLVE[target], tape, 'resolve ' + target)
+    if len(data) > MAX_RESOLVED or b'\0' in data:
+        raise ValueError('Invalid resolved source')
+    data.decode()
+    return data
+
+
+def validate_targets(targets):
+    if not targets or any(t not in GRAPH for t in targets) or len(set(targets)) != len(targets):
+        raise ValueError('Select distinct native project targets')
+
+
 class Revision:
-    def __init__(self, invoke, files, targets, *, initial=False, parse=None):
+    def __init__(self, invoke, files, targets, *, initial=False, parse=None, pin=True):
+        validate_targets(targets)
         self.files = files
         self.sha = fingerprint(files)
         self.tape, starts, prefixes = bundle(invoke, files)
         self.spans, self.names = section_table(invoke, files, self.tape, starts, prefixes)
         self.graphs, self.errors, self.locations = {}, {}, {}
+        self.resolved = {} if pin else None
+        self.imported = set()
         for target in targets:
             try:
                 data = read_native(invoke, GRAPH[target], self.tape, target)
-                self.graphs[target] = Graph.read(data)
+                graph = Graph.read(data)
+                if pin:
+                    source = resolve(invoke, target, self.tape)
+                    self.resolved[target] = digest(source)
+                    if source != self.tape:
+                        self.imported.add(target)
+                self.graphs[target] = graph
             except Rejected as exc:
                 diagnostic = parse(exc.text) if parse else None
                 if diagnostic and diagnostic.section and 0 < diagnostic.section <= len(self.spans):
@@ -276,6 +307,11 @@ class Revision:
                 self.errors[target] = exc.text
         if any(len(g.callers) < len(self.spans) for g in self.graphs.values()):
             raise ValueError('Native graph omits indexed sections')
+
+    def check_inputs(self, invoke):
+        for target in sorted(self.imported):
+            if digest(resolve(invoke, target, self.tape)) != self.resolved[target]:
+                raise ValueError('Resolved inputs changed. Reopen the project.')
 
     def resolve(self, selector, total=None):
         if not isinstance(selector, str):
@@ -404,14 +440,17 @@ def packet(base, current, compiler, targets):
         if before != after:
             changes.append([old.ordinal, *compact_change(before, after)])
     append = [current.text(s).decode() for s in current.spans[len(base.spans):]]
-    return dict(format=FORMAT, compiler_sha256=compiler, targets=list(targets),
-                base_sha256=base.sha, project_sha256=current.sha, bundle_sha256=digest(current.tape),
-                changes=changes, append=append)
+    result = dict(format=LEGACY, compiler_sha256=compiler, targets=list(targets),
+                  base_sha256=base.sha, project_sha256=current.sha, bundle_sha256=digest(current.tape),
+                  changes=changes, append=append)
+    if current.resolved is not None:
+        result.update(format=FORMAT, resolved_sha256=dict(current.resolved))
+    return result
 
 
 def replay(invoke, files, compiler, targets, document):
     """Never select files, tools, targets or paths using untrusted packet fields."""
-    if not isinstance(document, dict) or document.get('format') != FORMAT:
+    if not isinstance(document, dict) or document.get('format') not in (LEGACY, FORMAT):
         raise ValueError('Expected an H0 project packet')
     if (document.get('compiler_sha256') != compiler or document.get('targets') != list(targets)
             or document.get('base_sha256') != fingerprint(files)):
@@ -419,7 +458,7 @@ def replay(invoke, files, compiler, targets, document):
     rows, append = document.get('changes'), document.get('append')
     if not isinstance(rows, list) or not isinstance(append, list) or len(rows) + len(append) > 8192:
         raise ValueError('Invalid project packet edits')
-    original = Revision(invoke, files, targets, initial=True)
+    original = Revision(invoke, files, targets, initial=True, pin=False)
     changes = {}
     for row in rows:
         if not isinstance(row, list) or len(row) != 4 or any(type(v) is not int for v in row[:3]):
@@ -433,7 +472,7 @@ def replay(invoke, files, compiler, targets, document):
         old[:start].decode()
         old[end:].decode()
         changes[ordinal] = old[:start] + single(text) + old[end:]
-    result = Revision(invoke, splice(original, changes, append), targets)
+    result = Revision(invoke, splice(original, changes, append), targets, pin=document['format'] == FORMAT)
     verify_scope(original, result, changes, append)
     if packet(original, result, compiler, targets) != document:
         raise ValueError('Project edits do not match a canonical checked result')
@@ -451,8 +490,6 @@ class Project:
     """One trusted, immutable input list and a small stack of validated revisions."""
 
     def __init__(self, invoke, files, compiler, targets, *, parse=None):
-        if not targets or len(set(targets)) != len(targets) or any(t not in GRAPH for t in targets):
-            raise ValueError('Select distinct native project targets')
         self.invoke = invoke
         self.compiler = compiler
         self.parse = parse
@@ -534,6 +571,7 @@ class Project:
         if not changes and not append:
             raise ValueError('No section changed')
         try:
+            before.check_inputs(self.invoke)
             candidate = Revision(self.invoke, splice(before, changes, append), self.targets, parse=self.parse)
         except Rejected as error:
             return dict(accepted=False, ref=self.ref, operation=error.operation,
@@ -559,7 +597,8 @@ class Project:
     def snapshot(self, ref):
         self.guard(ref)
         fresh = Revision(self.invoke, self.current.files, self.targets)
-        if fresh.tape != self.current.tape or fresh.graphs != self.current.graphs:
+        if (fresh.tape != self.current.tape or fresh.graphs != self.current.graphs
+                or fresh.resolved != self.current.resolved):
             raise ValueError('Compiler inputs changed. Reopen the project.')
         return packet(self.base, fresh, self.compiler, self.targets)
 
@@ -578,20 +617,156 @@ def materialize(result, output):
         raise ValueError('Project read-back did not match the validated files')
 
 
+def build_bytes(invoke, target, src, *, resolved=False):
+    limit = MAX_RESOLVED if resolved else FRAME
+    if not 0 < len(src) <= limit:
+        raise ValueError('Build input size outside the native limit')
+    mode = (REPLAY if resolved else BUILD)[target]
+    proc = invoke(mode, src)
+    if proc.returncode or proc.stderr or not 0 < len(proc.stdout) <= MAX_BINARY:
+        # Build modes return binary bytes, never treat partial output as a diagnostic.
+        action = 'replay' if resolved else 'build'
+        raise ValueError(f'Native {action} failed for {target} (status {proc.returncode})')
+    return proc.stdout
+
+
+def checked_write(path, data):
+    with path.open('xb') as dest:
+        dest.write(data)
+    if path.read_bytes() != data:
+        raise ValueError('Read-back differs from build output')
+
+
+def product(target, src, binary):
+    return dict(source=target + '.h0', source_bytes=len(src), resolved_sha256=digest(src),
+                program=PROGRAM[target], program_bytes=len(binary), program_sha256=digest(binary))
+
+
+def build_project(invoke, revision, stamp, targets, output):
+    """Compile and independently replay all targets before creating the output."""
+    products, pending = {}, {}
+    for target in targets:
+        source = resolve(invoke, target, revision.tape)
+        if revision.resolved[target] != digest(source):
+            raise ValueError(f'Resolved source changed for {target}')
+        binary = build_bytes(invoke, target, revision.tape)
+        if build_bytes(invoke, target, source, resolved=True) != binary:
+            raise ValueError(f'Normal and resolved builds differ for {target}')
+        products[target] = product(target, source, binary)
+        pending[target] = source, binary
+    receipt = dict(format=RECEIPT, compiler_sha256=stamp, project_sha256=revision.sha,
+                   bundle_sha256=digest(revision.tape), files=len(revision.files), targets=products)
+    record = (json.dumps(receipt, sort_keys=True, indent=2) + '\n').encode()
+    output.mkdir(exist_ok=False)
+    materialize(revision, output / 'source')
+    for target, (src, binary) in pending.items():
+        checked_write(output / (target + '.h0'), src)
+        exe = output / PROGRAM[target]
+        checked_write(exe, binary)
+        if target == 'linux' and os.name != 'nt':
+            exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    checked_write(output / 'h0-build.json', record)
+    return dict(receipt_sha256=digest(record), **receipt)
+
+
+def regular(path, limit):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit or
+            getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError('Expected a regular build artifact within size limits')
+    with path.open('rb') as source:
+        data = source.read(limit + 1)
+    if len(data) != info.st_size:
+        raise ValueError('Build artifact size changed')
+    return data
+
+
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('Duplicate JSON keys')
+    return result
+
+
+def verify_build(invoke, output, stamp, expected=None):
+    """Use fixed local names and configured native modes only. Never run a product."""
+    raw = regular(output / 'h0-build.json', 16384)
+    if expected is not None and digest(raw) != expected.lower():
+        raise ValueError('Unexpected build receipt hash')
+    receipt = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+    fields = {'format', 'compiler_sha256', 'project_sha256', 'bundle_sha256', 'files', 'targets'}
+    if (not isinstance(receipt, dict) or set(receipt) != fields or receipt['format'] != RECEIPT
+            or not isinstance(receipt['targets'], dict) or type(receipt['files']) is not int):
+        raise ValueError('Expected an H0 build receipt')
+    producer = receipt['compiler_sha256']
+    if not isinstance(producer, str) or len(producer) != 64 or any(c not in '0123456789abcdef' for c in producer):
+        raise ValueError('Invalid producer compiler hash')
+    targets = receipt['targets']
+    validate_targets(targets)
+    source = output / 'source'
+    info = source.lstat()
+    if (not stat.S_ISDIR(info.st_mode)
+            or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError('Expected an unlinked source directory')
+    manifest = source / 'project.txt'
+    regular(manifest, FRAME)
+    files = load_files(source, manifest)
+    if (len(files) != receipt.get('files') or fingerprint(files) != receipt.get('project_sha256')
+            or digest(bundle(invoke, files)[0]) != receipt.get('bundle_sha256')):
+        raise ValueError('Project source differs from receipt')
+    for target, entry in targets.items():
+        src = regular(output / (target + '.h0'), MAX_RESOLVED)
+        src.decode()
+        binary = regular(output / PROGRAM[target], MAX_BINARY)
+        if product(target, src, binary) != entry:
+            raise ValueError(f'Artifacts differ from receipt for {target}')
+        if build_bytes(invoke, target, src, resolved=True) != binary:
+            raise ValueError(f'Replay differs for {target}')
+    return dict(verified=True, receipt_sha256=digest(raw), compiler_sha256=stamp,
+                same_compiler=stamp == producer, targets=list(targets))
+
+
+def inspect_project(result, stamp, targets):
+    return dict(checked=not result.errors, compiler_sha256=stamp, project_sha256=result.sha,
+                bundle_sha256=digest(result.tape), files=len(result.files), sections=len(result.spans),
+                targets=list(targets), resolved_sha256=result.resolved, diagnostics=result.errors,
+                graphs={target: dict(sections=len(graph.callers), calls=graph.calls)
+                        for target, graph in result.graphs.items()})
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Verify a project packet on stdin and create a new source tree.')
-    parser.add_argument('--compiler', required=True, type=Path)
+    parser = argparse.ArgumentParser(description=__doc__)
+    root = Path(__file__).resolve().parent
+    compiler_name = 'h0-windows-x64.exe' if sys.platform == 'win32' else 'h0-linux-x64'
+    parser.add_argument('--compiler', type=Path, default=root / 'build' / compiler_name,
+                        help='Trusted compiler (default adjacent host build)')
     parser.add_argument('--compiler-sha256')
-    parser.add_argument('--toolchain-root', required=True, type=Path)
-    parser.add_argument('--project', required=True, type=Path, help='Original host manifest')
-    parser.add_argument('--project-root', type=Path, default=Path.cwd())
+    parser.add_argument('--toolchain-root', type=Path, default=root)
+    parser.add_argument('--project', type=Path, help='Original host manifest')
+    parser.add_argument('--project-root', type=Path, help='Defaults to the current directory')
     parser.add_argument('--project-target', action='append', choices=GRAPH, help='Repeat in server order')
-    parser.add_argument('--out', type=Path, required=True, help='New directory with an existing parent')
+    parser.add_argument('--packet', type=Path, help='Apply this checked packet first. Use - for stdin.')
+    parser.add_argument('--out', type=Path, help='New directory with an existing parent')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--check', action='store_true', help='Report graph and input hashes without writing')
+    group.add_argument('--build', action='store_true', help='Compile all targets and save verified artifacts')
+    group.add_argument('--verify', type=Path, metavar='DIR', help='Replay an existing build without using std/')
+    parser.add_argument('--receipt-sha256', help='Expected receipt hash with --verify')
     args = parser.parse_args()
+    if args.verify:
+        if any((args.project, args.project_target, args.project_root, args.out, args.packet)):
+            parser.error('--verify takes a build directory without project, packet or output options')
+    else:
+        if not args.project or args.receipt_sha256 is not None:
+            parser.error('Use --project MANIFEST. Only --verify takes --receipt-sha256.')
+        if args.check and args.out:
+            parser.error('--check writes the result to stdout and does not take --out')
+        if not args.check and not args.out:
+            parser.error('Use --out NEW for a build or packet restoration')
     try:
         compiler = args.compiler.resolve(strict=True)
         stamp = digest(compiler.read_bytes())
-        if args.compiler_sha256 and args.compiler_sha256.lower() != stamp:
+        if args.compiler_sha256 is not None and args.compiler_sha256.lower() != stamp:
             raise ValueError('Unexpected compiler hash')
         targets = args.project_target or ['windows' if sys.platform == 'win32' else 'linux']
 
@@ -601,15 +776,37 @@ def main():
             return subprocess.run([compiler, mode], cwd=args.toolchain_root, input=payload,
                                   capture_output=True, timeout=60)
 
-        raw = sys.stdin.buffer.read(8 * 1024 * 1024 + 1)
-        if len(raw) > 8 * 1024 * 1024:
-            raise ValueError('Packet exceeds 8 MiB')
-        files = load_files(args.project_root, args.project)
-        result = replay(invoke, files, stamp, targets, json.loads(raw.decode()))
-        materialize(result, args.out)
-        print(json.dumps(dict(project_sha256=result.sha, bundle_sha256=digest(result.tape),
-                              files=len(files), targets=targets)))
-    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        if args.verify:
+            print(json.dumps(verify_build(invoke, args.verify, stamp, args.receipt_sha256)))
+            return
+        validate_targets(targets)
+        files = load_files(args.project_root or Path.cwd(), args.project)
+        if args.packet or not (args.build or args.check):
+            packet_limit = 8 * 1024 * 1024
+            raw = (sys.stdin.buffer.read(packet_limit + 1) if not args.packet or args.packet == Path('-')
+                   else regular(args.packet, packet_limit))
+            if len(raw) > packet_limit:
+                raise ValueError('Packet exceeds 8 MiB')
+            document = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+            result = replay(invoke, files, stamp, targets, document)
+            if result.resolved is None and (args.check or args.build):
+                raise ValueError('Legacy packets support source restoration only')
+        else:
+            result = Revision(invoke, files, targets, initial=True)
+        if args.check or result.errors:
+            print(json.dumps(inspect_project(result, stamp, targets)))
+            if result.errors:
+                raise SystemExit(2)
+        elif args.build:
+            print(json.dumps(build_project(invoke, result, stamp, targets, args.out)))
+        else:
+            materialize(result, args.out)
+            print(json.dumps(dict(project_sha256=result.sha, bundle_sha256=digest(result.tape),
+                                  files=len(files), targets=targets, resolved_sha256=result.resolved)))
+    except Rejected as rejection:
+        print(json.dumps(dict(checked=False, operation=rejection.operation, diagnostic=rejection.text)))
+        raise SystemExit(2)
+    except (OSError, ValueError, RecursionError, subprocess.TimeoutExpired) as error:
         parser.error(str(error))
 
 

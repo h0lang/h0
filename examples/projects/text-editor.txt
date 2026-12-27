@@ -1,0 +1,3 @@
+examples/text-editor.h0
+std/editor-pieces.h0
+std/editor-stream.h0

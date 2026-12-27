@@ -1,0 +1,11 @@
+examples/lox.h0
+std/lox-lexer.h0
+std/lox-expression.h0
+std/lox-syntax.h0
+std/lox-context.h0
+std/lox-locals.h0
+std/lox-heap.h0
+std/lox-value.h0
+std/lox-object.h0
+std/lox-bytecode.h0
+std/lox-vm.h0

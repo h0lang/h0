@@ -78,6 +78,12 @@ with the new ref. The session retains up to eight earlier drafts.
 
 ## Materialize and run
 
+To build all selected targets with a single command, use
+[`h0_project.py --build --packet change.json`](PROJECT-BUILD.md).
+The `h0-project/2` packet includes a digest of each target's complete
+resolved source, including implicit standard modules. Reopen a session
+if those inputs change.
+
 Use a fresh output directory. This command reads the original manifest
 again, verifies every input and the compiler identity, applies the
 UTF-8 changes to the indexed sections and reruns the native checks. It
