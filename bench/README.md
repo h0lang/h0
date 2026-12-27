@@ -1,5 +1,29 @@
 # Reproducing H0 agent measurements
 
+## Whole-program queries
+
+Build a second checkout of commit `0172720800bccfe99e495b6aced577f35b7f5039`
+with its own `h0 self-host`. Build the current tree as well. From this
+directory's parent run the following with Python 3.11 or newer.
+
+```sh
+python -B bench/agent_graph.py --before ../h0-before --rounds 5 --all
+```
+
+The input is the previous compiler's bundled source. Both sides use one
+warm worker, excluding startup and a common name lookup. The first job
+checks the tape. The second finds the shortest distance to each caller of
+`fl` within three hops. The optional last job compares every neighborhood
+once and can take several minutes. The baseline reads direct neighbors
+with mode 49 once per visited section. Its transitive callers command
+cannot select a depth or return adjacency and rejects this 403,261-byte
+input. The new side gets all edges with one checked graph request per job.
+The timer includes Python traversal, transport and canonicalization.
+Self and host neighbors are omitted on both sides to match focus.
+The benchmark refuses to report times for different results.
+
+## Document edits
+
 The [frozen capture](https://github.com/h0lang/h0/blob/23aef370c72cce3b3015cd1382906cf7eb45ff07/EVIDENCE.md) includes recorded edits, generated expressions, CSV results and the exact build digests. The [Korean report](../AGENT-LOOP.md) describes the observations and limits.
 
 Build with `./h0 self-host` or `.\h0.cmd self-host` from the root first. Use Python 3.11+. For the SDK benchmarks and replay use `mcp==2.3.0` and `tiktoken==0.12.0`. The first tokenizer use may populate its cache. Decoding and token counts use local llama.cpp executables and the same GGUF file. Use fresh paths and trusted code. Runtime and decoding measurements execute generated programs.
