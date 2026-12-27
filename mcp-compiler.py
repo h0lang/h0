@@ -27,7 +27,7 @@ MAX_DIAGNOSTIC_CHARS = 8192
 ADAPTER_VERSION = '0.3.0'
 DOCUMENT_VERSION = '0.4.0'
 BATCH_VERSION = '0.5.0'
-PROJECT_VERSION = '0.6.0'
+PROJECT_VERSION = '0.7.0'
 
 # Recognize only the native single-sentence diagnostic format. Unsupported
 # formats remain available as raw text. Positions are copied, never rebased.
@@ -191,7 +191,8 @@ class NativeChecker:
 
     def _invoke(self, mode, tape):
         # No client-supplied modes, paths, project lists or build modes.
-        if mode not in (*MODES.values(), '23', '24', '49', '62', '64', '65', '66', '67'):
+        if mode not in (*MODES.values(), '23', '24', '49', '62', '64', '65', '66', '67',
+                        '68', '69', '70'):
             raise NativeCheckError('Unsupported check operation')
         with self.lock:
             try:

@@ -1,0 +1,10 @@
+examples/git-repository.h0
+std/git-index.h0
+std/git-glob.h0
+std/git-paths.h0
+std/git-object.h0
+std/git-pack.h0
+std/git-ref.h0
+std/git-history.h0
+std/git-diff.h0
+std/git-patch.h0

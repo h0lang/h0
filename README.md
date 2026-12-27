@@ -15,6 +15,8 @@ Build a [JSON Lines reader](SCANS.md) in native H0. It uses the standard JSON pa
 
 Open a [manifest of H0 files](PROJECT.md) to search, trace callers, edit several sections and append helpers together. Use MCP or local JSON Lines. Export a checked packet to a new directory.
 
+[Build multiple targets and verify offline](PROJECT-BUILD.md) with one host command. Try `python -B h0_project.py --project examples/projects/markdown.txt --build --out build/md`.
+
 See the [project measurements in Korean](AGENT-SCALE.md) for timings on the compiler's own 181-file baseline and a comparison of startup costs.
 
 Run [`h0 graph`](GRAPH.md) to check a program and get its direct calls in one pass. Join them with `h0 index` to plan changes across a large source bundle.

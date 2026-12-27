@@ -53,7 +53,7 @@ Use the same two checkouts as above and the optional Python packages
 `mcp==2.3.0` and `tiktoken==0.12.0`.
 
 ```sh
-python -B bench/agent_project.py --before ../h0-before --rounds 5
+python -B bench/agent_project.py --before ../h0-before --rounds 5 --self-host-output build/refactor-generations
 ```
 
 The job finds the shortest distance to each caller up to five hops from
@@ -69,8 +69,13 @@ client token accounting. The cold figure also includes startup and tool
 discovery. The JSONL variant uses the same project operations through a
 different transport, with a status call at startup. The script compares
 all distances and reconstructed tapes, then builds the refactored compiler
-with both binaries and compares its bytes. Receipt verification and build
-are outside the timers. Token counts use the compact request and structured
+with both binaries. By default the first binaries must match. After code
+generator changes, use the explicit `--self-host-output NEW` option above
+only with trusted compiler sources. It runs each edited compiler on the
+same source, requires the next pair of binaries to be identical, and
+checks one more generation for stability. It records all six hashes.
+Receipt verification and builds are outside the timers.
+Token counts use the compact request and structured
 response with o200k_base. They exclude tool schemas (reported separately),
 wire framing and model output. No model is called.
 

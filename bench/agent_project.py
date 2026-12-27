@@ -109,7 +109,30 @@ async def current(meter):
     return {r['id']: r['hops'] for r in impact['rows']}, result
 
 
-async def run(before, after, rounds):
+def fixed_point(directory, images, candidate, before, target_mode):
+    """Explicit opt-in for a trusted compiler refactor across code generator changes."""
+    directory.mkdir(exist_ok=False)
+    suffix = '.exe' if sys.platform == 'win32' else ''
+    hashes = [[digest(data) for data in images]]
+    for generation in (1, 2):
+        outputs = []
+        for side, image in zip(('before', 'after'), images, strict=True):
+            tool = directory / f'{side}-{generation}{suffix}'
+            with tool.open('xb') as stream:
+                stream.write(image)
+            if sys.platform != 'win32':
+                tool.chmod(0o700)
+            outputs.append(subprocess.check_output([tool, target_mode], input=candidate, cwd=before, timeout=120))
+        if outputs[0] != outputs[1]:
+            raise ValueError('Refactored compilers did not converge')
+        if generation == 2 and outputs != images:
+            raise ValueError('Refactored compilers did not reach a fixed point')
+        hashes.append([digest(data) for data in outputs])
+        images = outputs
+    return hashes
+
+
+async def run(before, after, rounds, self_host_output=None):
     encoders = [tiktoken.get_encoding('o200k_base')]
     target = 'linux' if sys.platform == 'linux' else 'windows'
     tool = 'h0-linux-x64' if target == 'linux' else 'h0-windows-x64.exe'
@@ -148,10 +171,15 @@ async def run(before, after, rounds):
                 reference = distances, candidate
             if reference != (distances, candidate):
                 raise ValueError('Different impact distances or patched compiler bytes')
-    emitted = [subprocess.check_output([exe, '1' if target == 'linux' else '0'], input=candidate, cwd=before)
+    target_mode = '1' if target == 'linux' else '0'
+    emitted = [subprocess.check_output([exe, target_mode], input=candidate, cwd=before)
                for exe in (old, new)]
-    if emitted[0] != emitted[1]:
+    generations = None
+    if self_host_output is not None:
+        generations = fixed_point(self_host_output.resolve(), emitted, candidate, before, target_mode)
+    elif emitted[0] != emitted[1]:
         raise ValueError('Refactored compilers differ')
+    binary_hash = digest(emitted[0]) if generations is None else generations[-1][0]
     medians = {k: {name: statistics.median(row[name] for row in data) for name in data[0]}
                for k, data in samples.items()}
     ratio = {name: round(medians['before'][name] / medians['after'][name], 2)
@@ -160,7 +188,8 @@ async def run(before, after, rounds):
     print(json.dumps(dict(host=platform.system(), machine=platform.machine(), python=platform.python_version(),
                           project_modules_sha256=modules,
                           compiler_sha256=[digest(v.read_bytes()) for v in (old, new)], source_sha256=digest(tape),
-                          candidate_sha256=digest(candidate), binary_sha256=digest(emitted[0]), files=len(files),
+                          candidate_sha256=digest(candidate), binary_sha256=binary_hash,
+                          generation_sha256=generations, files=len(files),
                           sections=len(names), selectors=KEYS, depth=DEPTH, callers=len(distances),
                           samples=samples, medians=medians, before_over_after=ratio), indent=2))
 
@@ -170,7 +199,9 @@ if __name__ == '__main__':
     parser.add_argument('--before', type=Path, required=True)
     parser.add_argument('--after', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--self-host-output', type=Path, metavar='NEW',
+                        help='Run the trusted edited compilers to verify convergence across backend changes')
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('positive --rounds required')
-    asyncio.run(run(args.before.resolve(), args.after.resolve(), args.rounds))
+    asyncio.run(run(args.before.resolve(), args.after.resolve(), args.rounds, args.self_host_output))
