@@ -1,0 +1,30 @@
+>+S
+# Local model completions for 14 tool bodies. See NAMED-FORMULAS.md.
+#tool | Round the number of tasks up to whole worker batches. Zero workers returns zero.
+2batches {|tasks,workers|ceil_div(tasks, workers)}
+#tool | Sum the UTF-8 byte lengths of head, body and tail.
+3envelope'abc {|head,body,tail|(head.len + body.len) + tail.len}
+#tool | Load a little-endian u16 at byte offset in the UTF-8 string. Use missing for a short read.
+3field'a {|data,offset,missing|data.le16(offset, missing)}
+#tool | Compute the absolute difference of two unsigned integers.
+2gap {|first,second|distance(first, second)}
+#tool | Remaining budget after spending and protecting a reserve. The minimum is zero.
+3leftover {|total,spent,protected|sub_sat(sub_sat(total, spent), protected)}
+#tool | Read a byte at position in the UTF-8 string or return default_value.
+3octet'a {|message,position,default_value|message.get(position, default_value)}
+#tool | Count pages including a partial last page. Zero page_size returns zero.
+2page_count {|length,page_size|ceil_div(length, page_size)}
+#tool | Sum the UTF-8 byte lengths of prefix and suffix.
+2pair_bytes'ab {|prefix,suffix|prefix.len + suffix.len}
+#tool | Credit the balance, saturating at the largest u64.
+2quota_add {|balance,credit|add_sat(balance, credit)}
+#tool | Load a big-endian u32 at the zero-based byte offset index. Return default_id for a short read.
+3read_id'a {|payload,index,default_id|payload.be32(index, default_id)}
+#tool | Return 1 for equal UTF-8 byte lengths, otherwise 0.
+2same_size'ab {|left,right|left.len == right.len}
+#tool | Count complete jobs affordable after subtracting used from quota. Zero cost returns zero.
+3slots {|quota,used,cost|div_zero(sub_sat(quota, used), cost)}
+#tool | Subtract queued from available and clamp the result between zero and maximum.
+3spare {|available,queued,maximum|min_u64(maximum, sub_sat(available, queued))}
+#tool | Add padding to the UTF-8 byte length of label, wrapping as u64.
+2tag_size'a {|label,padding|(label.len + padding)}

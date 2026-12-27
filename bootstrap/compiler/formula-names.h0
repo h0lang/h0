@@ -1,0 +1,6 @@
+# An optional |name,...| prefix gives the current function arguments
+# local spellings for this formula only. Each span is two u32 offsets
+# into a, so errors stay in the source coordinate system.
+4-fxNames'a"d ?OO!c>c8>c/Zd8.수 @c( ?e( ?OGbZaDBab44.수 +b1 ) b:xxws	ab f:153abZa ?O!f>f64.수 @e( h\B4dSg3 i\B4d+4Sg3 ?AE-ihf:166abVahi.수 ) \Q4dSe3b +bf \Q4d+4Se3b b:xxws	ab ) ?OGbZaDBab124.수 +b1
+3-fxBind'ac"b d:fxSkip	ab ?OGdZaDBad124.0 e&:9c+9616*:9c9592	40	255 f0 Kb1048 f:fxNames	a+d1eh ?Ef수.1 \Q8b1040e \Q8b0f 0
+4-fxRef'ab e\B8b1040 ?!e( ?ODd1OGcZaO<Bac97>Bac122.0 .Bac ) @e( g\B4b+1048Sf3 h\B4b+1052Sf3 ?AE-hgd:166acVagh.+97f ) 0
