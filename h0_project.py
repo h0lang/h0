@@ -13,6 +13,7 @@ import stat
 import subprocess
 import sys
 from threading import RLock
+from typing import Literal, get_args
 
 FRAME = 512 * 1024
 MAX_EDIT = 64 * 1024
@@ -82,7 +83,7 @@ def source_path(root, name, *, create=False):
     return path
 
 
-def open_sources(root, stack):
+def open_sources(root, stack, cache_limit=64):
     """Pin directory handles on Linux. Reuse common parents without following links."""
     if os.name == 'nt':
         return lambda name: source_path(root, name).open('rb')
@@ -101,7 +102,7 @@ def open_sources(root, stack):
                     current = parents[key]
                     continue
                 current = os.open(part, flags | os.O_DIRECTORY, dir_fd=current)
-                if len(parents) < 64:
+                if len(parents) < cache_limit:
                     parents[key] = current
                     stack.callback(os.close, current)
                 else:
@@ -111,27 +112,50 @@ def open_sources(root, stack):
     return source
 
 
-def load_files(root, manifest):
-    root = root.resolve(strict=True)
-    with manifest.open('rb') as source:
-        names = read_stream(source, FRAME).decode().removesuffix('\n').split('\n')
-    if not 1 <= len(names) <= MAX_FILES:
-        raise ValueError('Expected 1 to 8192 manifest entries')
-    files, seen = [], set()
+def read_group(root, names, cache_limit):
+    """Give each reader its own handles and cap even rejected groups at one frame."""
+    files = []
     remaining = FRAME
     with ExitStack() as stack:
-        open_source = open_sources(root, stack)
-        for line in names:
-            name = line.removesuffix('\r')
-            if name.casefold() in seen:
-                raise ValueError('Repeated project path')
-            seen.add(name.casefold())
+        open_source = open_sources(root, stack, cache_limit)
+        for name in names:
             with open_source(name) as source:
                 data = read_stream(source, remaining)
             remaining -= len(data) + len(str(len(data))) + 1
             if remaining < 0:
                 raise ValueError('Project frame exceeds 512 KiB')
             files.append((name, data))
+    return files, FRAME - remaining
+
+
+def load_files(root, manifest):
+    root = root.resolve(strict=True)
+    with manifest.open('rb') as source:
+        lines = read_stream(source, FRAME).decode().removesuffix('\n').split('\n')
+    if not 1 <= len(lines) <= MAX_FILES:
+        raise ValueError('Expected 1 to 8192 manifest entries')
+    names = [line.removesuffix('\r') for line in lines]
+    if len(set(map(str.casefold, names))) != len(names):
+        raise ValueError('Repeated project path')
+    if len(names) < 64:
+        return tuple(read_group(root, names, 64)[0])
+
+    # Bound both the number of outstanding reads and the temporary storage.
+    # Joining contiguous groups in manifest order keeps section ordinals,
+    # error order and the input fingerprint independent of completion time.
+    from concurrent.futures import ThreadPoolExecutor
+
+    stride = (len(names) + 3) // 4
+    files, total = [], 0
+    with ThreadPoolExecutor(max_workers=4) as readers:
+        groups = [readers.submit(read_group, root, names[i:i + stride], 16)
+                  for i in range(0, len(names), stride)]
+        for group in groups:
+            rows, size = group.result()
+            total += size
+            if total > FRAME:
+                raise ValueError('Project frame exceeds 512 KiB')
+            files.extend(rows)
     return tuple(files)
 
 
@@ -479,9 +503,35 @@ def replay(invoke, files, compiler, targets, document):
     return result
 
 
-def page(rows, offset, limit):
-    if not 0 <= offset <= 8192 or not 1 <= limit <= 128:
-        raise ValueError('Use a nonnegative offset and a limit between 1 and 128')
+LocationField = Literal['id', 'name', 'path', 'line']
+FindField = Literal[LocationField, 'matches', 'excerpt']
+OpenField = Literal[LocationField, 'text']
+ImpactField = Literal[LocationField, 'hops', 'via', 'imported']
+SMALL_FIELDS = frozenset(('id', 'line', 'matches', 'hops', 'via', 'imported'))
+
+
+def check_fields(fields, kind):
+    if fields is None:
+        return
+    choices = get_args(kind)
+    if (not isinstance(fields, list) or not 1 <= len(fields) <= len(choices)
+            or any(f not in choices for f in fields) or len(set(fields)) != len(fields)):
+        raise ValueError('Select distinct fields from ' + ', '.join(choices))
+
+
+def present(result, fields):
+    if fields is not None:
+        result['fields'] = fields
+        result['rows'] = [[row.get(f, False if f == 'imported' else None) for f in fields]
+                          for row in result['rows']]
+    return result
+
+
+def page(rows, offset, limit, fields):
+    maximum = 8192 if fields and SMALL_FIELDS.issuperset(fields) else 128
+    if (type(offset) is not int or type(limit) is not int
+            or not 0 <= offset <= 8192 or not 1 <= limit <= maximum):
+        raise ValueError(f'Use an offset in 0..8192 and a limit in 1..{maximum}')
     end = offset + limit
     return dict(total=len(rows), next=end if end < len(rows) else None, rows=rows[offset:end])
 
@@ -512,9 +562,10 @@ class Project:
                     changed=[name for (name, data), (_, old) in zip(state.files, self.base.files)
                              if data != old], append_to=state.files[-1][0])
 
-    def find(self, literal='', name_prefix='', path='', offset=0, limit=32, ref=None):
+    def find(self, literal='', name_prefix='', path='', offset=0, limit=32, ref=None, fields=None):
         if ref is not None or offset:
             self.guard(ref)
+        check_fields(fields, FindField)
         if len(literal.encode()) > 1024:
             raise ValueError('Search for at most 1024 UTF-8 bytes')
         rev, rows = self.current, []
@@ -530,11 +581,12 @@ class Project:
                 row.update(matches=section.count(literal),
                            excerpt=section[max(0, first - 48):first + len(literal) + 48])
             rows.append(row)
-        return dict(ref=self.ref, **page(rows, offset, limit))
+        return present(dict(ref=self.ref, **page(rows, offset, limit, fields)), fields)
 
-    def open(self, sections, ref=None):
+    def open(self, sections, ref=None, fields=None):
         if ref is not None:
             self.guard(ref)
+        check_fields(fields, OpenField)
         rev, rows, size = self.current, [], 0
         for key in sections:
             span = rev.spans[rev.resolve(key)]
@@ -543,11 +595,13 @@ class Project:
             if size > MAX_EDIT:
                 raise ValueError('Open at most 64 KiB of sections at once')
             rows.append(dict(**rev.location(span.ordinal), text=raw.decode()))
-        return dict(ref=self.ref, rows=rows)
+        return present(dict(ref=self.ref, rows=rows), fields)
 
-    def impact(self, sections, direction='callers', depth=1, target=None, offset=0, limit=32, ref=None):
+    def impact(self, sections, direction='callers', depth=1, target=None, offset=0, limit=32, ref=None,
+               fields=None):
         if ref is not None or offset:
             self.guard(ref)
+        check_fields(fields, ImpactField)
         rev = self.current
         target = self.targets[0] if target is None else target
         if target not in rev.graphs:
@@ -555,9 +609,9 @@ class Project:
         graph = rev.graphs[target]
         seeds = list(dict.fromkeys(rev.resolve(key, len(graph.callers)) for key in sections))
         found = list(graph.walk(seeds, direction, depth))
-        result = page(found, offset, limit)
+        result = page(found, offset, limit, fields)
         result['rows'] = [dict(**rev.location(node), hops=hops, via=via) for node, hops, via in result['rows']]
-        return dict(ref=self.ref, target=target, roots=seeds, **result)
+        return present(dict(ref=self.ref, target=target, roots=seeds, **result), fields)
 
     def edit(self, ref, edits, append=(), export=False):
         self.guard(ref)

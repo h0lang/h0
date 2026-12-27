@@ -72,7 +72,7 @@ Use the same two checkouts as above and the optional Python packages
 `mcp==2.3.0` and `tiktoken==0.12.0`.
 
 ```sh
-python -B bench/agent_project.py --before ../h0-before --rounds 5 --self-host-output build/refactor-generations
+python -B bench/agent_project.py --before ../h0-before --rounds 7 --include-no-sdk --self-host-output build/refactor-generations
 ```
 
 The job finds the shortest distance to each caller up to five hops from
@@ -94,9 +94,27 @@ only with trusted compiler sources. It runs each edited compiler on the
 same source, requires the next pair of binaries to be identical, and
 checks one more generation for stability. It records all six hashes.
 Receipt verification and builds are outside the timers.
-Token counts use the compact request and structured
-response with o200k_base. They exclude tool schemas (reported separately),
-wire framing and model output. No model is called.
+The o200k_base `rpc_tokens` count includes each compact tool name and
+argument object and one structured reply. `with_schema_tokens` also counts
+the tool names, descriptions and input schemas once. Neither counts
+JSON-RPC framing, duplicated text replies, system messages or model
+output. No model is called.
+
+With `--include-no-sdk` the same SDK client also starts a [standard-library
+MCP server](../PROJECT.md#start-without-a-server-sdk) twice, using
+`python -S` on the server side. The `no_sdk` run reads full rows. The
+`fields` run reads only `id,hops` for impact and `name,text` for the edit.
+The default `after` run keeps the server SDK. All three perform identical
+edits and return the same caller distances and reconstructed source.
+For a client that knows the tool names in advance the separate `jsonl`
+run has no discovery tokens.
+
+See the seven-run [Windows](results/project-stdio-windows.json) and
+[Linux](results/project-stdio-linux.json) captures. They include every
+sample, package versions and the hashes of the measured project modules.
+The compiler inputs and SDK placement follow the setup below.
+
+### Earlier SDK comparison
 
 The [Windows](results/project-resolved-windows.json) and
 [Linux](results/project-resolved-linux.json) captures compare the baseline

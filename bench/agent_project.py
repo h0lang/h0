@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 from contextlib import asynccontextmanager
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
@@ -34,7 +35,7 @@ DEPTH = 5
 
 
 @asynccontextmanager
-async def project(root, compiler, before, target, encoders, *, jsonl=False):
+async def project(root, compiler, before, target, encoders, *, jsonl=False, no_sdk=False):
     args = ['-B', str(root / 'mcp-compiler.py'), '--compiler', str(compiler),
             '--compiler-sha256', digest(compiler.read_bytes()), '--worker',
             '--toolchain-root', str(before), '--project-root', str(before),
@@ -63,6 +64,8 @@ async def project(root, compiler, before, target, encoders, *, jsonl=False):
             if child.wait(timeout=15):
                 raise RuntimeError('Project process failed')
         return
+    if no_sdk:
+        args = ['-S', *args, '--no-sdk']
     params = StdioServerParameters(command=sys.executable, args=args, env=env, cwd=str(root))
     async with Client(stdio_client(params), mode='auto', cache=None, read_timeout_seconds=30) as client:
         meter = Meter(client, encoders)
@@ -97,11 +100,21 @@ async def previous(meter, roots):
     return {k: v for k, v in distances.items() if v}, result
 
 
-async def current(meter):
-    impact = await meter.invoke('h0_impact', sections=KEYS, depth=DEPTH, limit=128)
+async def current(meter, *, selected=False):
+    async def read(name, fields, **args):
+        if selected:
+            args['fields'] = fields
+        reply = await meter.invoke(name, sections=KEYS, **args)
+        if selected:
+            if reply['fields'] != fields:
+                raise ValueError('Unexpected column order')
+            reply['rows'] = [dict(zip(fields, row, strict=True)) for row in reply['rows']]
+        return reply
+
+    impact = await read('h0_impact', ['id', 'hops'], depth=DEPTH, limit=128)
     if impact['next'] is not None:
         raise ValueError('More results than one page')
-    focus = await meter.invoke('h0_open', sections=KEYS, ref=impact['ref'])
+    focus = await read('h0_open', ['name', 'text'], ref=impact['ref'])
     for item in EDITS:
         if not any(r['name'] == item['section'] and r['text'].count(item['old']) == 1 for r in focus['rows']):
             raise ValueError('Expected one source match')
@@ -132,7 +145,7 @@ def fixed_point(directory, images, candidate, before, target_mode):
     return hashes
 
 
-async def run(before, after, rounds, self_host_output=None):
+async def run(before, after, rounds, self_host_output=None, include_no_sdk=False):
     encoders = [tiktoken.get_encoding('o200k_base')]
     target = 'linux' if sys.platform == 'linux' else 'windows'
     tool = 'h0-linux-x64' if target == 'linux' else 'h0-windows-x64.exe'
@@ -149,20 +162,27 @@ async def run(before, after, rounds, self_host_output=None):
     roots = [names.index(key) for key in KEYS]
     reference = None
     samples = dict(before=[], after=[], jsonl=[])
+    if include_no_sdk:
+        samples['no_sdk'] = []
+        samples['fields'] = []
     for n in range(rounds):
         for side in list(samples)[::1 if n % 2 == 0 else -1]:
             start = time.perf_counter()
             session = (connect(before, old, doc, target, encoders, True, batch_edits=True) if side == 'before'
-                       else project(after, new, before, target, encoders, jsonl=side == 'jsonl'))
+                       else project(after, new, before, target, encoders,
+                                    jsonl=side == 'jsonl', no_sdk=side in ('no_sdk', 'fields')))
             async with session as (meter, schema):
                 startup = round((time.perf_counter() - start) * 1000, 3)
-                distances, result = await (previous(meter, roots) if side == 'before' else current(meter))
+                distances, result = await (previous(meter, roots) if side == 'before' else
+                                           current(meter, selected=side == 'fields'))
                 if not result['accepted']:
                     raise RuntimeError('Compiler refused a refactor')
                 active = round(sum(c['ms'] for c in meter.calls), 3)
+                definition = schema['o200k_base']
+                rpc = meter.totals(meter.calls)['o200k_base']
                 samples[side].append(dict(startup_ms=startup, calls_ms=active, cold_ms=round(startup + active, 3),
-                                          calls=len(meter.calls), schema_tokens=schema['o200k_base'],
-                                          rpc_tokens=meter.totals(meter.calls)['o200k_base']))
+                                          calls=len(meter.calls), schema_tokens=definition, rpc_tokens=rpc,
+                                          with_schema_tokens=definition + rpc))
             # Validate both receipts outside the timer. Reassemble the original
             # files and recheck the project packet with the configured binary.
             candidate = (apply(tape, result) if side == 'before' else
@@ -183,15 +203,22 @@ async def run(before, after, rounds, self_host_output=None):
     medians = {k: {name: statistics.median(row[name] for row in data) for name in data[0]}
                for k, data in samples.items()}
     ratio = {name: round(medians['before'][name] / medians['after'][name], 2)
-             for name in ('calls_ms', 'cold_ms', 'rpc_tokens', 'calls')}
+             for name in ('calls_ms', 'cold_ms', 'rpc_tokens', 'with_schema_tokens', 'calls')}
     modules = {path: digest((after / path).read_bytes()) for path in ('mcp-compiler.py', 'h0_project.py')}
+    extra = {}
+    if include_no_sdk:
+        modules['h0_project_stdio.py'] = digest((after / 'h0_project_stdio.py').read_bytes())
+        for side in ('no_sdk', 'fields'):
+            extra['before_over_' + side] = {name: round(medians['before'][name] / medians[side][name], 2)
+                                            for name in ratio}
     print(json.dumps(dict(host=platform.system(), machine=platform.machine(), python=platform.python_version(),
+                          packages={p: version(p) for p in ('mcp', 'tiktoken')},
                           project_modules_sha256=modules,
                           compiler_sha256=[digest(v.read_bytes()) for v in (old, new)], source_sha256=digest(tape),
                           candidate_sha256=digest(candidate), binary_sha256=binary_hash,
                           generation_sha256=generations, files=len(files),
                           sections=len(names), selectors=KEYS, depth=DEPTH, callers=len(distances),
-                          samples=samples, medians=medians, before_over_after=ratio), indent=2))
+                          samples=samples, medians=medians, before_over_after=ratio, **extra), indent=2))
 
 
 if __name__ == '__main__':
@@ -199,9 +226,12 @@ if __name__ == '__main__':
     parser.add_argument('--before', type=Path, required=True)
     parser.add_argument('--after', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--include-no-sdk', action='store_true',
+                        help='Also run the SDK client against standard-library MCP with full and selected fields')
     parser.add_argument('--self-host-output', type=Path, metavar='NEW',
                         help='Run the trusted edited compilers to verify convergence across backend changes')
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('positive --rounds required')
-    asyncio.run(run(args.before.resolve(), args.after.resolve(), args.rounds, args.self_host_output))
+    asyncio.run(run(args.before.resolve(), args.after.resolve(), args.rounds,
+                    args.self_host_output, args.include_no_sdk))
