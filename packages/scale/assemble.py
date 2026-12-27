@@ -14,7 +14,7 @@ import tarfile
 import zipfile
 
 
-SOURCE = "b31e665772568d5e2efc0928d7d6f395358f7812"
+SOURCE = "65513f3b4f27a5b15247be0dd9b1a0619252b2a2"
 STEM = "h0-agent-scale-x64"
 STAMP = datetime(2026, 12, 27, tzinfo=timezone.utc)
 BUILD = {
@@ -129,6 +129,16 @@ def assemble(root, output):
         if (report["compiler_sha256"] != BUILD[f"build/h0-{target}-x64{suffix}"]
                 or report["batch_sha256"] != expected):
             raise ValueError("Mismatched measured batch server for " + target)
+    launcher = json.loads(files["bench/results/launcher-windows.json"])
+    for name, expected in launcher["input_sha256"]["after"].items():
+        path = name if name == "h0.cmd" else "bootstrap/" + name
+        if digest(files[path]) != expected:
+            raise ValueError("Windows launcher differs from the measurement: " + path)
+    for name, path in [("schema", "catalog/batch-tools.json"),
+                       ("server.exe", "bin/windows/batch-tools.exe"),
+                       *((name, name) for name in BUILD)]:
+        if digest(files[path]) != launcher["output_sha256"][name]:
+            raise ValueError("Different Windows CLI output for " + name)
     add("VERSION.json", encode(dict(source=SOURCE, tree=git("rev-parse", SOURCE + "^{tree}").decode().strip(),
                                     build=BUILD, products=results)))
     for name in ("START.ko.md", "demo/data-tools.jsonl", "demo/batch-tools.jsonl",

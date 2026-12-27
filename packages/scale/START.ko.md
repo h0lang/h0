@@ -1,6 +1,6 @@
 # H0 에이전트 도구 실행본
 
-이 폴더에는 [소스 커밋](https://github.com/h0lang/h0/tree/b31e665772568d5e2efc0928d7d6f395358f7812)과
+이 폴더에는 [소스 커밋](https://github.com/h0lang/h0/tree/65513f3b4f27a5b15247be0dd9b1a0619252b2a2)과
 일치하는 Windows 및 Linux x64 컴파일러, 표준 라이브러리, 실행 예제가
 있다. 아래 첫 두 단계에는 Python이나 모델이 필요 없다. 압축을 풀고
 터미널에서 `h0` 폴더로 이동한다. Linux는 실행 권한을 보존하는 tar.gz를
@@ -11,6 +11,10 @@ Windows에서는 압축을 풀기 전에 `Get-FileHash -Algorithm SHA256 .\h0-ag
 결과를 다운로드 페이지의 값과 비교한다. Linux에서는 같은 디렉터리에
 검증 목록과 tar.gz를 받고 `sha256sum --check --ignore-missing SHA256SUMS`를
 실행해 tar.gz의 `OK`를 확인한다. 두 압축에는 같은 파일이 들어 있다.
+
+Windows에서는 한글, 공백, 대괄호가 섞인 경로에서도 `h0.cmd`를 실행할 수 있다.
+`build`는 컴파일을 마친 뒤 결과를 교체한다. 컴파일 오류가 나면 이전 실행
+파일이 남으므로 종료 코드가 0인 경우에만 새 결과로 실행한다.
 
 ## 1. 로그에서 값 꺼내기
 
@@ -68,7 +72,7 @@ Get-Content -LiteralPath .\demo\data-tools.jsonl | .\bin\windows\data-tools.exe
 `{"value":{"a/b":[1,{"done":true}]}}`다. 마지막 명령은 예제에서 서버를
 다시 빌드한다. 기존 파일을 덮어쓰지 않으므로 출력 이름을 새로 지정한다.
 
-독립된 작업을 여러 건 처리하려면 [`#tool[]` 예제](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/TOOL-BATCH.md)를 실행한다.
+독립된 작업을 여러 건 처리하려면 [`#tool[]` 예제](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/TOOL-BATCH.md)를 실행한다.
 
 ```powershell
 Get-Content -LiteralPath .\demo\batch-tools.jsonl | .\bin\windows\batch-tools.exe
@@ -84,18 +88,18 @@ Get-Content -LiteralPath .\demo\batch-tools.jsonl | .\bin\windows\batch-tools.ex
 
 | 실행 파일 이름 | 사용 방법 |
 | --- | --- |
-| `data-tools` | [JSON 필드 조회·교체와 문자열 도구 5개](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/examples/tools/data.h0) |
-| `batch-tools` | [요청당 최대 1,024건을 처리하는 도구 5개](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/examples/tools/batch.h0) |
-| `budget-tools` | [토큰, 작업 수, UTF-8 바이트 도구 5개](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/examples/tools/agent.h0) |
-| `generated-tools` | [로컬 모델이 수식을 쓴 도구 14개](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/examples/tools/generated.h0). `batches`에 `{"tasks":17,"workers":4}`를 주면 `{"value":5}` |
-| `agent-mcp`, `agent-echo` | [직접 구현한 MCP 서버](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/MCP-STDIO.md). 앞의 서버는 JSON과 예산 계산, 뒤의 서버는 문자열 반환 |
-| `agent-query`, `agent-events`, `agent-usage` | [JSON Lines와 JSON Pointer](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/JSON-POINTER.md), 이벤트·토큰 사용량 집계 |
-| `agent-lines`, `agent-frame` | [비어 있지 않은 줄 집계](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/TAIL.md)와 [길이 표시가 있는 바이너리 메시지](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/WIRE.md) |
-| `agent-batches`, `agent-budget`, `agent-traffic` | 정수 인자를 받는 [작업량 계산](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/AGENT-EDITS.md). 처음 두 프로그램은 종료 코드로, 마지막 프로그램은 CSV로 결과를 전달 |
+| `data-tools` | [JSON 필드 조회·교체와 문자열 도구 5개](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/examples/tools/data.h0) |
+| `batch-tools` | [요청당 최대 1,024건을 처리하는 도구 5개](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/examples/tools/batch.h0) |
+| `budget-tools` | [토큰, 작업 수, UTF-8 바이트 도구 5개](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/examples/tools/agent.h0) |
+| `generated-tools` | [로컬 모델이 수식을 쓴 도구 14개](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/examples/tools/generated.h0). `batches`에 `{"tasks":17,"workers":4}`를 주면 `{"value":5}` |
+| `agent-mcp`, `agent-echo` | [직접 구현한 MCP 서버](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/MCP-STDIO.md). 앞의 서버는 JSON과 예산 계산, 뒤의 서버는 문자열 반환 |
+| `agent-query`, `agent-events`, `agent-usage` | [JSON Lines와 JSON Pointer](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/JSON-POINTER.md), 이벤트·토큰 사용량 집계 |
+| `agent-lines`, `agent-frame` | [비어 있지 않은 줄 집계](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/TAIL.md)와 [길이 표시가 있는 바이너리 메시지](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/WIRE.md) |
+| `agent-batches`, `agent-budget`, `agent-traffic` | 정수 인자를 받는 [작업량 계산](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/AGENT-EDITS.md). 처음 두 프로그램은 종료 코드로, 마지막 프로그램은 CSV로 결과를 전달 |
 
 Windows에서는 파일 이름에 `.exe`를 붙인다. `catalog/`에 자동 생성한 네
 서버의 도구 목록이, `generated/`에 해당 서버의 전체 H0 소스가 있다.
-[도구 선언법](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/TOOL-EXPORT.md)과 [이름 있는 수식](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/NAMED-FORMULAS.md)을
+[도구 선언법](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/TOOL-EXPORT.md)과 [이름 있는 수식](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/NAMED-FORMULAS.md)을
 참고한다. 신뢰할 수 있는 프로그램만 실행한다. 선언과 컴파일은 도구
 코드를 격리하지 않는다.
 
@@ -112,7 +116,7 @@ python -B h0_project.py --verify build/queue
 `build/queue`는 새 디렉터리여야 한다. Windows에서는
 `.\build\queue\program.exe 1000 200 100 12`를, Linux에서는
 `./build/queue/program 1000 200 100 12`를 실행하면 `8,4`가 출력된다.
-[여러 파일을 수정하는 절차](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/PROJECT.md)와 [빌드 기록](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/PROJECT-BUILD.md)을
+[여러 파일을 수정하는 절차](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/PROJECT.md)와 [빌드 기록](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/PROJECT-BUILD.md)을
 확인한다.
 
 ## 4. 에이전트가 여러 파일을 한 번에 수정하도록 연결하기
@@ -145,7 +149,7 @@ python3 -S -B mcp-compiler.py --compiler build/h0-linux-x64 --toolchain-root . -
 `h0_impact`에 `{"sections":["capacity"],"depth":3,"fields":["id","hops"]}`를
 보내면 호출부 두 곳과 거리를 `[[1,1],[0,2]]`로 받는다.
 `h0_open`으로 `capacity`와 `admit`의 원문을 확인한 다음,
-`h0_edit`에서 서명과 호출부를 함께 바꾼다. [예제 요청](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/PROJECT.md#work-an-example)의
+`h0_edit`에서 서명과 호출부를 함께 바꾼다. [예제 요청](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/PROJECT.md#work-an-example)의
 재시도 예산을 반영해 별도 디렉터리에 빌드하면 같은 인자에서 `6,6`이 나온다.
 세션 안에서는 원본 파일을 덮어쓰거나 제출한 소스를 실행하지 않는다.
 `--no-sdk`는 동기식 MCP 도구 호출, `--jsonl`은 별도의 간단한 줄 단위
@@ -153,13 +157,14 @@ python3 -S -B mcp-compiler.py --compiler build/h0-linux-x64 --toolchain-root . -
 서버를 쓸 때는 `-S`와 `--no-sdk`를 빼고 `requirements-mcp-compiler.txt`를
 적용한다.
 
-[한국어 분석과 측정 자료](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/AGENT-SCALE.md) · [에이전트의 첫 편집](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/AGENT-LOOP.md)
-· [실험 재현](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/bench/README.md) · [빌드별 소스와 해시](VERSION.json)
+[한국어 분석과 측정 자료](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/AGENT-SCALE.md) · [에이전트의 첫 편집](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/AGENT-LOOP.md)
+· [실험 재현](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/bench/README.md) · [빌드별 소스와 해시](VERSION.json)
 
 이 버전의 서버와 컴파일러로 측정한 원자료는
-[Windows](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/bench/results/project-preview-windows.json)와
-[Linux](https://github.com/h0lang/h0/blob/b31e665772568d5e2efc0928d7d6f395358f7812/bench/results/project-preview-linux.json)로 나뉜다. 수치에는
+[Windows](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/bench/results/project-preview-windows.json)와
+[Linux](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/bench/results/project-preview-linux.json)로 나뉜다. 수치에는
 모델 추론이 포함되지 않는다. 소스 기준은 `bootstrap/modules.txt`다.
 이 목록에서 조립한 파일은 `build/stage1.h0`에 들어 있다.
 패키지를 만들 때 두 컴파일러와 프로젝트 서버, `batch-tools` 원본,
-생성한 코드와 실행 파일이 각각의 측정에 사용한 파일과 같은지 확인한다.
+생성한 코드와 실행 파일, [Windows 실행 스크립트](https://github.com/h0lang/h0/blob/65513f3b4f27a5b15247be0dd9b1a0619252b2a2/bench/results/launcher-windows.json)가
+각각의 측정에 사용한 파일과 같은지 확인한다.
