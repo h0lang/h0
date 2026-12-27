@@ -35,6 +35,7 @@ Usage:
   h0 corpus [dir] [-o <out.jsonl>]
   h0 guide <file.h0> [--target win|linux|rv64]
   h0 index <file.h0> [--named]
+  h0 graph <file.h0> [--target win|linux|rv64]
   h0 extract <file.h0> <selector>
   h0 focus <file.h0> <selector> [--target win|linux|rv64]
   h0 propose <file.h0> <selector> [--target win|linux|rv64] [--out new.h0] < body.txt
@@ -515,6 +516,15 @@ switch ($Command) {
         if ($Rest.Count -lt 1) { throw "usage: h0 index <file.h0> [--named]" }
         $mode = if ($Rest -contains "--named") { 27 } else { 23 }
         exit (Invoke-Mode $compiler $mode (Resolve-Path $Rest[0]).Path)
+    }
+    "graph" {
+        if ($Rest.Count -ne 1 -and ($Rest.Count -ne 3 -or $Rest[1] -ne "--target")) {
+            throw "usage: h0 graph FILE [--target win|linux|rv64]"
+        }
+        $target = if ($Rest.Count -eq 3) { $Rest[2] } else { "win" }
+        $mode = @{win=64; linux=65; rv64=66}[$target]
+        if ($null -eq $mode) { throw "Unknown graph target" }
+        exit (Invoke-Mode $compiler $mode (Resolve-Path -LiteralPath $Rest[0]).Path)
     }
     "guide" {
         if ($Rest.Count -lt 1) { throw "usage: h0 guide <file.h0> [--target win|linux|rv64]" }

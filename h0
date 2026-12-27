@@ -25,6 +25,7 @@ Usage:
   ./h0 corpus [dir] [-o <out.jsonl>]
   ./h0 guide <file.h0> [--target linux|win|rv64]
   ./h0 index <file.h0> [--named]
+  ./h0 graph <file.h0> [--target linux|win|rv64]
   ./h0 extract <file.h0> <selector>
   ./h0 focus <file.h0> <selector> [--target linux|win|rv64]
   ./h0 propose <file.h0> <selector> [--target linux|win|rv64] [--out new.h0] < body.txt
@@ -509,6 +510,14 @@ case "$cmd" in
         mode=23
         if [ "${1:-}" = "--named" ]; then mode=27; fi
         (cd "$ROOT" && "$COMPILER" "$mode") < "$src"
+        ;;
+    graph)
+        if [ "$#" != 1 ] && { [ "$#" != 3 ] || [ "$2" != "--target" ]; }; then
+            echo 'usage: h0 graph FILE [--target linux|win|rv64]' >&2
+            exit 2
+        fi
+        case "${3-linux}" in win) mode=64 ;; linux) mode=65 ;; rv64) mode=66 ;; *) exit 2 ;; esac
+        (cd "$ROOT" && "$COMPILER" "$mode") < "$1"
         ;;
     guide)
         src=$1; shift

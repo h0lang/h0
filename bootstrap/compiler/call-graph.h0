@@ -1,0 +1,13 @@
+# Modes 64..66 use the same target checks as 5..7. Bit 15 of the
+# inspection argument selects the entire resolved call graph. Lower bits
+# belong to caller/focus queries. Symbols, ordinals and glyphs all reach
+# the same call fixups. A zero caller marks a compiler-generated edge.
+# Return section count LF, then one caller SP callee LF per direct call.
+# Both ordinals are zero based. Imported sections follow root sections.
+3-graphNum"a d0 Kab d:fn	fc +bd
+1-graphEdges'a b:9a32 c:9a40 dM+21*12c e:graphNum	d0b Xde10 +e1 f:9a92 g+f65536 @c( i\B2a+g*h2 ?!i ` jT\B8a+f*h8	32 ?O>ibGjb.3 e:graphNum	de-i1 Xde32 +e1 e:graphNum	dej Xde10 +e1 ) :121Vd0e
+# Mode 67. Each record is decimal byte length LF and one source file.
+# Use the same header merger and separator policy as filesystem mode 48.
+# Reply with one skipped-byte count per file, a blank line and the bundle.
+# Paths never cross the pipe. Do not emit partial results on rejection.
+1-memoryBundle'a ?!Za.:my bM524332 cM65537 d0 e40 f0 g0 h0 W<dZa( ?Gg8192.:my i:301ad ?Ei수.:my j&i4294967295 kTi32 ?OO!j>j-Zak>+ej524329.:my Y:92abk+kje l:mfinish	bej ?El수.:my m&\B4b524328	1048575 h:graphNum	chm Xch10 +h1 |f&Tl20	137438953471 e&l1048575 d+kj +g1 ) n40 ?f n:mt	bf ?>-en524288.:my Xch10 +h1 ?D:wr	Vc0hh.3 :121Vbne
