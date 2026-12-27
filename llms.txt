@@ -1,16 +1,25 @@
 # Project H0
 
+> H0 (Human Zero) is a native programming language for coding agents. Tape has one function per physical line, positional registers and optional names in formulas.
+
+## Current source build
+
+From this checkout use `./h0 self-host` on Linux x64 or `.\h0.cmd self-host` on Windows x64. The included seed builds the new compiler. The v0.1.1 archives below predate these commands and syntax extensions.
+
+- [Generate a tool](NAMED-FORMULAS.md) — reuse one named formula for the model and MCP client. Run `h0 tools examples/tools/generated.h0 --schema`, then `h0 tools examples/tools/generated.h0 -o my-tools` (on Windows use `my-tools.exe`). See [tool export](TOOL-EXPORT.md) and the [stdio protocol subset](MCP-STDIO.md).
+- [Edit a project](PROJECT.md) — search a manifest, walk [call edges](GRAPH.md) and check edits together. Use the MCP adapter or a local JSONL session. [Build and verify](PROJECT-BUILD.md) a new directory. [Replay](RESOLVE.md) from resolved target source.
+- [Read JSONL and JSON Pointer](JSON-POINTER.md) — keep missing and null distinct. [Decode binary fields](WIRE.md) with explicit byte order, byte offsets and lazy fallbacks. Use [delimited branches](BRANCHES.md) to avoid recalculating counts after inserts.
+- [Measured costs](bench/README.md) and [도입 판단과 측정 결과](AGENT-SCALE.md) — compare active calls, first-use startup, source tokens and executable results separately.
+
 - [Atomic section edits](MCP-COMPILER.md#edit-a-group-atomically) — opt into `--document FILE --batch-edits` for `h0_focus_many` and `h0_propose_many`. Change a function signature and its callers in a single checked draft.
 
 - [Source build with checked body edits](AGENT-EDITS.md) — run `h0 self-host` for the new compiler. Use `h0 focus` and `h0 propose`, or `h0_focus` and `h0_propose` with `reply=patch` on the local document MCP server.
 
 - [Named u64 scalar helpers](SCALAR-LIBRARY.md): 20 reusable pure arithmetic exports, actual CLI module-loading example, and finite native behavior checks. Older packages need the module source added explicitly.
 
-> H0 (Human Zero) is a native programming language for coding agents. Its Tape format uses positional registers, one physical line per function, and Hangul instruction glyphs.
+## Install and verify v0.1.1
 
-Start with the native H0 toolchain v0.1.1 on Windows x64 or Linux x64. The archives include the compiler and runnable examples. Use packaging revision r4, dated 2026-12-09, and verify the archive against its matching SHA256SUMS before extracting it. The native compiler accepts a subset of the full language, so start with the native editing guide and check your source on the intended target.
-
-## Install and verify
+For projects pinned to v0.1.1 use packaging revision r4, dated 2026-12-09. Verify the archive against its matching SHA256SUMS before extracting it. These archives include the seed compiler and runnable examples. Check your source on the intended target.
 
 - [Windows x64 ZIP](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-windows-x64-2026-12-09-r4.zip): Extract and open PowerShell in the extracted `h0` directory. Run `.\h0.cmd check examples\calendar.h0`, `.\h0.cmd build examples\calendar.h0 -o agent-calendar.exe`, and `.\agent-calendar.exe 2026`. The first output line contains `2026-01`.
 - [Linux x64 tar.gz](https://github.com/h0lang/h0/releases/download/v0.1.1/h0-native-linux-x64-2026-12-09-r4.tar.gz): Extract and enter the `h0` directory. Run `./h0 check examples/calendar.h0`, `./h0 build examples/calendar.h0 -o agent-calendar`, and `./agent-calendar 2026`. The first output line contains `2026-01`.

@@ -1,5 +1,21 @@
 # Reproducing H0 agent measurements
 
+## From a model expression to a native tool
+
+Rebuild the host compiler from this checkout. Use a fresh directory
+and Python 3.11+ to [replay 29 recorded completions](../NAMED-FORMULAS.md)
+and the resulting 14-tool library. The workload runs the native servers
+over stdio. No model weights, Python packages or network are needed.
+
+```sh
+python -B bench/agent_tools.py --out build/named-replay
+```
+
+The replay includes completions that compiled but returned incorrect
+values. For transport measurements with a real SDK, use the
+[stdio workload](../MCP-STDIO.md). The two experiments answer different
+questions.
+
 ## Native JSON processing
 
 For grouped JSON Pointer requests, see the [projection comparison](../JSON-POINTER.md#cost-of-grouped-projection-with-the-same-input).
@@ -81,6 +97,27 @@ Receipt verification and builds are outside the timers.
 Token counts use the compact request and structured
 response with o200k_base. They exclude tool schemas (reported separately),
 wire framing and model output. No model is called.
+
+The [Windows](results/project-resolved-windows.json) and
+[Linux](results/project-resolved-linux.json) captures compare the baseline
+above with `15a103145650dfb6f4a80e2ad0f34926de352842`. They include
+resolution of standard imports, per-target input hashes and three
+generations of the edited compiler. On Linux the source and executables
+were on a Windows volume under WSL2, with the SDK on the Linux filesystem.
+
+| Five-run median | Windows x64 | Linux x64 (WSL2) |
+| --- | ---: | ---: |
+| Previous → project, connected calls | 8,394.258 → 135.080 ms | 8,703.555 → 143.257 ms |
+| Previous → project, startup + calls | 10,806.183 → 2,866.854 ms | 10,548.889 → 2,629.284 ms |
+| RPC tokens, excluding discovery | 11,462 → 2,151 | 11,459 → 2,158 |
+| Tool schema tokens | 627 → 936 | 627 → 936 |
+
+The previous adapter took 38 calls and the project adapter took three.
+Both found 41 callers with equal distances and produced identical edited
+source. The first emitted binaries differed after code generator changes.
+The second and third generations were identical on each host. The
+[first project measurements on Windows](results/project-windows.json)
+and [Linux](results/project-linux.json) predate these compiler changes.
 
 ## Document edits
 

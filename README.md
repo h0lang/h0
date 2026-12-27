@@ -1,11 +1,31 @@
 # Project H0 (Human Zero)
 
-**The zero-dependency native programming language built for AI agents — not humans.**
+**H0 is a native programming language for AI agents.** Write a small function, expose it to a tool client and run the resulting binary without an interpreter.
 
 [![H0 Self-Hosted CI](https://github.com/h0lang/h0/actions/workflows/ci.yml/badge.svg)](https://github.com/h0lang/h0/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-h0lang.com-ff4e7f)](https://h0lang.com)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
+
+## Start with the current compiler
+
+From this checkout, rebuild once from the included seed. The older v0.1.1 downloads below predate project editing and tool export. The native examples need no Python packages.
+
+```sh
+./h0 self-host
+./h0 tools examples/tools/generated.h0 --schema
+./h0 tools examples/tools/generated.h0 -o my-tools
+```
+
+```powershell
+.\h0.cmd self-host
+.\h0.cmd tools examples\tools\generated.h0 --schema
+.\h0.cmd tools examples\tools\generated.h0 -o my-tools.exe
+```
+
+Use a new output path. Give a local MCP client the absolute path to the resulting program and no arguments. Call `batches` with `{"tasks":17,"workers":4}` to obtain `{"value":5}`. See [the protocol and limits](MCP-STDIO.md).
+
+For an existing codebase, start with [checked project edits](PROJECT.md). In a five-run refactor of H0's own 181-file baseline the agent made **3 calls instead of 38**. Across Windows x64 and Linux x64 on WSL2 the calls were 60.75–62.14× faster after initialization, or 3.77–4.01× including startup. [Workload and limitations](bench/README.md#project-refactor-over-mcp-and-json-lines) · [한국어 분석](AGENT-SCALE.md)
 
 ## Write a local tool server
 
@@ -30,8 +50,6 @@ Build a [JSON Lines reader](SCANS.md) in native H0. It uses the standard JSON pa
 Open a [manifest of H0 files](PROJECT.md) to search, trace callers, edit several sections and append helpers together. Use MCP or local JSON Lines. Export a checked packet to a new directory.
 
 [Build multiple targets and verify offline](PROJECT-BUILD.md) with one host command. Try `python -B h0_project.py --project examples/projects/markdown.txt --build --out build/md`.
-
-See the [project measurements in Korean](AGENT-SCALE.md) for timings on the compiler's own 181-file baseline and a comparison of startup costs.
 
 Run [`h0 graph`](GRAPH.md) to check a program and get its direct calls in one pass. Join them with `h0 index` to plan changes across a large source bundle.
 

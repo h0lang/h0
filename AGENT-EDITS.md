@@ -4,6 +4,11 @@ A tool host can keep the file locally, show one function and accept a checked ch
 
 ## Try it locally
 
+For edits across files see [project mode](PROJECT.md). For a function
+whose argument order matters, [name all the inputs](NAMED-FORMULAS.md)
+in its formula. On the current source build the `capacity` body below
+can also be written as `{|available,reserved,unit|unit && available > reserved ? (available-reserved)/unit : 0}`.
+
 This source build extends the v0.1.1 seed. The portable preview already has the two compilers under `build/`. In a source-only checkout run `./h0 self-host` on Linux x64 or `.\h0.cmd self-host` on Windows x64. Run commands at the repository root.
 
 ```sh

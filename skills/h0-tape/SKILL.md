@@ -18,6 +18,14 @@ If the project has no compiler, use the [native release quickstart](https://gith
 3. Preserve UTF-8, significant tabs, and the order of Tape sections. Numeric calls resolve by section order, so moving a function can change unrelated calls. Check standard-library imports before adding a library operation. Use native examples for features that must compile with the released seed compiler.
 4. Re-run the source check, build with `h0 build path/to/program.h0 -o path/to/output`, and verify the executable on its target platform. Use an `.exe` suffix on Windows. Run the project's focused tests when they exist. For [the CLI starter](https://github.com/h0lang/h0-cli-starter), pass the resulting binary to `tests/check_hash.py` using Python 3.
 
+## Use a recent source build
+
+If the project uses a rebuilt compiler, prefer its own `EDIT.md`, `CORE.md` and scoped `h0 guide`. Keep projects pinned to a release on their chosen syntax. For a fresh checkout, `h0 self-host` builds the current compiler.
+
+- Run `h0 graph FILE` for direct calls. Use [project mode](https://github.com/h0lang/h0/blob/main/PROJECT.md) to edit a function and its callers in one checked draft. Review the exported changes before applying them.
+- Keep an argument's units clear. [Name formula inputs](https://github.com/h0lang/h0/blob/main/NAMED-FORMULAS.md) in header order, as in `2batches {|tasks,workers|ceil_div(tasks,workers)}` with `>+S`. Use byte offsets for byte views.
+- For [a native MCP tool](https://github.com/h0lang/h0/blob/main/TOOL-EXPORT.md) put `#tool` directly above that export. Inspect `h0 tools FILE --schema` and build to a new path using `h0 tools FILE -o OUT`. Check actual requests against the expected results, including empty input and boundaries.
+
 ## Reuse a scalar recipe
 
 For u64 arithmetic or bit operations, consult the [native-checked scalar recipes](references/scalar-recipes.md) when a matching function is useful. Choose the intended overflow and zero-divisor behavior, and preserve any input precondition. Adapt the recipe to the requested export name, argument count and result; a reference function is not the destination signature. Check and test the adapted function on its target.
