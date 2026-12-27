@@ -1,0 +1,9 @@
+# Use the ordinary slab first. Its largest metadata span is 99840 + 8192*48.
+# An internal -2 result requests one fresh pass with the bigger table.
+# Stack frames for the two attempts must never overlap.
+2-regularCompile'a ?Eb3.:121' ?>Za131072.:lz	ab c128 d0 WLc8192	8 ?>+Za+99840*c48	524288.:lz	ab eM+Za+99840*c48 f:40aebd ?Ef4	2 *c2 ` ?OLf4Tf63.f ?Ef1048576.2 d*4f ?>d1048576d1048576 2
+# Offset 108 holds the physical capacity. Offset 90 counts startup fixups.
+# Reserve 256 extra entries so startup does not reduce the source limit.
+# 9728 fixed + 48*8192 sections + 8*98560 fixups + 2*98560 caller slots
+# + 8192 reachability bytes + at most 1048576 bytes of normalized source.
+2-denseCompile'a c+Za1396736 ?>c2445312.2 dM2445312 e0 Kdc e:40afb0 ?OLe4Te63.e 2

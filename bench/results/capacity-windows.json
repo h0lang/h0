@@ -1,0 +1,133 @@
+{
+  "host": "Windows AMD64",
+  "rounds": 5,
+  "compiler_sha256": {
+    "before": "a8c2a1a65f3605138d753bb2885d7a18a0dfbddd4f2c626ad3cab32d6ac5849f",
+    "after": "263f890eab2f46bf664d01ff07189657a064af81a79fd1ef8d51fb5302f94bf7"
+  },
+  "timing": "fresh process per sample, CLI stdin and stdout included, one warmup each",
+  "dense_graph": {
+    "mode": 64,
+    "source_bytes": 519374,
+    "source_sha256": "2fb3a351c98a0e7a6c2be86041594d09e568d55f2ab7bbc4ecef6529d507096e",
+    "source_calls": 98064,
+    "graph_bytes": 721040,
+    "after": {
+      "status": "ok",
+      "stdout_sha256": "fb4b6d80011b594f4743aef1d62ec1917a2cafd2a987b7112c77c5d1619d9b04",
+      "milliseconds": [
+        84.418,
+        88.759,
+        81.875,
+        81.463,
+        85.242
+      ],
+      "median_ms": 84.418
+    },
+    "before": {
+      "status": "E135",
+      "stdout_sha256": "c495d5051bec220ea7db027181ac10deec4b63f2f7b7268de62fa45f8787926a",
+      "milliseconds": [
+        41.143,
+        41.24,
+        44.575,
+        42.259,
+        42.636
+      ],
+      "median_ms": 42.259
+    }
+  },
+  "full_call_table": {
+    "mode": 64,
+    "source_bytes": 393223,
+    "source_sha256": "cb8f0e00bc5dd8b34a6ff48f47b0a8238efa9d3ee509535b893bffe7771e0bcb",
+    "source_calls": 98304,
+    "graph_bytes": 393218,
+    "after": {
+      "status": "ok",
+      "stdout_sha256": "358062e914b8d8a156c730dc9a78da81f2dbefc0bff8850fef9e3946a8b4bbdc",
+      "milliseconds": [
+        64.418,
+        65.716,
+        69.148,
+        64.895,
+        69.51
+      ],
+      "median_ms": 65.716
+    },
+    "before": {
+      "status": "E135",
+      "stdout_sha256": "c6950bc80520f73aa43c4bf4d890cddf1700dfb95e640e798b3686b506c3ed92",
+      "milliseconds": [
+        34.102,
+        33.947,
+        31.863,
+        31.851,
+        33.91
+      ],
+      "median_ms": 33.91
+    }
+  },
+  "reverse_chain_build": {
+    "mode": 0,
+    "source_bytes": 112465,
+    "source_sha256": "732e829dbbbe2df874310690cf751f857a5e68c7ae0240829162901c309907ae",
+    "after": {
+      "status": "ok",
+      "stdout_sha256": "062f16301f894fbf1f33234e54299e4f7a38500015fb76e51ea79c8f5fb9ca32",
+      "milliseconds": [
+        32.348,
+        31.257,
+        34.78,
+        31.393,
+        30.748
+      ],
+      "median_ms": 31.393
+    },
+    "before": {
+      "status": "ok",
+      "stdout_sha256": "062f16301f894fbf1f33234e54299e4f7a38500015fb76e51ea79c8f5fb9ca32",
+      "milliseconds": [
+        177.731,
+        165.152,
+        168.314,
+        161.506,
+        161.836
+      ],
+      "median_ms": 165.152
+    },
+    "same_binary": true,
+    "build_speedup": 5.261
+  },
+  "small_build": {
+    "mode": 0,
+    "source_bytes": 11,
+    "source_sha256": "f1e56af4cb66a6247ee6ded6bf486301597faf847819ea850c895a962429ff78",
+    "after": {
+      "status": "ok",
+      "stdout_sha256": "666d501ada4f2a86e88a14ba74101c3f990ea71ea1bc00b740444e96a32a8375",
+      "milliseconds": [
+        9.506,
+        9.831,
+        8.734,
+        10.276,
+        9.316
+      ],
+      "median_ms": 9.506
+    },
+    "before": {
+      "status": "ok",
+      "stdout_sha256": "666d501ada4f2a86e88a14ba74101c3f990ea71ea1bc00b740444e96a32a8375",
+      "milliseconds": [
+        8.245,
+        9.246,
+        8.717,
+        8.846,
+        9.707
+      ],
+      "median_ms": 8.846
+    },
+    "same_binary": true,
+    "build_speedup": 0.931
+  }
+}
