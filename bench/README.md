@@ -1,5 +1,30 @@
 # Reproducing H0 agent measurements
 
+## Native JSON processing
+
+Build commit `8c4678d088e8511fad78701b027f31fc91bca4c9` as the baseline
+and the candidate in separate checkouts. The benchmark uses only Python
+3.11+ and the two host compilers. Give it an unused directory under an
+existing parent. It keeps the input files and native binaries there.
+
+```sh
+python -B bench/agent_json.py --before ../h0-before-scans --work build/json-run
+```
+
+Both sides build the same [indexing loop](agent_json.h0) and
+[stream reader](../examples/agent-events.h0) against their own native
+libraries. The first reads once and indexes the document enough times
+to process about 256 MiB, including one top-level lookup per pass.
+The second reads about 64 MiB of distinct file positions once. Records
+include absent, null and non-null error members. These are controlled
+synthetic workloads. The four inputs cover plain English, Korean, escaped
+source and short messages. Use `--mib`, `--stream-mib` and `--rounds` to
+adjust sizes and repetitions. The default discards one warmup per version
+and alternates the five measured runs. Wall time includes process startup,
+input and output. Building and generating input files happen outside the
+timer. Comparisons require identical answers. Stream counts must also agree
+with the independently generated record counts.
+
 ## Whole-program queries
 
 Build a second checkout of commit `0172720800bccfe99e495b6aced577f35b7f5039`
