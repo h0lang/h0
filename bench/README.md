@@ -2,6 +2,9 @@
 
 ## Native JSON processing
 
+For grouped JSON Pointer requests, see the [projection comparison](../JSON-POINTER.md#cost-of-grouped-projection-with-the-same-input).
+It uses the same request bytes on both versions, including the shorter workloads.
+
 Build commit `8c4678d088e8511fad78701b027f31fc91bca4c9` as the baseline
 and the candidate in separate checkouts. The benchmark uses only Python
 3.11+ and the two host compilers. Give it an unused directory under an
