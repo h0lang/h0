@@ -6,4 +6,6 @@ Prefix u64 wrapping `+-*/%&^|<>EDLGSTAO` add/sub/mul/div/rem/and/xor/or/lt/gt/eq
 
 With the rebuilt compiler, `{a > b && c ? (a-b)/c : 0}` is one operand. Use a..z, u64 decimals or 0x hex, parentheses, scalar calls and C precedence. Shared byte arguments use a bare register. Read `a.len`, `a[i]`, `a.get(i,0)`, `a.be32(i,0)` (le/be 16/32/64). Fallback is lazy. A missing fallback traps on a short read. See [wire data](WIRE.md). With `>+S`, `{ceil_div(sub_sat(a,b),c)}` counts remaining batches. `&&`, `||` and `?:` are lazy. Use `h0 focus FILE NAME` then `h0 propose FILE NAME --out NEW < body.txt` to check a changed body.
 
-For compiler protocols see CORE.md and AGENTS.md.
+Name all inputs within one formula as in `2batches {|tasks,workers|ceil_div(tasks,workers)}` with `>+S`. Only these names refer to arguments inside the braces. A leading `#tool` line immediately above the export uses those names for `h0 tools FILE --schema`. Build an MCP server with `h0 tools FILE -o NEW`. See [named inputs](NAMED-FORMULAS.md).
+
+Use `h0 graph FILE` for direct calls, `h0 resolve FILE -o NEW` for self-contained target source and `h0 replay NEW -o BINARY` for the offline build. Select the same target throughout. See [project edits](PROJECT.md) for checked changes to multiple files. For compiler protocols see CORE.md and AGENTS.md.
