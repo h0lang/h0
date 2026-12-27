@@ -1,5 +1,10 @@
 # Native compiler checking over MCP
 
+The [project interface](PROJECT.md) (0.6.0) adds a host-supplied manifest,
+indexed search, transitive impact, atomic edits across files, multiple
+targets and undo. Use `--project` instead of `--document`. The optional
+`--jsonl` transport can run the same project tools without an MCP installation.
+
 Adapter 0.3.0 exposes `h0_check_source` and `h0_replace_and_check` over local stdio using MCP Python SDK 2.3.0. It calls an explicitly configured host-native H0 seed in source-check mode. It does not build or run submitted programs, write source/output files, create directories or download/install tools.
 
 This optional adapter requires Python 3.11+ and `requirements-mcp-compiler.txt`. It is separate from the native five-tool [h0-mcp utility server](https://github.com/h0lang/h0-mcp) and from native compiler archives. Use an existing dependency environment and a checksum-verified native toolchain.

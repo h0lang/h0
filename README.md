@@ -9,6 +9,10 @@
 
 ## Edit a function and its callers
 
+Open a [manifest of H0 files](PROJECT.md) to search, trace callers, edit several sections and append helpers together. Use MCP or local JSON Lines. Export a checked packet to a new directory.
+
+See the [project measurements in Korean](AGENT-SCALE.md) for timings on the compiler's own 181-file baseline and a comparison of startup costs.
+
 Run [`h0 graph`](GRAPH.md) to check a program and get its direct calls in one pass. Join them with `h0 index` to plan changes across a large source bundle.
 
 The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent change a signature and its callers in one checked draft. Use `--batch-edits` with a local document to enable them.
