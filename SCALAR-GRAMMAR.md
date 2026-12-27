@@ -26,6 +26,19 @@ python -B scalar-expression-grammar.py --arity 3 --body-only --formula --output 
 
 When the caller imports `>+S`, add `--scalar-helpers` with `--formula` to allow `min_u64`, `max_u64`, `add_sat`, `sub_sat`, `ceil_div`, `div_zero`, `mod_zero` and `distance`. The generator reserves bytes for each name, comma and pair of parentheses. Without the flag, calls stay outside the generated subset.
 
+## Constrain reads from shared byte arguments
+
+```sh
+python -B scalar-expression-grammar.py --name field --arity 2 --formula --shared a --output field.gbnf
+python -B scalar-expression-grammar.py --name field --arity 2 --formula --shared a --brief
+```
+
+The first command targets `2field'a`, with shared bytes in `a` and a u64 in `b`. A possible completion is `2field'a {a.le32(b,0)}`. Supply the letters in argument order, without separators. For example, `--arity 3 --shared ac` reserves `a` and `c` for bytes and keeps `b` scalar. All arguments may be views. Use `--body-only` to omit the header.
+
+With `--shared`, the generator permits hex constants and byte lengths. At positive depth it also permits [byte reads](WIRE.md) with a lazy fallback for a short input. Add `--allow-trapping-reads` to permit `a[b]` and wide reads without a fallback. The default policy covers the read itself. A bad arithmetic expression in the index or chosen fallback can still trap, and unsigned address calculations can wrap. Inspect behavior on representative inputs.
+
+If a message format fixes the byte order, pass `--byte-order big` or `--byte-order little` on both commands. This restricts the wide read operators. It does not validate the selected field width or the interpretation of the value. The default is `both`.
+
 ## Pair a short guide with the grammar
 
 Use the same arguments twice. Pass the GBNF to the decoder locally. Send the short output of the second command along with the actual task to the model.

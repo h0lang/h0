@@ -21,6 +21,8 @@ Run [`h0 graph`](GRAPH.md) to check a program and get its direct calls in one pa
 
 The [optional group tools](MCP-COMPILER.md#edit-a-group-atomically) let an agent change a signature and its callers in one checked draft. Use `--batch-edits` with a local document to enable them.
 
+[Wire data](WIRE.md) shows bounds-aware byte reads in formulas, big-endian writes and a framed JSON event filter. Generate byte-aware GBNF with `--formula --shared a`.
+
 [Checked drafts and formulas](AGENT-EDITS.md) covers the local source build, `h0 focus`, `h0 propose --out`, and the optional document MCP tools. The original v0.1.1 seed can rebuild this compiler. Use the rebuilt binaries for the new syntax and protocols.
 
 [Reproduce the edit measurements](bench/README.md) or read the [Korean analysis](AGENT-LOOP.md). The [frozen capture](https://github.com/h0lang/h0/blob/23aef370c72cce3b3015cd1382906cf7eb45ff07/EVIDENCE.md) has the input and output data, the Python compatibility port and preview archives.
