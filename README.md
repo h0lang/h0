@@ -39,6 +39,8 @@ Use [named formula inputs](NAMED-FORMULAS.md) to share one signature across the 
 
 Add `#tool` above a library function and [build an MCP server with `h0 tools`](TOOL-EXPORT.md). The compiler generates the catalog, argument decoding and response handling. Try the [five-tool library](examples/tools/agent.h0).
 
+Accept JSON objects and arrays with `name:json`. Return a string or a nested value using `-> text` or `-> json`. The [data library](examples/tools/data.h0) reads and updates JSON fields and joins UTF-8 strings. See [using JSON in tools](TOOL-EXPORT.md#json-arguments-and-text-or-json-results).
+
 Import `>+M` and [serve MCP tools directly in H0](MCP-STDIO.md). Start with [a text echo](examples/agent-echo.h0) or [a four-tool server](examples/agent-mcp.h0) for JSON operations and context budgeting. Build from this revision.
 
 ## Process agent events

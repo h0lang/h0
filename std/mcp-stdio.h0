@@ -42,3 +42,16 @@
 3-mEncode'ab d:jq	b ?>d2097152.:mErr	a6 ?>d524288.:mWide	abc eMd :mSend	abce
 3-mWide'ab dM2097152 :mSend	abcd
 4-mSend'ab"d e:j4	bd ?Ee수.:mErr	a6 ?:mPrefix	a.수 ?:mWrite	\b",\"result\":{\"content\":[{\"type\":\"text\",\"text\":".수 ?Ec3( ?:mWrite	\b"\"{\\\"value\\\":".수 ?:mWrite	Vd1-e1.수 ?:mWrite	\b"}\"".수 )( ?:mWrite	Vd0e.수 ) ?Ec0.:mEnd	\b"}]}}\n" ?Ec1.:mEnd	\b"}],\"isError\":true}}\n" ?:mWrite	\b"}],\"structuredContent\":".수 ?Ec3( ?:mWrite	\b"{\"value\":".수 ?:mWrite	b.수 .:mEnd	\b"}}}\n" ) ?:mWrite	b.수 :mEnd	\b"}}\n"
+# Generated tools can borrow the exact source span of an argument. JSON
+# strings include their quotes and escapes. Missing or ambiguous = Max.
+3mRaw'abc :j5	b:mArg	abc
+# c holds the bytes just written by the handler. d is the result length,
+# e is 1 for UTF-8 or 2 for one JSON value. Validate before writing any
+# part of a reply. A handler error must leave the session synchronized.
+5mBuffer'abc ?O>dZc>d65536.:mFail	ab\b"Output exceeds the tool buffer." ?Ee2.:mBufferedJson	abVc0d ?De1.:mFail	ab\b"Unknown output format." f:jq	Vc0d ?Ef수.:mFail	ab\b"Expected UTF-8 output." gMf h:j4	Vc0dg ?Dhf.:mFail	ab\b"Expected UTF-8 output." :mReady	abg
+5mBufferOption'abc]d [d( .:mBuffer	abcfe )( .:mValue	ab\b"null" )
+5mBufferOutcome'abc[d Cd( .:mBuffer	abcfe )( .:mOutcome	abd )
+3-mBufferedJson'abc dMZc eMZc Y:jcopy	cd0Zc0 f:jV	dZce1 ?OEf수!f.:mFail	ab\b"Expected one JSON value." :mReady	abVd0f
+# Internal path for one checked, compact value. Ordinary callers use
+# mValue which also checks the document and removes line breaks.
+3-mReady'abc d:mField	ab\b"/id" ?O!d!:mId	abd.수 e:j5	bd :mEncode	VaTe32&e4294967295c3
