@@ -90,6 +90,19 @@ look up callers. For the JSONL transport use the examples below.
 
 ## Work an example
 
+To run the full [queue client](examples/agent-plan/demo.py) with the
+rebuilt compiler and no extra Python packages, choose a new folder.
+
+```sh
+python -S -B examples/agent-plan/demo.py --out build/queue-demo --run
+```
+
+The client starts a local MCP session and calls `h0_impact`, `h0_open`
+and `h0_edit`. It carries each revision forward, saves `change.json` and
+builds and verifies `original/` and `revised/` for Windows and Linux.
+Omit `--run` to skip running the resulting programs. Only use it with
+trusted code. The example is scripted and makes no model requests.
+
 The [example](examples/agent-plan) splits the CLI, queue and budget across
 three files. It prints how many jobs fit the current token budget and how
 many remain queued. With arguments `1000 200 100 12` the original returns
