@@ -1,0 +1,3 @@
+>+S
+4admit {min_u64(capacity(a,b,c),d)}
+2defer {sub_sat(a,b)}

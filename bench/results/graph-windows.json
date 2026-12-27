@@ -1,0 +1,89 @@
+{
+  "host": "Windows",
+  "machine": "AMD64",
+  "python": "3.13.14",
+  "compiler_sha256": {
+    "before": "69e8192ba31e48a3f9ae751cf1089882e43f2e2a541f44d32162c018115194b9",
+    "after": "74ab4506c84996c184311d3aa5304dc52cea937c1d7c50880700f60c924c74c5"
+  },
+  "source_sha256": "1acfaf9088260b32666479136990442ef9f45edede4a9d338cb1f3cf733442d7",
+  "source_bytes": 403261,
+  "sections": 1204,
+  "check": {
+    "samples_ms": {
+      "before": [
+        169.588,
+        170.677,
+        173.09,
+        174.194,
+        168.572
+      ],
+      "after": [
+        61.713,
+        60.742,
+        60.265,
+        62.326,
+        63.172
+      ]
+    },
+    "median_ms": {
+      "before": 170.677,
+      "after": 61.713
+    },
+    "speedup": 2.77,
+    "requests": {
+      "before": 1,
+      "after": 1
+    },
+    "result_sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+  },
+  "affected_including_fl": 104,
+  "fl_callers_to_depth_3": {
+    "samples_ms": {
+      "before": [
+        11415.473,
+        11213.906,
+        11726.189,
+        11819.224,
+        12717.171
+      ],
+      "after": [
+        71.416,
+        70.197,
+        69.43,
+        70.097,
+        72.45
+      ]
+    },
+    "median_ms": {
+      "before": 11726.189,
+      "after": 70.197
+    },
+    "speedup": 167.05,
+    "requests": {
+      "before": 64,
+      "after": 1
+    },
+    "result_sha256": "31e447733678db72a598543fc74272fa48f83ba8ccf5383e42cac41fddd57dba"
+  },
+  "all_neighbors": {
+    "samples_ms": {
+      "before": [
+        233726.976
+      ],
+      "after": [
+        73.888
+      ]
+    },
+    "median_ms": {
+      "before": 233726.976,
+      "after": 73.888
+    },
+    "speedup": 3163.26,
+    "requests": {
+      "before": 1204,
+      "after": 1
+    },
+    "result_sha256": "fdbc3fc923f189bdd14f3a8b7b7b3186205405f3c336ffc1bc22523da8185e47"
+  }
+}

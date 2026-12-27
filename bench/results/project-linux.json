@@ -1,0 +1,184 @@
+{
+  "host": "Linux",
+  "machine": "x86_64",
+  "python": "3.14.10",
+  "project_modules_sha256": {
+    "mcp-compiler.py": "c2bda1f53e8fcd7f0a086ca4fe42108b4b3bebb43f01a27dea1abdb0f29eb19d",
+    "h0_project.py": "78c395e2d62bd0524e10fefec06745b0b3642979af36fdd159f85972fe945df4"
+  },
+  "compiler_sha256": [
+    "71732f9d759cc5a72d5ce8e581358383bdada24e8e995668ec5e6df03aebed77",
+    "60e7975bbe0e55b9d0333e861f4fd0f7f03b67618ed0e50d08227774eab67dc5"
+  ],
+  "source_sha256": "1acfaf9088260b32666479136990442ef9f45edede4a9d338cb1f3cf733442d7",
+  "candidate_sha256": "392c2b507fd689cb0a79bf3bd45c6a39021a1eaaef9bc99694eb9808630d2561",
+  "binary_sha256": "4ce99a260f10b215ae4c216c4fe1bd737a9dede660fafbdbdf29a7e846dc9fce",
+  "files": 181,
+  "sections": 1204,
+  "selectors": [
+    "rfo_ident",
+    "rws_space"
+  ],
+  "depth": 5,
+  "callers": 41,
+  "samples": {
+    "before": [
+      {
+        "startup_ms": 3675.114,
+        "calls_ms": 8760.051,
+        "cold_ms": 12435.165,
+        "calls": 38,
+        "schema_tokens": 627,
+        "rpc_tokens": 11456
+      },
+      {
+        "startup_ms": 3500.614,
+        "calls_ms": 8429.136,
+        "cold_ms": 11929.75,
+        "calls": 38,
+        "schema_tokens": 627,
+        "rpc_tokens": 11463
+      },
+      {
+        "startup_ms": 3319.64,
+        "calls_ms": 8139.608,
+        "cold_ms": 11459.248,
+        "calls": 38,
+        "schema_tokens": 627,
+        "rpc_tokens": 11459
+      },
+      {
+        "startup_ms": 3276.711,
+        "calls_ms": 8007.444,
+        "cold_ms": 11284.155,
+        "calls": 38,
+        "schema_tokens": 627,
+        "rpc_tokens": 11445
+      },
+      {
+        "startup_ms": 2990.165,
+        "calls_ms": 7952.84,
+        "cold_ms": 10943.005,
+        "calls": 38,
+        "schema_tokens": 627,
+        "rpc_tokens": 11456
+      }
+    ],
+    "after": [
+      {
+        "startup_ms": 4083.447,
+        "calls_ms": 125.655,
+        "cold_ms": 4209.102,
+        "calls": 3,
+        "schema_tokens": 936,
+        "rpc_tokens": 2106
+      },
+      {
+        "startup_ms": 3794.459,
+        "calls_ms": 120.839,
+        "cold_ms": 3915.298,
+        "calls": 3,
+        "schema_tokens": 936,
+        "rpc_tokens": 2119
+      },
+      {
+        "startup_ms": 4327.23,
+        "calls_ms": 142.527,
+        "cold_ms": 4469.757,
+        "calls": 3,
+        "schema_tokens": 936,
+        "rpc_tokens": 2108
+      },
+      {
+        "startup_ms": 3698.676,
+        "calls_ms": 122.846,
+        "cold_ms": 3821.522,
+        "calls": 3,
+        "schema_tokens": 936,
+        "rpc_tokens": 2130
+      },
+      {
+        "startup_ms": 4714.735,
+        "calls_ms": 155.218,
+        "cold_ms": 4869.953,
+        "calls": 3,
+        "schema_tokens": 936,
+        "rpc_tokens": 2102
+      }
+    ],
+    "jsonl": [
+      {
+        "startup_ms": 1020.211,
+        "calls_ms": 127.518,
+        "cold_ms": 1147.729,
+        "calls": 3,
+        "schema_tokens": 0,
+        "rpc_tokens": 2114
+      },
+      {
+        "startup_ms": 915.063,
+        "calls_ms": 118.927,
+        "cold_ms": 1033.99,
+        "calls": 3,
+        "schema_tokens": 0,
+        "rpc_tokens": 2114
+      },
+      {
+        "startup_ms": 1049.542,
+        "calls_ms": 128.514,
+        "cold_ms": 1178.056,
+        "calls": 3,
+        "schema_tokens": 0,
+        "rpc_tokens": 2106
+      },
+      {
+        "startup_ms": 941.454,
+        "calls_ms": 120.256,
+        "cold_ms": 1061.71,
+        "calls": 3,
+        "schema_tokens": 0,
+        "rpc_tokens": 2113
+      },
+      {
+        "startup_ms": 973.179,
+        "calls_ms": 128.052,
+        "cold_ms": 1101.231,
+        "calls": 3,
+        "schema_tokens": 0,
+        "rpc_tokens": 2116
+      }
+    ]
+  },
+  "medians": {
+    "before": {
+      "startup_ms": 3319.64,
+      "calls_ms": 8139.608,
+      "cold_ms": 11459.248,
+      "calls": 38,
+      "schema_tokens": 627,
+      "rpc_tokens": 11456
+    },
+    "after": {
+      "startup_ms": 4083.447,
+      "calls_ms": 125.655,
+      "cold_ms": 4209.102,
+      "calls": 3,
+      "schema_tokens": 936,
+      "rpc_tokens": 2108
+    },
+    "jsonl": {
+      "startup_ms": 973.179,
+      "calls_ms": 127.518,
+      "cold_ms": 1101.231,
+      "calls": 3,
+      "schema_tokens": 0,
+      "rpc_tokens": 2114
+    }
+  },
+  "before_over_after": {
+    "calls_ms": 64.78,
+    "cold_ms": 2.72,
+    "rpc_tokens": 5.43,
+    "calls": 12.67
+  }
+}

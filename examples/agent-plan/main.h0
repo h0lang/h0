@@ -1,0 +1,4 @@
+>+1
+# Arguments: total tokens, already reserved tokens, cost per job, queue length.
+# Print the admitted and deferred counts as one CSV row.
+4 e:admit	abcd ?E:!	e수.1 ?D:!	\b","1.1 ?E:!	:defer	de수.1 D:!	\b"\n"1

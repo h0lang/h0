@@ -22,6 +22,33 @@ The timer includes Python traversal, transport and canonicalization.
 Self and host neighbors are omitted on both sides to match focus.
 The benchmark refuses to report times for different results.
 
+## Project refactor over MCP and JSON Lines
+
+Use the same two checkouts as above and the optional Python packages
+`mcp==2.3.0` and `tiktoken==0.12.0`.
+
+```sh
+python -B bench/agent_project.py --before ../h0-before --rounds 5
+```
+
+The job finds the shortest distance to each caller up to five hops from
+the RV64 identifier and whitespace scanners, reads both sections, edits
+three predicates and gets a checked patch. The previous adapter receives
+the already bundled document and pre-resolved root ordinals. It uses
+`--worker --batch-edits`. The project adapter receives the original
+181-file manifest and the same compiler source. Both use a persistent
+worker and check the host target. Each sample starts a fresh server.
+
+The benchmark alternates the order. It sums measured RPC times, excluding
+client token accounting. The cold figure also includes startup and tool
+discovery. The JSONL variant uses the same project operations through a
+different transport, with a status call at startup. The script compares
+all distances and reconstructed tapes, then builds the refactored compiler
+with both binaries and compares its bytes. Receipt verification and build
+are outside the timers. Token counts use the compact request and structured
+response with o200k_base. They exclude tool schemas (reported separately),
+wire framing and model output. No model is called.
+
 ## Document edits
 
 The [frozen capture](https://github.com/h0lang/h0/blob/23aef370c72cce3b3015cd1382906cf7eb45ff07/EVIDENCE.md) includes recorded edits, generated expressions, CSV results and the exact build digests. The [Korean report](../AGENT-LOOP.md) describes the observations and limits.
