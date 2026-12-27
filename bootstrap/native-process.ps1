@@ -15,6 +15,29 @@ if ([Console]::IsOutputRedirected) {
     $h0Stdout = New-H0TextWriter ([Console]::OpenStandardOutput())
 }
 
+# Process.Start constructs a text writer even for callers that only use
+# StandardInput.BaseStream. On .NET Framework with console CP 65001 it
+# flushes a UTF-8 BOM before our first byte. That breaks sources and the
+# target/selector frames alike. Make the writer BOM-free at creation.
+function Start-H0Child([Diagnostics.ProcessStartInfo]$Info) {
+    if ($Info.RedirectStandardInput) {
+        $utf8 = [Text.UTF8Encoding]::new($false)
+        if ($Info.PSObject.Properties['StandardInputEncoding']) {
+            $Info.StandardInputEncoding = $utf8
+        } elseif ([Console]::InputEncoding.GetPreamble().Length) {
+            # Windows PowerShell 5.1 lacks a per-process encoding setter.
+            $previous = [Console]::InputEncoding
+            try {
+                [Console]::InputEncoding = $utf8
+                return [Diagnostics.Process]::Start($Info)
+            } finally {
+                [Console]::InputEncoding = $previous
+            }
+        }
+    }
+    return [Diagnostics.Process]::Start($Info)
+}
+
 # Install a successful build beside the destination, then rename it. A
 # diagnostic exit or a failed write must leave the last good build alone.
 function Publish-H0File([IO.MemoryStream]$Bytes, [string]$Path, [string]$SourcePath) {
@@ -57,7 +80,7 @@ function Invoke-H0NativeFile {
     $reply = [IO.MemoryStream]::new()
     $child = $null
     try {
-        $child = [Diagnostics.Process]::Start($start)
+        $child = Start-H0Child $start
         # Drain both pipes while writing. Keep stdout binary and wait for
         # EOF before using the last bytes, including on a diagnostic exit.
         $copy = $child.StandardOutput.BaseStream.CopyToAsync($reply)
