@@ -38,10 +38,10 @@ the generated server to the first run and requires empty stderr.
 
 | Command | Before | After | Ratio |
 | --- | ---: | ---: | ---: |
-| `self-host` | 8,809.719 ms | 3,647.715 ms | 2.42× |
-| `check agent-events.h0` | 1,461.502 ms | 522.302 ms | 2.80× |
-| `tools batch.h0 --schema` | 3,477.266 ms | 602.146 ms | 5.78× |
-| `tools batch.h0 -o server.exe` | 2,454.354 ms | 582.827 ms | 4.21× |
+| `self-host` | 8,901.575 ms | 3,776.731 ms | 2.36× |
+| `check agent-events.h0` | 1,463.902 ms | 551.418 ms | 2.65× |
+| `tools batch.h0 --schema` | 3,525.081 ms | 579.058 ms | 6.09× |
+| `tools batch.h0 -o server.exe` | 2,478.903 ms | 548.822 ms | 4.52× |
 
 The [raw samples](results/launcher-windows.json) include both sets of
 script hashes. These timings include PowerShell startup. The native
